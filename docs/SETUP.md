@@ -1,0 +1,217 @@
+# Team setup guide
+
+About 20 minutes. You need a computer, a mentor's email, and your scouting app's QR format.
+
+Your team's data lives in **your own** free Supabase account. Nobody else, including the
+people who host the app, can see it.
+
+## 1. Create a Supabase project
+
+1. Go to [supabase.com](https://supabase.com) and sign up with a team or mentor email
+   (not a student's personal email).
+2. Create an organization named after your team, on the **Free** plan.
+3. Create a project. Pick the region closest to you. Save the database password in a
+   password manager.
+
+## 2. Install the database
+
+1. Open **SQL Editor** > **New query**.
+2. Paste all of [`sql/install.sql`](../sql/install.sql) and click **Run**.
+3. It should end with `Install complete. Schema version 2`.
+
+Re-running it later is safe. That's also how you install updates.
+
+## 3. Turn off public sign-ups
+
+**Authentication** > **Sign In / Providers** > turn off **Allow new users to sign up** > **Save**.
+
+Do not skip this. Your app's publishable key is public, so with sign-ups on, anyone
+could create an account.
+
+## 4. Create your users
+
+**Authentication** > **Users** > **Add user** > **Create new user**. Tick **Auto Confirm User**.
+
+Create:
+- **Yourself** (and a second mentor). Your Supabase dashboard login is not an app user.
+- **A shared team login** for viewing stats, e.g. `scouting@yourteam.org`.
+- **Individual logins** for scout leads and strategy students, so the audit log shows who did what.
+
+## 5. Give everyone roles
+
+| Role | Who | Can |
+|---|---|---|
+| `viewer` | Shared team login | Read stats, pick list |
+| `scout_lead` | Scouting leads | Upload, fix, delete scans |
+| `strategy` | Strategy team | Edit pick list and team notes |
+| `admin` | Mentors | Everything, including users and setup |
+
+One person can hold several roles.
+
+## 6. Set up your team
+
+In a new SQL Editor query (change the values):
+
+```sql
+select setup_team(1712, 'Dawgma', 'mentor@yourteam.org');      -- makes this user admin
+select grant_role('scouting@yourteam.org', 'viewer');
+select grant_role('lead.student@yourteam.org', 'scout_lead');
+select * from list_roles();                                       -- check
+```
+
+To remove a role: `select revoke_role('email', 'scout_lead');`
+
+## 7. Describe your QR format
+
+**Using WatchDawg?** Paste all of [`sql/presets/watchdawg-2026.sql`](../sql/presets/watchdawg-2026.sql)
+into a new SQL Editor query and click **Run**. It sets up both the match and pit QR
+codes and adds these views:
+
+| View | What |
+|---|---|
+| `watchdawg_matches` | Every match scan as columns |
+| `watchdawg_team_summary` | Per-team medians, maxes and frequencies (replaces the Excel stats sheet) |
+| `watchdawg_pit` | Latest pit scan for each team |
+
+**Any other app:** see [QR-FORMAT.md](QR-FORMAT.md).
+
+## 7b. Add your events
+
+Add each competition you'll attend, then mark the one you're at as current. Scan
+stations show these in a list, so nobody has to type the event key (typos split an
+event in two). Use The Blue Alliance's event code as the key, e.g. `2027paphi`.
+
+```sql
+insert into events (event_key, name, start_date, end_date) values
+  ('2027paphi', 'Hatboro-Horsham', '2027-03-05', '2027-03-07'),
+  ('2027pawch', 'Westtown',        '2027-03-19', '2027-03-21');
+
+select set_active_event('2027paphi');   -- the event you're at now
+```
+
+Before each event, run `set_active_event` for it. Scan stations that haven't picked an
+event use the current one automatically; others pick it under **Event & Station**.
+
+## 8. Connect your devices
+
+1. In Supabase: **Project Settings** > **API Keys**. Copy the **Project URL** and the
+   **publishable** (or anon) key. Never use the `secret` or `service_role` key.
+2. Open the app's start page, tap **Settings**, paste both under **Server** and tap **Save Server**.
+   Under **Setup Link**, check the address other devices will use (your Netlify address, or a
+   PC's network address like `http://192.168.1.31:8000/`, never `localhost`), then tap
+   **Copy Setup Link** (or **Email It**). On a plain `http://` address the browser won't copy,
+   so the link is shown on screen to copy by hand.
+3. Send that link to your team. Opening it fills in the server details on any device.
+   It contains no password.
+4. Each person signs in with their own email and password.
+
+### Setting up the scan iPad
+
+1. Open the setup link in **Safari** (not Chrome). It opens **Settings** with the server filled in; sign in as a scout lead there.
+2. Tap **Share** > **Add to Home Screen**. Always open the Scan Station from that icon.
+   This keeps scans saved on the iPad if the connection drops, and stops iOS from
+   clearing them.
+3. Pair the Bluetooth QR scanner under **Settings** > **Bluetooth**. Most scanners pair
+   as a keyboard and need their "Enter after scan" (CR suffix) setting turned on; see
+   the scanner's manual.
+4. Under **Event & Station**, pick the **Event** from the list and fill in **Station name**. The
+   event in use always shows at the top of the screen (amber if it isn't set or isn't
+   in the list).
+5. A cellular iPad is best: venue Wi-Fi is often unreliable or blocked.
+
+### Using it at an event
+
+- Just scan. The Scan Station tells match and pit codes apart on its own.
+- **Green** = match scan saved. **Purple** = pit scan saved. **Orange** = updated an
+  earlier scan. **Amber** = already scanned, discarded, or saved as suspect. **Red** = error.
+- Check the top of the screen: green **Signed in: (email)** means scans upload. Red
+  **NOT SIGNED IN** means scans are kept on the iPad and held. At the next sign-in you're
+  asked whether to upload or discard them (useful if they were test scans).
+  The same happens if someone signs in with a login that can't upload (a **viewer**): the
+  screen turns red and says so. Scan stations need a **scout_lead** login.
+- **Pending** counts scans waiting for a connection. They upload on their own.
+- Tap **Online** in the top bar to switch to **Offline (manual)**, e.g. on a weak signal
+  that keeps timing out. Scans stay on the iPad (status box turns blue) until you tap it
+  again, then everything waiting uploads.
+- The two lines under the status bar show what this device has done since the last
+  **Start fresh**, and what the database holds for the current event from all devices
+  (refreshed after each upload and every minute).
+- **Same robot scanned again** (same event, team and match):
+  - **Same scout:** treated as a correction. The new scan replaces the old one
+    automatically and the screen shows **Updated** in orange.
+  - **Different scout:** a box asks **Replace**, **Keep Both** (their numbers are
+    averaged, so the match still counts once) or **Discard New**. You can keep scanning
+    while it's open; those scans wait their turn.
+  - **Pit scans:** the newest always wins.
+  - Replaced scans are never deleted, only left out of the stats.
+- **Correcting a scan:** have the scout fix it in their app and scan the new QR code. Pit
+  scans and same-scout match scans replace the old one automatically. If the **team or match
+  number** itself was wrong, the corrected scan is added as new: open **Fix a Scan** (start
+  page, or the link above the activity list) and tap **Remove from stats** on the wrong one.
+- **A scan that looks wrong** (too few fields, two codes read as one, or extra pieces
+  ending in an empty field): a box says why before anything is saved. **Discard** and scan
+  the code again, or **Save Anyway** to keep it for the record. Either way it never replaces
+  a good scan, and a saved one is left out of stats until a scout lead accepts it.
+- **View Full Log** (above the activity list) shows everything this device has done, with
+  filters and search, and can download it.
+- start page > **Data & Backups** > **Download Backup** saves every scan made on the iPad as a CSV file.
+  Do this at the end of each day.
+
+## 9. Test before your first event
+
+1. On the scan station, sign in as a scout lead.
+2. Scan a real match QR code from your scouting app (it should flash green) and a pit
+   QR code (it should flash purple). Each shows the team number.
+3. In Supabase, run `select * from scans order by id desc limit 5;` and check the columns
+   look right.
+4. Delete test rows in **Table Editor** > `scans_raw` when you're done.
+
+## Statistics
+
+The start page has a **Statistics** button (also linked from the Scan Station). It shows a
+rankings table for the chosen event: tap a column to sort, type a team number to find it.
+Any team login can see it, including the shared viewer login, so send the setup link to the
+drive team's phones. It refreshes every minute.
+
+**Team Overview** (start page, or tap a team on the rankings) shows one team at an event:
+its summary and rank, its latest pit scouting, and every match scanned for it. The address
+(`team.html?event=...&team=...`) can be bookmarked or shared with the drive team.
+
+The table shows the view your preset names in `team_settings.stats_view` (WatchDawg:
+`watchdawg_team_summary`). Teams with their own app can point it at any view that has
+`event_key` and `team_number` columns (the matches view also needs `match_number`):
+`update team_settings set stats_view = 'my_summary', matches_view = 'my_matches', pit_view = 'my_pit';`
+
+## After every event
+
+On the start page, open **Data & Backups** and tap **Export This Event**. It downloads every scan
+from the database (all devices) as a CSV file with one column per field. Keep these files
+somewhere safe: free Supabase projects don't come with automatic backups.
+**Export All Events** downloads everything at once.
+
+## Starting over after testing
+
+1. In Supabase, run `truncate table scans_raw restart identity;` (deletes **all** scans).
+2. On each Scan Station device: start page > **Data & Backups** > **Start Fresh On This Device**.
+
+## Before every event
+
+Free Supabase projects **pause after about a week of no activity**. Open your dashboard a
+day or two before each event and restore the project if it's paused.
+
+## Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `permission denied for table` | Re-run `install.sql`. |
+| `new row violates row-level security` | That user doesn't have the right role. See step 6. |
+| `Invalid login credentials` | Wrong email or password, or the user wasn't created. |
+| `Library failed to load` | No internet on first load. Scans are kept; reload once online. |
+| All columns empty in `scans` | Your field map is missing or wrong. See QR-FORMAT.md. |
+| `column "kind" does not exist` (or `dup_action`, `replaced_by`) | The database is older than the app. Re-run `install.sql`. |
+| Need to undo a replace | `select restore_scan(123);` puts scan 123 back into the stats. Or use **Fix a Scan**. |
+| A scan has the wrong team or match number | On **Fix a Scan**, find it and tap **Remove from stats**, then scan the corrected QR code. |
+| Scans went to the wrong event | On **Fix a Scan**, pick the event they're under and use **Move to event** on each. |
+| Check for robots scanned twice in a match | `select * from scan_conflicts;` |
+| Find scans that look wrong (short, run together, garbled) | `select id, suspect, raw from scans where suspect is not null;` They're left out of stats. If one is actually fine: `select accept_scan(123);` |
+| Pit scan saved as a match scan (or the reverse) | Rare: usually a badly damaged scan. Fix it with `update scans_raw set kind = 'pit', format = null where id = ...;` (it re-parses on its own). After changing a field map, `select redetect_kinds();` re-checks every scan. |

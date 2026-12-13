@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Data &amp; Backups</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; max-width: 640px; }
+  a { color: #93c5fd; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 24px; }
+  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
+  #who { font-size: 13px; color: #999; margin: 6px 0 14px; } #who.out { color: #f87171; font-weight: bold; }
+  .box { background: #222; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .box h2 { font-size: 18px; margin: 0 0 6px; }
+  select { width: 100%; font-size: 16px; padding: 10px; border-radius: 6px; border: 0; margin-top: 6px; }
+  button { font-size: 16px; padding: 10px 14px; border-radius: 6px; border: 0; cursor: pointer; margin: 12px 8px 0 0; background: #333; color: #eee; }
+  button.main { background: #1d4ed8; color: #fff; } button.danger { background: #7f1d1d; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  .hint { color: #999; font-size: 13px; margin-top: 8px; }
+  .counts { font-size: 15px; } .counts b { color: #fff; } .counts .warn { color: #fbbf24; }
+  #msg { padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; display: none; }
+  #msg.ok { display: block; background: #14532d; color: #dcfce7; border: 2px solid #22c55e; }
+  #msg.bad { display: block; background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+<a href="index.html">&lsaquo; Home</a>
+<h1>Data &amp; Backups</h1>
+<div class="sub">Export scouting data from the database, and manage the scans saved on this device.</div>
+<div id="who"></div>
+<div id="msg"></div>
+
+<div class="box">
+  <h2>Export From Database</h2>
+  <div class="hint" style="margin-top:0">Every scan in the database from all devices, as a CSV file with one column per field. Do this after every event and keep the file.</div>
+  <select id="event"></select>
+  <button id="exportEvent" class="main" type="button">Export This Event</button>
+  <button id="exportAll" type="button">Export All Events</button>
+  <div class="hint" id="exportNote"></div>
+</div>
+
+<div class="box">
+  <h2>This Device</h2>
+  <div class="counts" id="counts"></div>
+  <button id="backup" type="button">Download Backup</button>
+  <div class="hint">Every scan made on this device, as a CSV file. Use it if the database can't be reached.</div>
+  <button id="reviewHeld" type="button">Review Held Scans</button>
+  <div class="hint">Held scans were saved while no one who can upload was signed in. Opening the Scan Station while signed in as a scout lead asks whether to upload or discard them.</div>
+  <button id="viewLog" type="button">View Full Log</button>
+  <button id="clearDevice" class="danger" type="button">Start Fresh On This Device</button>
+  <div class="hint">Start fresh clears this device's scan memory and counters (e.g. after testing). Scans already in the database are not affected. Server, sign-in and event settings are kept.</div>
+</div>
+
+<div id="rev">Data &amp; Backups rev 2.25 &middot; 2026-12-13 &middot; New page: moved here from the Scan Station. Full history: CHANGELOG.md</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const FILE = window.SCOUT_CONFIG || {};
+const cfg = store.get('cfg', {});
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+let sb = null;
+function msg(text, cls) { $('msg').textContent = text || ''; $('msg').className = text ? cls : ''; }
+const stamp = () => new Date().toISOString().slice(0, 10);
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ---- This device ----
+function renderCounts() {
+  const queue = store.get('queue', []), history = store.get('history', []), logfile = store.get('logfile', []);
+  const held = queue.filter(q => q.held).length, waiting = queue.length - held;
+  $('counts').innerHTML = '<b></b> scans in the backup &middot; <b></b> waiting to upload &middot; <span></span> &middot; <b></b> log lines';
+  const b = $('counts').querySelectorAll('b');
+  b[0].textContent = history.length; b[1].textContent = waiting; b[2].textContent = logfile.length;
+  const h = $('counts').querySelector('span'); h.textContent = held + ' held'; h.className = held ? 'warn' : '';
+  $('reviewHeld').disabled = !held;
+}
+$('backup').addEventListener('click', () => {
+  const history = store.get('history', []);
+  if (!history.length) { msg('No scans saved on this device yet.', 'bad'); return; }
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  download('scan-backup-' + stamp() + '.csv', 'scanned_at,kind,event_key,raw\n' + history.map(r => r.map(q).join(',')).join('\n') + '\n');
+  msg('Backup downloaded: ' + history.length + ' scans.', 'ok');
+});
+$('reviewHeld').addEventListener('click', () => { location.href = 'scan.html'; });
+$('viewLog').addEventListener('click', () => { location.href = 'log.html'; });
+$('clearDevice').addEventListener('click', () => {
+  const queue = store.get('queue', []);
+  let text = "Clear this device's scan history and counters?\n\nScans already in the database are not affected. " +
+             'Download a backup first if you might need it.';
+  if (queue.length) text = 'WARNING: ' + queue.length + ' scan(s) have NOT uploaded yet and will be lost.\n\n' + text;
+  if (!confirm(text)) return;
+  store.set('queue', []); store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {});
+  const all = store.get('logfile', []);
+  all.push({ ts: new Date().toISOString(), event: cfg.event || '', station: cfg.station || '', label: 'INFO',
+             msg: 'Device cleared: scan memory and counters reset (log kept)' });
+  store.set('logfile', all.slice(-3000));
+  renderCounts(); msg('This device was cleared. The log was kept.', 'ok');
+});
+
+// ---- Export from database ----
+async function exportScans(eventKey) {
+  if (!sb) { msg('Sign in first (start page > Settings).', 'bad'); return; }
+  if (!navigator.onLine) { msg('No connection: exports need the database.', 'bad'); return; }
+  msg('Exporting...', 'ok');
+  const rows = [];
+  for (let from = 0; ; from += 1000) {                 // the server returns at most 1000 rows per request
+    let q = sb.from('scans').select('id, event_key, kind, team_number, match_number, replaced_by, dup_action, station, client_ts, scanned_at, raw, data')
+      .order('id').range(from, from + 999);
+    if (eventKey) q = q.eq('event_key', eventKey);
+    const { data, error } = await q;
+    if (error) { msg('Export failed: ' + error.message, 'bad'); return; }
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  const fields = [];
+  for (const r of rows) for (const k of Object.keys(r.data || {})) if (!fields.includes(k)) fields.push(k);
+  const base = ['id', 'event_key', 'kind', 'team_number', 'match_number', 'replaced_by', 'dup_action', 'station', 'client_ts', 'scanned_at'];
+  const q = v => v == null ? '' : '"' + String(v).replace(/"/g, '""') + '"';
+  const lines = [[...base, ...fields.map(f => 'f_' + f), 'raw'].join(',')];
+  for (const r of rows) lines.push([...base.map(b => q(r[b])), ...fields.map(f => q(r.data?.[f])), q(r.raw)].join(','));
+  download('scans-' + (eventKey || 'all-events').replace(/[^A-Za-z0-9_-]+/g, '_') + '-' + stamp() + '.csv', lines.join('\n') + '\n');
+  msg('Exported ' + rows.length + ' scans' + (eventKey ? ' for ' + eventKey : ' from all events') + '.', 'ok');
+}
+$('exportEvent').addEventListener('click', () => { const e = $('event').value; e ? exportScans(e) : msg('Pick an event first.', 'bad'); });
+$('exportAll').addEventListener('click', () => exportScans(null));
+
+function exportsOff(note) {
+  $('exportEvent').disabled = $('exportAll').disabled = $('event').disabled = true;
+  $('exportNote').textContent = note;
+}
+async function start() {
+  renderCounts();
+  const sel = $('event');
+  // show cached events right away (also offline)
+  const cached = store.get('events', []);
+  const fill = list => {
+    sel.innerHTML = '';
+    for (const e of list) {
+      const o = document.createElement('option'); o.value = e.event_key;
+      o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : ''); sel.appendChild(o);
+    }
+    if (cfg.event && list.some(e => e.event_key === cfg.event)) sel.value = cfg.event;
+  };
+  fill(cached.length ? cached : (cfg.event ? [{ event_key: cfg.event }] : []));
+  if (!cfg.url || !cfg.key) { $('who').className = 'out'; $('who').textContent = 'No server set up on this device'; exportsOff('Set up the server in Settings (start page) to export.'); return; }
+  if (!navigator.onLine) { $('who').textContent = 'Offline'; exportsOff('No connection: exports need the database. The device backup below still works.'); return; }
+  if (typeof supabase === 'undefined') { exportsOff("Couldn't load the database library. Check the connection and reload."); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { sb = null; $('who').className = 'out'; $('who').textContent = 'Not signed in'; exportsOff('Sign in (start page > Settings) to export.'); return; }
+  const [{ data: roles }, { data: ev }] = await Promise.all([
+    sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
+    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+  ]);
+  $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + ((roles || []).map(x => x.role).join(', ') || 'no role') + ')';
+  if (ev && ev.length) fill(ev);
+}
+window.addEventListener('pageshow', e => { if (e.persisted) renderCounts(); });
+start();
+</script>
+</body>
+</html>

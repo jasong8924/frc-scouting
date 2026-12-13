@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRC Scouting</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #111; color: #eee; }
+  a.btn { display: block; padding: 20px; margin: 12px 0; background: #222; color: #eee;
+          text-decoration: none; border-radius: 12px; font-size: 20px; }
+  .sub { font-size: 14px; color: #aaa; margin-top: 4px; }
+  h1 { margin-bottom: 0; }
+  #appName { color: #999; font-size: 16px; margin: 2px 0 8px; }
+  a.btn.settings { background: transparent; border: 1px solid #333; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
+  #dataLink { margin-top: 24px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+</head>
+<body>
+<h1 id="teamTitle">FRC Scouting</h1>
+<div id="appName"></div>
+<a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
+<a class="btn needs-online" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
+<a class="btn needs-online" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
+<a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">For scout leads: remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
+<a class="btn settings" id="dataLink" href="data.html">Data &amp; Backups<div class="sub">Export data from the database, device backup, held scans, start fresh</div></a>
+<a class="btn settings" id="settingsLink" href="settings.html">Settings<div class="sub">Sign in or out, server, and setup links for other devices</div></a>
+<div id="rev">FRC Scouting rev 2.25 &middot; 2026-12-13 &middot; Settings and Data &amp; Backups buttons. All pages share one revision number. Full history: CHANGELOG.md</div>
+<script>
+  // pass a setup link through to the scan page
+  if (location.search) {
+    document.getElementById('scanLink').href += location.search;
+    document.getElementById('statsLink').href += location.search;
+    document.getElementById('teamLink').href += location.search;
+    document.getElementById('fixLink').href += location.search;
+    document.getElementById('settingsLink').href += location.search;
+  }
+
+  // Team name and number: shown right away from this device's memory,
+  // then checked against the database when signed in
+  function showTeam(t) {
+    if (!t || !t.number) return;
+    const name = 'Team ' + t.number + (t.name ? ' ' + t.name : '');
+    document.getElementById('teamTitle').textContent = name;
+    document.getElementById('appName').textContent = 'FRC Scouting';
+    document.title = name + ' Scouting';
+  }
+  try { showTeam(JSON.parse(localStorage.getItem('teamInfo'))); } catch {}
+  (async () => {
+    try {
+      let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
+      const f = window.SCOUT_CONFIG || {};
+      const url = cfg.url || f.url, key = cfg.key || f.key;
+      if (!url || !key || typeof supabase === 'undefined' || !navigator.onLine) return;
+      const sb = supabase.createClient(url, key, { auth: { persistSession: true } });
+      const { data } = await sb.auth.getSession(); if (!data.session) return;
+      const { data: t } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
+      if (t && t.team_number) {
+        const info = { number: t.team_number, name: t.team_name || '' };
+        try { localStorage.setItem('teamInfo', JSON.stringify(info)); } catch {}
+        showTeam(info);
+      }
+    } catch {}
+  })();
+</script>
+</body>
+</html>

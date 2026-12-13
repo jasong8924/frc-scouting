@@ -1,0 +1,110 @@
+# Changelog
+
+## Scan Station page revisions
+
+The revision number shows at the bottom of every page (start, Scan Station, log, Statistics,
+Team Overview), and all pages always carry the same number. Changes are
+grouped: a new number is assigned only when a batch of changes is released, and the footer
+is updated to match.
+
+| Rev | Date | Change |
+|---|---|---|
+| 2.25 | 2026-12-13 | Team Overview: pit scouting shown as a compact grid (label over value, several per row; notes on their own row; scan time small at the bottom) |
+| 2.24 | 2026-12-13 | Scan Station: Event & Station moved up under the status line; the device and database counts are centered below it with more space. Station name now above Event. Device counts split into two lines: where scans went, then skipped duplicates, discarded and backup |
+| 2.23 | 2026-12-13 | Scan Station buttons and section names in Title Case (e.g. Keep Both, Export This Event, Sign In & Server). Start page shows the team number and name (from the database when signed in; remembered on the device otherwise). New Settings page (`settings.html`, button on the start page, not in the tabs): sign in/out, server, and setup link with an address field (for a PC's network address) plus Email It / Share. Sign-in and server removed from Scan Station; setup links now open Settings. New Data & Backups page (`data.html`, start page only): export this event / all events, device backup, held scans, full log, start fresh; removed from Scan Station. Scan Station shows the last 25 log lines (was 10); its sign-in box is gone (the small sign-in line under the tabs opens Settings) |
+| 2.22 | 2026-12-13 | Same page tabs at the top of Scan Station, Statistics, Team Overview and Fix a Scan (current page highlighted), with ‹ Home on the left. Old › links removed; "View full log" and "Fix this team's scans" kept. Scan Station's sign-in pill replaced by the same small "Signed in:" line as the other pages (red "Not signed in", amber for a login that can't upload). Statistics and Team Overview now show the role in the sign-in line too |
+| 2.21 | 2026-12-13 | New Fix a Scan page (`fix.html`) for scout leads: find scans by event, team, match, type, status or text; Remove from stats (kept for the record), Restore, Count it (suspect), Move to event. Each scan shows its event; "All events" searches everywhere. When offline (no connection, or the database can't be reached), Statistics, Team Overview, Fix a Scan and the start page show "No Data Available (Offline)" and reload when the connection is back (new shared `offline.js`). Linked from the start page, Scan Station and Team Overview. New `remove_scan(id)` function |
+| 2.20 | 2026-12-13 | New Team Overview page (`team.html`): pick an event, then a team from a dropdown of every team in the database (teams at that event first, with match counts and pit; then teams seen only at other events), for a summary (with rank), the latest pit scouting, and every match scanned for that team; tap a team on Rankings to open it; shareable address (`?event=...&team=...`). Uses the views the preset names (`team_settings.matches_view`, `pit_view`) |
+| 2.20 | 2026-12-13 | Scan Station: "‹ Home" link at the top, back to the start page |
+| 2.20 | 2026-12-13 | New Statistics page (`stats.html`): team rankings for an event, tap a column to sort, rates as percentages, your team highlighted, team search, phone-friendly (rank and team columns stay put), own sign-in, refreshes every minute. Linked from the start page and the Scan Station. Shows whatever summary view the preset names (`team_settings.stats_view`) |
+| 2.20 | 2026-12-13 | Signed-in role is checked: a login that can't upload (viewer, or no role) shows red with the reason, its scans are held for the next scout lead to Upload / Discard, and a refused upload says so in plain words; the top label shows the role |
+| 2.20 | 2026-12-13 | Fix: setup links (`?connect=...`) crashed the page instead of filling in the server details (a name clash introduced in 2.0) |
+| 2.19 | 2026-12-13 | Manual offline mode: tap Online in the top bar to switch to Offline (manual); scans stay on the device, no uploads or database checks, until switched back. Shows No connection when there's no signal |
+| 2.18 | 2026-12-13 | Status box: steady green when online and ready, blue when offline and ready, red when signed out or there's a problem; a saved match scan flashes bright solid green so it stands out from ready |
+| 2.17 | 2026-12-13 | Activity list shows the last 10 items, without routine "Uploaded" messages (those are on the full log page); revision number added to the bottom of the pages |
+| 2.16 | 2026-12-13 | Device stats show the total scans first, then a breakdown that always adds up to it |
+| 2.15 | 2026-12-13 | Full log page (`log.html`): filters, search, download, clear |
+| 2.14 | 2026-12-13 | Activity list in columns: time, colored label, what it is, reason, raw text |
+| 2.13 | 2026-12-13 | Upload stats for this device and for the database; "Saved" counts only rows actually added |
+| 2.12 | 2026-12-13 | Short and garbled scans flagged as suspect too, with Save anyway / Discard |
+| 2.11 | 2026-12-13 | Scans are received even while settings sections are open |
+| 2.10 | 2026-12-13 | Scans that look like two codes run together are stopped before saving |
+| 2.9  | 2026-12-13 | Settings split into Event & station, Sign in & server, Data & backups |
+| 2.8  | 2026-12-13 | Scans made while signed out are held; Upload / Discard choice at next sign-in |
+| 2.7  | 2026-12-13 | Signed-in / NOT SIGNED IN shown at the top; red status while signed out |
+| 2.6  | 2026-12-13 | Start fresh on this device |
+| 2.5  | 2026-12-13 | Event list from the database; Export this event / all events |
+| 2.4  | 2026-12-13 | Duplicates checked per event, including against the database |
+| 2.3  | 2026-12-13 | Second scan of the same robot: auto-replace for the same scout, Replace / Keep both / Discard for a different scout |
+| 2.2  | 2026-12-13 | Match vs pit detected automatically (switch removed) |
+| 2.1  | 2026-12-13 | Pasting several lines makes one scan per line |
+| 2.0  | 2026-12-13 | Match/Pit support, team and match in confirmations, short-scan warning, Download backup |
+
+## Version 2 (schema version 2): full details
+
+Re-run `sql/install.sql` to upgrade. Existing data is kept. Deploy the new `app/` at the
+same time: the Scan Station now sends a `kind` field that older databases don't have.
+
+- **Match and pit scouting, detected automatically.** Each kind can use its own field map
+  (`team_settings.pit_format`). The database decides whether each scan is a match or pit
+  scan from its content (`detect_kind`), so there's no switch to forget. Pit scans flash
+  purple on the Scan Station, match scans green.
+- **Notes with commas.** A field can be marked `greedy` to absorb extra commas, so
+  free-text comments no longer shift the columns after them.
+- **`null` text** sent by Java apps for blank notes is stored as empty.
+- **Duplicates are per event.** The same line scanned at two different events is saved
+  twice (a pit sheet often doesn't change between events). Upgrading rebuilds the
+  duplicate fingerprint once; existing data is kept.
+- **Second scans of the same robot.** Same scout: the new scan replaces the old one
+  automatically (a correction). Different scout: the Scan Station asks Replace / Keep
+  both / Discard. Pit: newest wins. Replaced scans are kept (`replaced_by`) but left out
+  of stats; `restore_scan(id)` brings one back. Late uploads from offline devices never
+  replace newer scans. New `scan_conflicts` view lists robots with more than one active
+  scan in a match; WatchDawg stats average them so the match counts once.
+- **WatchDawg 2026 preset** (`sql/presets/watchdawg-2026.sql`): field maps for both QR
+  codes, plus `watchdawg_matches`, `watchdawg_team_summary` and `watchdawg_pit` views.
+- **Scan Station:**
+  - Confirmations show "Team 1712 · Match 4" instead of the first two fields.
+  - Warns when a scan has fewer fields than expected.
+  - **Download backup** button: every scan made on the device, as CSV.
+  - Pasting several lines at once makes one scan per line (handy for testing).
+  - **Start fresh on this device** button clears the device's scan memory after testing.
+  - **Upload stats** under the status bar. This device (since Start fresh): total scans, broken
+    down into added to database, already in database, waiting to upload, skipped as duplicates
+    and discarded (these always add up to the total), plus how many of them replaced an
+    earlier scan, were kept alongside another scout, or were saved as suspect. In the database for the current event (all devices): match scans
+    and teams, pit scans, suspect, replaced, conflicts. "Saved" now counts only rows the
+    database actually added.
+  - **Easier-to-read log.** Each scan line shows the time, a colored label (OK, PIT, UPDATED,
+    DUP, DISCARDED, SUSPECT), what it is ("Match 1 · Team 1712"), the reason if any, and then
+    the raw scan text in gray.
+  - **Full log page** (`log.html`), opened from "View full log" on the Scan Station or under
+    Data & backups. Keeps up to 3,000 entries on the device with date and time, event and
+    station; filter by type, search, download as CSV, or clear. Start fresh keeps the log.
+  - Settings split into three sections: **Event & station** (applies right away), **Sign in &
+    server**, and **Data & backups**. Each section's heading shows its current state.
+  - Sign-in state is impossible to miss: green "Signed in: email" or red "NOT SIGNED IN"
+    at the top, a red status box and crossed-out event while signed out. Scans made while
+    signed out are **held**: at the next sign-in a box shows how many, which event and
+    when, and asks **Upload them** or **Discard them** (discard saves a backup file first).
+    Data & backups > Review held scans brings the question back. Scans saved while signed in but
+    offline still upload on their own.
+  - Checks the database for an exact copy before saving, so a code scanned on another
+    device (or an older, replaced version) shows "Already scanned" instead of "Updated".
+  - Asks the browser to keep saved scans, and supports Add to Home Screen on iPad.
+- **Event list.** The Scan Station offers the events from the `events` table instead of a
+  free-text box, defaults to the one marked current, and shows the event in use at the top
+  of the screen. New `set_active_event(key)`; only one event can be current.
+- **Export.** Data & backups > Export this event / Export all events downloads everything in the
+  database as CSV (one column per field), for keeping a copy after each event.
+- **Bad scans caught.** A line that is short, looks like two codes run together (plain
+  numbers piled into a free-text field, or far too many fields), or has extra pieces ending
+  in an empty field is flagged `suspect` (`scan_suspect`). The Scan Station asks
+  Save anyway / Discard before saving. Suspect scans never replace a good scan and are left
+  out of stats until a scout lead runs `accept_scan(id)`.
+- New functions: `detect_kind(raw)`, `redetect_kinds()`, `set_scan_format(kind, format)`,
+  `restore_scan(id)`.
+
+## Version 1
+
+First release: roles, audit log, configurable QR field map, offline Scan Station.

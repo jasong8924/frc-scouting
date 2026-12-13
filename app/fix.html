@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fix a Scan">
+<title>Fix a Scan</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
+  a { color: #93c5fd; text-decoration: none; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
+  h1 { margin: 10px 0 2px; font-size: 24px; }
+  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
+  .note { color: #999; font-size: 13px; margin: 6px 0; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
+  #event { flex: 1 1 240px; } #team, #match { width: 100px; } #q { flex: 1 1 180px; }
+  button { font-size: 15px; padding: 8px 12px; border-radius: 6px; border: 0; cursor: pointer; }
+  #msg { padding: 14px; border-radius: 10px; background: #222; margin: 10px 0; display: none; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  #msg.ok { background: #14532d; color: #dcfce7; border: 2px solid #22c55e; }
+  #login { display: none; background: #222; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
+  #login input { width: 100%; box-sizing: border-box; }
+  .scan { background: #1b1b1b; border: 1px solid #2c2c2c; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .row1 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .tag { font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 4px; min-width: 72px; text-align: center; }
+  .COUNTED { background: #166534; color: #dcfce7; } .REPLACED { background: #444; color: #ddd; }
+  .REMOVED { background: #7f1d1d; color: #fee2e2; } .SUSPECT { background: #a16207; color: #fff; }
+  .what { font-weight: bold; font-size: 16px; }
+  .ev { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px; background: #1e3a5f; color: #bfdbfe; }
+  .meta { color: #999; font-size: 13px; }
+  .why { color: #fbbf24; font-size: 13px; }
+  .raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 6px 0; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .b-remove { background: #7f1d1d; color: #fff; } .b-restore { background: #1d4ed8; color: #fff; }
+  .b-count { background: #166534; color: #fff; } .b-move { background: #333; color: #ddd; }
+  .acts select { font-size: 14px; padding: 6px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  @media (max-width: 600px) { body { padding: 10px; } }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #93c5fd; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #333; }
+  .tabs a { background: #222; color: #93c5fd; }
+  .tabs b { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><a href="scan.html">Scan Station</a><a href="stats.html">Statistics</a><a href="team.html">Team Overview</a><b>Fix a Scan</b></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1>Fix a Scan</h1>
+<div class="sub">Find a scan and take it out of the stats, put it back, count a suspect scan, or move it to the right event. Nothing is deleted, and every change is recorded in the audit log.</div>
+<div id="msg"></div>
+
+<div id="login">
+  <b>Sign in</b>
+  <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
+  <label>Password</label><input type="password" id="pass" autocomplete="current-password">
+  <p><button id="signin" type="button" style="background:#1d4ed8;color:#fff">Sign in</button></p>
+  <div class="note">Fixing scans needs a scout lead or admin login. Others can look.</div>
+</div>
+
+<div id="main" style="display:none">
+  <div id="controls">
+    <select id="event"></select>
+    <input id="team" type="text" inputmode="numeric" placeholder="Team #">
+    <input id="match" type="text" inputmode="numeric" placeholder="Match #">
+    <select id="kind"><option value="">Match + pit</option><option value="match">Match only</option><option value="pit">Pit only</option></select>
+    <select id="status">
+      <option value="">Any status</option><option value="COUNTED">Counted</option><option value="REPLACED">Replaced</option>
+      <option value="REMOVED">Removed</option><option value="SUSPECT">Suspect</option>
+    </select>
+    <input id="q" type="search" placeholder="Search scout, notes, any text">
+  </div>
+  <div class="note" id="count"></div>
+  <div id="list"></div>
+</div>
+
+<div id="rev">Fix a Scan rev 2.25 &middot; 2026-12-13 &middot; Page tabs at the top. Full history: CHANGELOG.md</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const params = new URLSearchParams(location.search);
+let cfg = store.get('cfg', {});
+(function readSetupLink() {
+  const p = params.get('connect'); if (!p) return;
+  try { const s = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))); if (s.u && s.k) { cfg.url = s.u; cfg.key = s.k; store.set('cfg', cfg); } } catch {}
+})();
+const FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+
+let sb = null, canFix = false, events = [], scans = [];
+let eventKey = params.get('event') ?? (cfg.event || '');
+if (params.get('team')) $('team').value = params.get('team');
+if (params.get('match')) $('match').value = params.get('match');
+
+function msg(text, cls) { const m = $('msg'); m.textContent = text || ''; m.className = cls || ''; m.style.display = text ? 'block' : 'none'; }
+const statusOf = s => s.replaced_by === s.id ? 'REMOVED' : s.replaced_by != null ? 'REPLACED' : s.suspect ? 'SUSPECT' : 'COUNTED';
+const whatOf = s => s.kind === 'pit' ? 'Pit · Team ' + (s.team_number ?? '?')
+                  : (s.match_number != null || s.team_number != null) ? 'Match ' + (s.match_number ?? '?') + ' · Team ' + (s.team_number ?? '?')
+                  : 'Unreadable scan';
+const when = ts => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link, or set the server on the Scan Station page.", 'bad'); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", 'bad'); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $('login').style.display = 'block'; $('email').value = cfg.email || ''; return; }
+  $('login').style.display = 'none';
+  const uid = data.session.user.id;
+  const [{ data: roles }, { data: ev }] = await Promise.all([
+    sb.from('user_roles').select('role').eq('user_id', uid),
+    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+  ]);
+  const r = (roles || []).map(x => x.role);
+  canFix = r.includes('scout_lead') || r.includes('admin');
+  $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + (r.join(', ') || 'no role') + ')';
+  if (!canFix) msg('You can look, but fixing scans needs a scout lead or admin login.', 'bad');
+  events = ev || [];
+  const sel = $('event'); sel.innerHTML = '<option value="*">All events</option>';
+  for (const e of events) {
+    const o = document.createElement('option'); o.value = e.event_key;
+    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
+    sel.appendChild(o);
+  }
+  if (eventKey !== '*' && !events.some(e => e.event_key === eventKey)) eventKey = events.find(e => e.is_active)?.event_key || events[0]?.event_key || '';
+  sel.value = eventKey;
+  $('main').style.display = 'block';
+  load();
+}
+
+async function load() {
+  scans = [];
+  for (let from = 0; ; from += 1000) {
+    let qy = sb.from('scans')
+      .select('id, event_key, kind, team_number, match_number, data, station, client_ts, scanned_at, raw, replaced_by, suspect');
+    if (eventKey !== '*') qy = qy.eq('event_key', eventKey);
+    const { data, error } = await qy.order('id', { ascending: false }).range(from, from + 999);
+    if (error) { msg('Could not load scans: ' + error.message, 'bad'); return; }
+    scans.push(...data); if (data.length < 1000) break;
+  }
+  draw();
+}
+
+function draw() {
+  const team = $('team').value.trim(), match = $('match').value.trim(), kind = $('kind').value, st = $('status').value;
+  const q = $('q').value.trim().toLowerCase();
+  const shown = scans.filter(s =>
+    (!team || String(s.team_number ?? '') === team) && (!match || String(s.match_number ?? '') === match) &&
+    (!kind || s.kind === kind) && (!st || statusOf(s) === st) &&
+    (!q || (s.raw + ' ' + JSON.stringify(s.data || {})).toLowerCase().includes(q)));
+  $('count').textContent = shown.length + ' of ' + scans.length + ' scans ' + (eventKey === '*' ? 'across all events' : 'at ' + eventKey) + ', newest first.';
+  const list = $('list'); list.innerHTML = '';
+  for (const s of shown.slice(0, 300)) {
+    const st = statusOf(s);
+    const box = document.createElement('div'); box.className = 'scan';
+    const scout = s.data?.scout_name || s.data?.scouter || s.data?.robot_name || '';
+    box.innerHTML = '<div class="row1"><span class="tag"></span><span class="ev"></span><span class="what"></span><span class="meta"></span></div>' +
+                    '<div class="why"></div><div class="raw"></div><div class="acts"></div>';
+    const tag = box.querySelector('.tag'); tag.className = 'tag ' + st; tag.textContent = st;
+    box.querySelector('.ev').textContent = s.event_key || 'No event';
+    box.querySelector('.what').textContent = whatOf(s);
+    box.querySelector('.meta').textContent = [scout, when(s.client_ts || s.scanned_at), s.station, '#' + s.id].filter(Boolean).join(' · ');
+    const why = st === 'REPLACED' ? 'Replaced by scan #' + s.replaced_by + ' (a newer scan of the same robot)'
+              : st === 'REMOVED' ? 'Removed from stats by a scout lead' : st === 'SUSPECT' ? 'Suspect: ' + s.suspect + ', not counted' : '';
+    box.querySelector('.why').textContent = why;
+    box.querySelector('.raw').textContent = s.raw;
+    const acts = box.querySelector('.acts');
+    const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.disabled = !canFix; b.onclick = fn; acts.appendChild(b); };
+    if (st === 'COUNTED' || st === 'SUSPECT')
+      btn('Remove from stats', 'b-remove', () => act(s, 'remove_scan', 'Remove ' + whatOf(s) + ' from the stats? It stays in the record and can be restored.'));
+    if (st === 'SUSPECT')
+      btn('Count it', 'b-count', () => act(s, 'accept_scan', 'Count ' + whatOf(s) + ' in the stats? Only do this if the scan really is right.'));
+    if (st === 'REMOVED' || st === 'REPLACED')
+      btn('Restore', 'b-restore', () => act(s, 'restore_scan', 'Put ' + whatOf(s) + ' back into the stats?' +
+        (st === 'REPLACED' ? ' The scan that replaced it stays counted too (for a match, both are averaged).' : '')));
+    // move to another event
+    const others = events.filter(e => e.event_key !== s.event_key);
+    if (others.length) {
+      const sel = document.createElement('select'); sel.disabled = !canFix;
+      sel.innerHTML = '<option value="">Move to event...</option>' + others.map(e => '<option></option>').join('');
+      others.forEach((e, i) => { sel.options[i + 1].value = e.event_key; sel.options[i + 1].textContent = e.event_key; });
+      sel.onchange = () => { const to = sel.value; sel.value = ''; if (to) move(s, to); };
+      acts.appendChild(sel);
+    }
+    list.appendChild(box);
+  }
+  if (shown.length > 300) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Showing the newest 300. Narrow the filters to see others.'; list.appendChild(n); }
+}
+
+async function act(s, fn, question) {
+  if (!confirm(question)) return;
+  const { data, error } = await sb.rpc(fn, { p_id: s.id });
+  if (error) { msg('Could not change scan #' + s.id + ': ' + error.message, 'bad'); return; }
+  msg(data || 'Done', 'ok'); load();
+}
+async function move(s, to) {
+  if (!confirm('Move ' + whatOf(s) + ' (scan #' + s.id + ') from ' + (s.event_key || 'no event') + ' to ' + to + '?')) return;
+  const { error } = await sb.from('scans_raw').update({ event_key: to }).eq('id', s.id);
+  if (error) {
+    msg(/duplicate|unique/i.test(error.message) ? 'Not moved: ' + to + ' already has this exact scan.' : 'Could not move scan #' + s.id + ': ' + error.message, 'bad');
+    return;
+  }
+  msg('Scan #' + s.id + ' moved to ' + to + '.', 'ok'); load();
+}
+
+$('event').addEventListener('change', () => { eventKey = $('event').value; load(); });
+['team', 'match', 'q'].forEach(id => $(id).addEventListener('input', draw));
+['kind', 'status'].forEach(id => $(id).addEventListener('change', draw));
+$('signin').addEventListener('click', async () => {
+  const email = $('email').value.trim(), password = $('pass').value;
+  const res = await sb.auth.signInWithPassword({ email, password }); $('pass').value = '';
+  if (res.error) { msg('Sign-in failed: ' + res.error.message, 'bad'); return; }
+  cfg.email = email; store.set('cfg', cfg); msg(''); start();
+});
+start();
+</script>
+</body>
+</html>

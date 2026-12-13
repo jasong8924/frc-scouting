@@ -1,0 +1,703 @@
+-- =====================================================================
+-- FRC Scouting: database install / upgrade script
+-- https://github.com/ (Dawgma FRC 1712)  ·  MIT License
+--
+-- Run the WHOLE file in Supabase > SQL Editor. Safe to re-run: it also
+-- upgrades an existing install without losing data.
+--
+-- After it runs, set up your team with the 3 lines in docs/SETUP.md (step 6).
+-- =====================================================================
+
+-- ---------- Version ----------
+create table if not exists public.app_meta (
+  key   text primary key,
+  value text not null
+);
+insert into public.app_meta values ('schema_version', '2')
+on conflict (key) do update set value = excluded.value;
+
+-- ---------- Roles ----------
+do $$ begin
+  create type public.app_role as enum ('viewer', 'scout_lead', 'strategy', 'admin');
+exception when duplicate_object then null; end $$;
+
+-- A user can hold several roles. Admin implies all of them.
+create table if not exists public.user_roles (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  role       public.app_role not null,
+  granted_by uuid default auth.uid(),
+  granted_at timestamptz not null default now(),
+  primary key (user_id, role)
+);
+
+create table if not exists public.profiles (
+  user_id      uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null,
+  is_shared    boolean not null default false
+);
+
+create or replace function public.has_role(r public.app_role)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.user_roles ur
+                 where ur.user_id = auth.uid() and (ur.role = r or ur.role = 'admin'));
+$$;
+
+create or replace function public.has_any_role()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.user_roles ur where ur.user_id = auth.uid());
+$$;
+
+-- ---------- Team settings (one row) ----------
+create table if not exists public.team_settings (
+  id            int primary key default 1 check (id = 1),
+  team_number   int,
+  team_name     text,
+  active_format text not null default 'default',   -- which QR field map new match scans use
+  updated_by uuid, updated_at timestamptz
+);
+insert into public.team_settings (id) values (1) on conflict do nothing;
+-- v2: pit scouting has its own QR format
+alter table public.team_settings add column if not exists pit_format text;   -- field map for pit scans
+-- v2: the view the Statistics page shows (set by a preset, e.g. 'watchdawg_team_summary').
+-- It must have event_key and team_number columns; every other column becomes a table column.
+alter table public.team_settings add column if not exists stats_view text;
+-- v2: views the Team Overview page shows (set by a preset). Both need event_key and
+-- team_number; the matches view also needs match_number.
+alter table public.team_settings add column if not exists matches_view text;
+alter table public.team_settings add column if not exists pit_view text;
+
+-- ---------- QR field map ----------
+-- Describe your scouting app's CSV: one row per field, in order.
+-- Two names are special and should always be mapped: match_number, team_number.
+create table if not exists public.scan_fields (
+  format    text not null default 'default',   -- e.g. '2027' when your app changes
+  position  int  not null check (position >= 1),
+  name      text not null check (name ~ '^[a-z][a-z0-9_]*$'),
+  data_type text not null default 'text' check (data_type in ('int', 'number', 'bool', 'text')),
+  label     text,                               -- friendly name for the app
+  primary key (format, position),
+  unique (format, name)
+);
+-- v2: a "greedy" field soaks up extra commas (free-text notes typed with commas).
+-- At most one per format. Fields after it are still read from the end of the line.
+alter table public.scan_fields add column if not exists greedy boolean not null default false;
+create unique index if not exists scan_fields_one_greedy
+  on public.scan_fields (format) where greedy;
+
+-- Turn one CSV line into JSON using a format's field map. Bad values become null.
+-- If the line has more commas than the map expects and the format has a greedy
+-- field, the extra pieces are joined back into that field.
+create or replace function public.parse_scan(p_raw text, p_format text)
+returns jsonb language plpgsql stable set search_path = ''
+as $$
+declare
+  parts  text[] := string_to_array(p_raw, ',');
+  n      int    := coalesce(array_length(parts, 1), 0);
+  maxpos int; gpos int; extra int := 0;
+  f record; v text; idx int; out jsonb := '{}'::jsonb;
+begin
+  select max(position), max(position) filter (where greedy)
+    into maxpos, gpos
+    from public.scan_fields where format = p_format;
+  if gpos is not null and n > maxpos then extra := n - maxpos; end if;
+
+  for f in select position, name, data_type from public.scan_fields
+           where format = p_format order by position loop
+    if gpos is not null and f.position = gpos then
+      v := btrim(array_to_string(parts[f.position : f.position + extra], ','));
+    else
+      idx := f.position + case when gpos is not null and f.position > gpos then extra else 0 end;
+      v := btrim(parts[idx]);
+    end if;
+    if v is null or v = '' or (f.data_type = 'text' and v = 'null') then
+      out := out || jsonb_build_object(f.name, null);
+    elsif f.data_type = 'int' then
+      out := out || jsonb_build_object(f.name,
+               case when v ~ '^-?\d+$' then v::bigint end);
+    elsif f.data_type = 'number' then
+      out := out || jsonb_build_object(f.name,
+               case when v ~ '^-?(\d+\.?\d*|\.\d+)$' then v::numeric end);
+    elsif f.data_type = 'bool' then
+      out := out || jsonb_build_object(f.name, case
+               when lower(v) in ('1','true','t','yes','y') then true
+               when lower(v) in ('0','false','f','no','n') then false end);
+    else
+      out := out || jsonb_build_object(f.name, v);
+    end if;
+  end loop;
+  return out;
+end $$;
+
+-- ---------- Scans ----------
+create table if not exists public.scans_raw (
+  id          bigint generated always as identity primary key,
+  raw         text not null,
+  event_key   text,
+  station     text,
+  client_ts   timestamptz,
+  scanned_at  timestamptz not null default now(),
+  raw_hash    text generated always as (md5(coalesce(event_key, '') || chr(31) || raw)) stored,
+  constraint scans_raw_unique unique (raw_hash)
+);
+alter table public.scans_raw add column if not exists format     text;
+alter table public.scans_raw add column if not exists parsed     jsonb;
+alter table public.scans_raw add column if not exists created_by uuid;
+alter table public.scans_raw add column if not exists updated_by uuid;
+alter table public.scans_raw add column if not exists updated_at timestamptz;
+-- v2: duplicates are per event (the same pit sheet at two events is two scans).
+-- Older installs fingerprinted the raw text alone; rebuild the fingerprint once.
+do $$ begin
+  if pg_get_expr((select adbin from pg_attrdef d join pg_attribute a
+                    on a.attrelid = d.adrelid and a.attnum = d.adnum
+                  where d.adrelid = 'public.scans_raw'::regclass and a.attname = 'raw_hash'),
+                 'public.scans_raw'::regclass) not like '%event_key%' then
+    alter table public.scans_raw drop constraint if exists scans_raw_unique;
+    alter table public.scans_raw drop column raw_hash;
+    alter table public.scans_raw add column raw_hash text
+      generated always as (md5(coalesce(event_key, '') || chr(31) || raw)) stored;
+    alter table public.scans_raw add constraint scans_raw_unique unique (raw_hash);
+  end if;
+end $$;
+
+-- v2: match or pit scan. Scans arrive as 'auto' and the database works out which.
+alter table public.scans_raw add column if not exists kind text not null default 'match';  -- existing rows
+alter table public.scans_raw alter column kind set default 'auto';
+do $$ begin
+  alter table public.scans_raw add constraint scans_raw_kind check (kind in ('match', 'pit'));
+exception when duplicate_object then null; end $$;
+-- v2: second scans of the same robot. A replaced scan is kept but left out of stats.
+alter table public.scans_raw add column if not exists replaced_by bigint
+  references public.scans_raw(id) on delete set null;
+-- What the scan station's lead chose when a different scout already scanned this robot
+alter table public.scans_raw add column if not exists dup_action text;
+do $$ begin
+  alter table public.scans_raw add constraint scans_raw_dup_action check (dup_action in ('replace', 'keep'));
+exception when duplicate_object then null; end $$;
+-- v2: scans that look like two QR codes run together (see scan_suspect). Suspect scans
+-- never replace another scan and are left out of stats until a scout lead accepts them.
+alter table public.scans_raw add column if not exists suspect text;
+alter table public.scans_raw add column if not exists accepted boolean not null default false;
+create index if not exists scans_raw_robot_idx on public.scans_raw
+  (event_key, kind, (parsed ->> 'team_number'), (parsed ->> 'match_number')) where replaced_by is null;
+
+-- How well does a scan fit a format? Higher is better.
+-- Counts typed fields (int, number, bool) whose value fits, and penalizes
+-- values that don't fit and lines with the wrong number of fields.
+create or replace function public.scan_fit(p_raw text, p_format text)
+returns int language plpgsql stable set search_path = ''
+as $$
+declare
+  parts  text[] := string_to_array(p_raw, ',');
+  n      int    := coalesce(array_length(parts, 1), 0);
+  maxpos int; gpos int; extra int := 0; score int := 0;
+  f record; v text;
+begin
+  select max(position), max(position) filter (where greedy)
+    into maxpos, gpos from public.scan_fields where format = p_format;
+  if maxpos is null then return -1000; end if;                       -- format not set up
+  if n < maxpos then score := score - 20; end if;                     -- too short (flat, so content decides)
+  if n > maxpos then
+    if gpos is null then score := score - 5 * (n - maxpos);           -- too long
+    else extra := n - maxpos; end if;
+  end if;
+  for f in select position, data_type from public.scan_fields
+           where format = p_format and data_type <> 'text' loop
+    v := btrim(parts[f.position + case when gpos is not null and f.position > gpos then extra else 0 end]);
+    continue when v is null or v = '';
+    if (f.data_type = 'int'    and v ~ '^-?\d+$')
+    or (f.data_type = 'number' and v ~ '^-?(\d+\.?\d*|\.\d+)$')
+    or (f.data_type = 'bool'   and lower(v) in ('1','0','true','false','t','f','yes','no','y','n')) then
+      score := score + 1;
+    else
+      score := score - 10;
+    end if;
+  end loop;
+  return score;
+end $$;
+
+-- Decide whether a scan is a match or pit scan. Ties go to match.
+create or replace function public.detect_kind(p_raw text)
+returns text language plpgsql stable set search_path = ''
+as $$
+declare mf text; pf text;
+begin
+  select active_format, pit_format into mf, pf from public.team_settings where id = 1;
+  if pf is null or pf = mf then return 'match'; end if;
+  if public.scan_fit(p_raw, pf) > public.scan_fit(p_raw, mf) then return 'pit'; end if;
+  return 'match';
+end $$;
+
+-- Why a scan looks wrong (null if it looks fine): too few fields (cut off), two QR codes
+-- read as one (plain numbers piled into the free-text field, or far too many fields), or
+-- extra pieces followed by an empty last field (garbled or badly copied).
+create or replace function public.scan_suspect(p_raw text, p_format text)
+returns text language plpgsql stable set search_path = ''
+as $$
+declare
+  parts  text[] := string_to_array(p_raw, ',');
+  n      int    := coalesce(array_length(parts, 1), 0);
+  maxpos int; gpos int; extra int; nums int := 0; i int;
+begin
+  select max(position), max(position) filter (where greedy)
+    into maxpos, gpos from public.scan_fields where format = p_format;
+  if maxpos is null or n = maxpos then return null; end if;
+  if n < maxpos then
+    return 'is short (' || n || ' of ' || maxpos || ' fields)';
+  end if;
+  extra := n - maxpos;
+  if gpos is null then
+    return 'has ' || n || ' fields, expected ' || maxpos;
+  end if;
+  if btrim(parts[n]) = '' then                     -- extra text, then a trailing comma
+    return 'has extra pieces and an empty last field (' || n || ' fields, expected ' || maxpos || ')';
+  end if;
+  for i in gpos + 1 .. gpos + extra loop        -- the pieces the free-text field absorbed
+    if btrim(parts[i]) ~ '^-?\d+(\.\d+)?$' then nums := nums + 1; end if;
+  end loop;
+  if nums >= 4 or extra >= 8 then
+    return 'looks like two codes run together (' || n || ' fields, expected ' || maxpos || ')';
+  end if;
+  return null;
+end $$;
+
+-- Fill kind + format + parsed on every insert/edit
+create or replace function public.scan_parse_trigger()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if new.kind is null or new.kind = 'auto' then
+    new.kind := public.detect_kind(new.raw);
+    new.format := null;
+  end if;
+  if new.format is null then
+    select case when new.kind = 'pit' then coalesce(pit_format, active_format)
+                else active_format end
+      into new.format from public.team_settings where id = 1;
+  end if;
+  new.parsed := public.parse_scan(new.raw, coalesce(new.format, 'default'));
+  new.suspect := case when new.accepted then null
+                      else public.scan_suspect(new.raw, coalesce(new.format, 'default')) end;
+  return new;
+end $$;
+
+-- Easy-to-query view: match and team as columns, everything else in "data"
+create or replace view public.scans
+with (security_invoker = true) as
+select id, event_key,
+       (parsed ->> 'match_number')::bigint as match_number,
+       (parsed ->> 'team_number')::bigint  as team_number,
+       parsed as data,
+       station, format, client_ts, scanned_at, created_by, raw,
+       kind, replaced_by, dup_action, suspect, accepted
+from public.scans_raw;
+
+-- ---------- Second scans of the same robot ----------
+-- Scout's name from a parsed scan, for comparing (any of these field names works)
+create or replace function public.scan_scout(p jsonb)
+returns text language sql immutable set search_path = ''
+as $$ select lower(btrim(coalesce(p ->> 'scout_name', p ->> 'scouter', p ->> 'scout', ''))) $$;
+
+-- After each new scan:
+--   match: an older active scan of the same team + match + event is replaced when the
+--          scout is the same (a correction), or when the scan station chose 'replace'.
+--          Different scout and no choice (or 'keep'): both stay; stats average them.
+--   pit:   an older active scan of the same team + event is always replaced.
+-- "Older" goes by when it was scanned on the device, so a late upload from an offline
+-- device never replaces a newer scan; it gets marked replaced itself instead.
+create or replace function public.scan_replace_trigger()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  t_new timestamptz := coalesce(new.client_ts, new.scanned_at);
+  team  text := new.parsed ->> 'team_number';
+  m     text := new.parsed ->> 'match_number';
+  newer bigint;
+begin
+  if team is null or (new.kind = 'match' and m is null) then return null; end if;
+  if new.suspect is not null then return null; end if;   -- never let a suspect scan replace a good one
+
+  update public.scans_raw o set replaced_by = new.id
+   where o.id <> new.id and o.replaced_by is null and o.kind = new.kind
+     and o.event_key is not distinct from new.event_key
+     and o.parsed ->> 'team_number' = team
+     and (new.kind = 'pit' or o.parsed ->> 'match_number' = m)
+     and coalesce(o.client_ts, o.scanned_at) <= t_new
+     and (new.kind = 'pit' or new.dup_action = 'replace'
+          or public.scan_scout(o.parsed) = public.scan_scout(new.parsed));
+
+  select o.id into newer from public.scans_raw o
+   where o.id <> new.id and o.replaced_by is null and o.kind = new.kind
+     and o.event_key is not distinct from new.event_key
+     and o.parsed ->> 'team_number' = team
+     and (new.kind = 'pit' or o.parsed ->> 'match_number' = m)
+     and coalesce(o.client_ts, o.scanned_at) > t_new and o.suspect is null
+     and (new.kind = 'pit' or public.scan_scout(o.parsed) = public.scan_scout(new.parsed))
+   order by coalesce(o.client_ts, o.scanned_at) desc limit 1;
+  if newer is not null then
+    update public.scans_raw set replaced_by = newer where id = new.id;
+  end if;
+  return null;
+end $$;
+
+-- A scout lead checked a suspect scan and it's fine: count it
+create or replace function public.accept_scan(p_id bigint)
+returns text language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and not public.has_role('scout_lead') then
+    raise exception 'Only scout leads can accept scans';
+  end if;
+  update public.scans_raw set accepted = true, suspect = null where id = p_id;
+  return 'Scan ' || p_id || ' accepted';
+end $$;
+
+-- Take a scan out of the stats without deleting it (wrong team/match number, junk).
+-- Marked by pointing replaced_by at itself; restore_scan() brings it back.
+create or replace function public.remove_scan(p_id bigint)
+returns text language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and not public.has_role('scout_lead') then
+    raise exception 'Only scout leads can remove scans';
+  end if;
+  update public.scans_raw set replaced_by = p_id where id = p_id;
+  return 'Scan ' || p_id || ' removed from stats';
+end $$;
+
+-- Put a replaced scan back into the stats (the scan that replaced it stays too)
+create or replace function public.restore_scan(p_id bigint)
+returns text language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and not public.has_role('scout_lead') then
+    raise exception 'Only scout leads can restore scans';
+  end if;
+  update public.scans_raw set replaced_by = null where id = p_id;
+  return 'Scan ' || p_id || ' restored';
+end $$;
+
+-- Robots with more than one active match scan (two scouts, or a typo in team/match)
+create or replace view public.scan_conflicts
+with (security_invoker = true) as
+select event_key, team_number, match_number, count(*) as scans,
+       array_agg(id order by id) as scan_ids,
+       array_agg(coalesce(data ->> 'scout_name', data ->> 'scouter', data ->> 'scout') order by id) as scouts
+from public.scans
+where kind = 'match' and replaced_by is null and suspect is null
+  and team_number is not null and match_number is not null
+group by event_key, team_number, match_number
+having count(*) > 1;
+
+-- ---------- Events, pick list, notes ----------
+create table if not exists public.events (
+  event_key  text primary key,
+  name       text,
+  start_date date,
+  end_date   date,
+  is_active  boolean not null default false,
+  created_by uuid, updated_by uuid, updated_at timestamptz
+);
+
+-- v2: only one event can be marked current
+create unique index if not exists events_one_active on public.events (is_active) where is_active;
+
+-- Mark one event as current (scan stations that haven't picked an event use it)
+create or replace function public.set_active_event(p_event_key text)
+returns text language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    raise exception 'Only admins can change the current event';
+  end if;
+  if not exists (select 1 from public.events where event_key = p_event_key) then
+    raise exception 'No event %. Add it first: insert into events (event_key, name, start_date) values (...);', p_event_key;
+  end if;
+  update public.events set is_active = false where is_active and event_key <> p_event_key;
+  update public.events set is_active = true where event_key = p_event_key;
+  return p_event_key || ' is now the current event';
+end $$;
+
+create table if not exists public.pick_list (
+  id          bigint generated always as identity primary key,
+  event_key   text not null references public.events(event_key) on delete cascade,
+  team_number int  not null,
+  rank        int,
+  tier        text,
+  notes       text,
+  created_by uuid, updated_by uuid, updated_at timestamptz,
+  unique (event_key, team_number)
+);
+
+create table if not exists public.team_notes (
+  id          bigint generated always as identity primary key,
+  event_key   text,
+  team_number int  not null,
+  note        text not null,
+  created_at  timestamptz not null default now(),
+  created_by uuid, updated_by uuid, updated_at timestamptz
+);
+
+-- ---------- Who-did-what stamps (can't be faked from the app) ----------
+alter table public.scan_fields add column if not exists created_by uuid;
+alter table public.scan_fields add column if not exists updated_by uuid;
+alter table public.scan_fields add column if not exists updated_at timestamptz;
+
+create or replace function public.stamp_user()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if tg_table_name <> 'team_settings' then new.created_by := auth.uid(); end if;
+    new.updated_by := null; new.updated_at := null;
+  else
+    if tg_table_name <> 'team_settings' then new.created_by := old.created_by; end if;
+    new.updated_by := auth.uid(); new.updated_at := now();
+  end if;
+  return new;
+end $$;
+
+-- ---------- Audit log ----------
+create table if not exists public.audit_log (
+  id         bigint generated always as identity primary key,
+  at         timestamptz not null default now(),
+  user_id    uuid,
+  user_email text,
+  table_name text not null,
+  action     text not null,
+  old_data   jsonb,
+  new_data   jsonb
+);
+
+create or replace function public.audit()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  -- skip re-parse-only updates (nothing a person changed)
+  if tg_op = 'UPDATE' and tg_table_name = 'scans_raw'
+     and (to_jsonb(new) - 'parsed' - 'updated_by' - 'updated_at')
+       = (to_jsonb(old) - 'parsed' - 'updated_by' - 'updated_at') then
+    return new;
+  end if;
+  insert into public.audit_log (user_id, user_email, table_name, action, old_data, new_data)
+  values (auth.uid(), auth.jwt() ->> 'email', tg_table_name, tg_op,
+          case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) end,
+          case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) end);
+  return coalesce(new, old);
+end $$;
+
+-- ---------- Triggers ----------
+do $$
+declare t text;
+begin
+  foreach t in array array['scans_raw','events','pick_list','team_notes','scan_fields','team_settings'] loop
+    execute format('drop trigger if exists stamp_user on public.%I', t);
+    execute format('create trigger stamp_user before insert or update on public.%I
+                    for each row execute function public.stamp_user()', t);
+  end loop;
+
+  drop trigger if exists replace_older on public.scans_raw;
+  create trigger replace_older after insert on public.scans_raw
+    for each row execute function public.scan_replace_trigger();
+
+  drop trigger if exists parse_scan on public.scans_raw;
+  create trigger parse_scan before insert or update of raw, format, kind, accepted on public.scans_raw
+    for each row execute function public.scan_parse_trigger();
+
+  -- scans: log edits and deletes (inserts already record created_by)
+  drop trigger if exists audit on public.scans_raw;
+  create trigger audit after update or delete on public.scans_raw
+    for each row execute function public.audit();
+
+  foreach t in array array['events','pick_list','team_notes','user_roles','profiles','scan_fields','team_settings'] loop
+    execute format('drop trigger if exists audit on public.%I', t);
+    execute format('create trigger audit after insert or update or delete on public.%I
+                    for each row execute function public.audit()', t);
+  end loop;
+end $$;
+
+-- ---------- Row-level security ----------
+do $$
+declare t text; p record;
+begin
+  foreach t in array array['app_meta','user_roles','profiles','team_settings','scan_fields',
+                           'scans_raw','events','pick_list','team_notes','audit_log'] loop
+    execute format('alter table public.%I enable row level security', t);
+  end loop;
+  -- start clean so re-runs pick up changes
+  for p in select policyname, tablename from pg_policies
+           where schemaname = 'public'
+             and tablename in ('app_meta','user_roles','profiles','team_settings','scan_fields',
+                               'scans_raw','events','pick_list','team_notes','audit_log') loop
+    execute format('drop policy %I on public.%I', p.policyname, p.tablename);
+  end loop;
+end $$;
+
+-- Everyone with a role can read these; admins manage them
+create policy "read"  on public.app_meta      for select to authenticated using (public.has_any_role());
+create policy "read"  on public.team_settings for select to authenticated using (public.has_any_role());
+create policy "admin" on public.team_settings for all    to authenticated
+  using (public.has_role('admin')) with check (public.has_role('admin'));
+create policy "read"  on public.scan_fields   for select to authenticated using (public.has_any_role());
+create policy "admin" on public.scan_fields   for all    to authenticated
+  using (public.has_role('admin')) with check (public.has_role('admin'));
+create policy "read"  on public.events        for select to authenticated using (public.has_any_role());
+create policy "admin" on public.events        for all    to authenticated
+  using (public.has_role('admin')) with check (public.has_role('admin'));
+create policy "read"  on public.profiles      for select to authenticated using (public.has_any_role());
+create policy "admin" on public.profiles      for all    to authenticated
+  using (public.has_role('admin')) with check (public.has_role('admin'));
+
+-- Scans: everyone reads; scout leads add, fix, delete
+create policy "read"   on public.scans_raw for select to authenticated using (public.has_any_role());
+create policy "insert" on public.scans_raw for insert to authenticated with check (public.has_role('scout_lead'));
+create policy "update" on public.scans_raw for update to authenticated
+  using (public.has_role('scout_lead')) with check (public.has_role('scout_lead'));
+create policy "delete" on public.scans_raw for delete to authenticated using (public.has_role('scout_lead'));
+
+-- Pick list and notes: everyone reads; strategy edits
+create policy "read"     on public.pick_list  for select to authenticated using (public.has_any_role());
+create policy "strategy" on public.pick_list  for all    to authenticated
+  using (public.has_role('strategy')) with check (public.has_role('strategy'));
+create policy "read"     on public.team_notes for select to authenticated using (public.has_any_role());
+create policy "strategy" on public.team_notes for all    to authenticated
+  using (public.has_role('strategy')) with check (public.has_role('strategy'));
+
+-- Roles: you see your own; admins see and manage everyone's
+create policy "own"   on public.user_roles for select to authenticated
+  using (user_id = auth.uid() or public.has_role('admin'));
+create policy "admin" on public.user_roles for all to authenticated
+  using (public.has_role('admin')) with check (public.has_role('admin'));
+
+-- Audit log: admins read only
+create policy "admin read" on public.audit_log for select to authenticated using (public.has_role('admin'));
+
+-- ---------- Admin functions ----------
+-- Callable from the SQL Editor, or from the app by an admin.
+create or replace function public.grant_role(p_email text, p_role public.app_role)
+returns text language plpgsql security definer set search_path = ''
+as $$
+declare uid uuid;
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    raise exception 'Only admins can grant roles';
+  end if;
+  select id into uid from auth.users where lower(email) = lower(btrim(p_email));
+  if uid is null then
+    raise exception 'No user with email %. Create them first under Authentication > Users.', p_email;
+  end if;
+  insert into public.user_roles (user_id, role) values (uid, p_role) on conflict do nothing;
+  return p_email || ' now has role ' || p_role;
+end $$;
+
+create or replace function public.revoke_role(p_email text, p_role public.app_role)
+returns text language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    raise exception 'Only admins can remove roles';
+  end if;
+  delete from public.user_roles ur using auth.users u
+  where ur.user_id = u.id and lower(u.email) = lower(btrim(p_email)) and ur.role = p_role;
+  return p_email || ' no longer has role ' || p_role;
+end $$;
+
+create or replace function public.setup_team(p_team_number int, p_team_name text, p_admin_email text)
+returns text language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    raise exception 'Only admins can change team setup';
+  end if;
+  update public.team_settings set team_number = p_team_number, team_name = p_team_name where id = 1;
+  perform public.grant_role(p_admin_email, 'admin');
+  return 'Team ' || p_team_number || ' set up. Admin: ' || p_admin_email;
+end $$;
+
+-- Re-parse stored scans after you change the field map
+create or replace function public.reparse_scans(p_format text default null)
+returns int language plpgsql security definer set search_path = ''
+as $$
+declare n int;
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    raise exception 'Only admins can re-parse scans';
+  end if;
+  update public.scans_raw
+     set parsed = public.parse_scan(raw, coalesce(format, 'default'))
+   where p_format is null or format = p_format;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Point existing scans at a different field map, then re-parse them.
+-- e.g. select set_scan_format('pit', 'watchdawg-2026-pit');
+create or replace function public.set_scan_format(p_kind text, p_format text)
+returns int language plpgsql security definer set search_path = ''
+as $$
+declare n int;
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    raise exception 'Only admins can change scan formats';
+  end if;
+  update public.scans_raw set format = p_format where kind = p_kind;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Re-check match vs pit for scans already uploaded (e.g. after adding a pit format)
+create or replace function public.redetect_kinds()
+returns int language plpgsql security definer set search_path = ''
+as $$
+declare n int;
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    raise exception 'Only admins can re-check scans';
+  end if;
+  update public.scans_raw set kind = 'auto'
+   where kind is distinct from public.detect_kind(raw);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Who has which role (admins only from the app)
+create or replace function public.list_roles()
+returns table (email text, role public.app_role) language sql stable security definer set search_path = ''
+as $$
+  select u.email::text, r.role from public.user_roles r join auth.users u on u.id = r.user_id
+  where auth.uid() is null or public.has_role('admin')
+  order by 1, 2;
+$$;
+
+-- ---------- Privileges (RLS decides which rows) ----------
+grant usage on schema public to authenticated;
+grant usage on type public.app_role to authenticated;
+grant select on public.app_meta, public.audit_log, public.scans, public.scan_conflicts to authenticated;
+grant select, insert, update, delete on
+  public.scans_raw, public.events, public.pick_list, public.team_notes,
+  public.user_roles, public.profiles, public.scan_fields, public.team_settings
+to authenticated;
+
+revoke all on function public.stamp_user(), public.audit(), public.scan_parse_trigger(),
+  public.scan_replace_trigger()
+  from public, anon, authenticated;
+revoke all on function public.has_role(public.app_role), public.has_any_role(),
+  public.parse_scan(text, text), public.scan_fit(text, text), public.detect_kind(text)
+  from public, anon;
+revoke all on function public.grant_role(text, public.app_role), public.revoke_role(text, public.app_role),
+  public.setup_team(int, text, text), public.reparse_scans(text), public.list_roles(),
+  public.set_scan_format(text, text), public.redetect_kinds(), public.restore_scan(bigint),
+  public.scan_scout(jsonb), public.set_active_event(text), public.accept_scan(bigint),
+  public.scan_suspect(text, text), public.remove_scan(bigint)
+  from public, anon;
+grant execute on function public.has_role(public.app_role), public.has_any_role(),
+  public.parse_scan(text, text), public.scan_fit(text, text), public.detect_kind(text),
+  public.grant_role(text, public.app_role), public.revoke_role(text, public.app_role),
+  public.setup_team(int, text, text), public.reparse_scans(text), public.list_roles(),
+  public.set_scan_format(text, text), public.redetect_kinds(), public.restore_scan(bigint),
+  public.scan_scout(jsonb), public.set_active_event(text), public.accept_scan(bigint),
+  public.scan_suspect(text, text), public.remove_scan(bigint)
+to authenticated;
+
+select 'Install complete. Schema version ' || value as status from public.app_meta where key = 'schema_version';

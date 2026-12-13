@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Settings</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; max-width: 640px; }
+  a { color: #93c5fd; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 24px; }
+  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
+  #who { font-size: 15px; margin: 8px 0 14px; } #who.out { color: #f87171; font-weight: bold; } #who.noup { color: #fbbf24; font-weight: bold; }
+  .box { background: #222; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .box h2 { font-size: 18px; margin: 0 0 6px; }
+  label { display: block; margin: 10px 0 3px; font-size: 14px; color: #ccc; }
+  input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border-radius: 6px; border: 0; }
+  button { font-size: 16px; padding: 10px 14px; border-radius: 6px; border: 0; cursor: pointer; margin: 12px 8px 0 0; background: #333; color: #eee; }
+  button.main { background: #1d4ed8; color: #fff; }
+  .hint { color: #999; font-size: 13px; margin-top: 8px; }
+  #msg { padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; display: none; }
+  #msg.ok { display: block; background: #14532d; color: #dcfce7; border: 2px solid #22c55e; }
+  #msg.bad { display: block; background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  #linkOut { display: none; margin-top: 10px; padding: 10px; background: #111; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; color: #bfdbfe; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+<a href="index.html">&lsaquo; Home</a>
+<h1>Settings</h1>
+<div class="sub">Sign-in and server for this device. Every page on this device uses them.</div>
+<div id="who"></div>
+<div id="msg"></div>
+
+<div class="box">
+  <h2>Sign In</h2>
+  <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
+  <label>Password</label><input type="password" id="pass" autocomplete="current-password">
+  <button id="signin" class="main" type="button">Sign In</button>
+  <button id="signout" type="button">Sign Out</button>
+  <div class="hint">The password is never saved. The device stays signed in until you sign out.</div>
+</div>
+
+<div class="box">
+  <h2>Server</h2>
+  <label>Supabase URL</label><input type="text" id="url" autocapitalize="off" placeholder="https://xxxx.supabase.co">
+  <label>Supabase Publishable Key</label><input type="text" id="key" autocapitalize="off" placeholder="sb_publishable_...">
+  <button id="saveServer" type="button">Save Server</button>
+  <div class="hint">From your Supabase project: Project Settings &gt; API. A setup link fills these in for you.</div>
+</div>
+
+<div class="box">
+  <h2>Setup Link</h2>
+  <div class="hint" style="margin-top:0">Opens this Settings page on another device with the server filled in. It holds no password: the person still signs in.</div>
+  <label>Address other devices use to reach this app</label>
+  <input type="text" id="addr" autocapitalize="off" placeholder="http://192.168.1.31:8000/">
+  <div class="hint">On a PC running the app, use its network address (like http://192.168.1.31:8000/), not localhost.
+    Online, use your site's address (like https://yourteam.netlify.app/).</div>
+  <button id="copyLink" class="main" type="button">Copy Setup Link</button>
+  <button id="shareLink" type="button" style="display:none">Share</button>
+  <button id="mailLink" type="button">Email It</button>
+  <div id="linkOut"></div>
+</div>
+
+<div id="rev">Settings rev 2.25 &middot; 2026-12-13 &middot; New page: sign-in, server and setup link. Full history: CHANGELOG.md</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const FILE = window.SCOUT_CONFIG || {};
+let cfg = store.get('cfg', {}); delete cfg.pass;
+let sb = null;
+
+function msg(text, cls) { $('msg').textContent = text || ''; $('msg').className = text ? cls : ''; }
+
+// A setup link (?connect=...) fills in the server
+(function readSetupLink() {
+  const p = new URLSearchParams(location.search).get('connect'); if (!p) return;
+  try {
+    const s = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));
+    if (s.u && s.k) { cfg.url = s.u; cfg.key = s.k; store.set('cfg', cfg); msg('Server filled in from the setup link. Now sign in.', 'ok'); }
+  } catch { msg("That setup link didn't work. Ask for a new one, or type the server details below.", 'bad'); }
+  window.history.replaceState(null, '', location.pathname);
+})();
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+$('url').value = cfg.url; $('key').value = cfg.key; $('email').value = cfg.email || '';
+$('addr').value = cfg.linkAddr || (location.origin + location.pathname.replace(/[^/]*$/, ''));
+
+async function showWho() {
+  const w = $('who');
+  if (!sb) { w.className = 'out'; w.textContent = cfg.url ? 'Not signed in' : 'No server set up on this device yet'; return; }
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { w.className = 'out'; w.textContent = 'Not signed in'; return; }
+  w.className = ''; w.textContent = 'Signed in: ' + data.session.user.email;
+  const { data: roles } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
+  const r = (roles || []).map(x => x.role);
+  w.textContent = 'Signed in: ' + data.session.user.email + ' (' + (r.join(', ') || 'no role') + ')';
+  if (!r.length) w.className = 'noup';
+  const { data: t } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
+  if (t && t.team_number) store.set('teamInfo', { number: t.team_number, name: t.team_name || '' });
+}
+
+function connect() {
+  sb = null;
+  if (!cfg.url || !cfg.key) { showWho(); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", 'bad'); return; }
+  try { sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } }); }
+  catch (e) { msg('Server details look wrong: ' + e.message, 'bad'); return; }
+  showWho().catch(() => {});
+}
+
+$('saveServer').addEventListener('click', () => {
+  const u = $('url').value.trim().replace(/\/+$/, ''), k = $('key').value.trim();
+  if (!/^https:\/\/.+/.test(u) || !k) { msg('Enter the full Supabase URL (starting https://) and the publishable key.', 'bad'); return; }
+  cfg.url = u; cfg.key = k; store.set('cfg', cfg); msg('Server saved. Now sign in.', 'ok'); connect();
+});
+
+$('signin').addEventListener('click', async () => {
+  const email = $('email').value.trim(), password = $('pass').value; $('pass').value = '';
+  if (!sb) { msg('Set up the server first (below).', 'bad'); return; }
+  if (!email || !password) { msg('Enter your email and password.', 'bad'); return; }
+  const { data } = await sb.auth.getSession();
+  if (data.session) await sb.auth.signOut();
+  const res = await sb.auth.signInWithPassword({ email, password });
+  if (res.error) { msg('Sign-in failed: ' + res.error.message, 'bad'); showWho(); return; }
+  cfg.email = email; store.set('cfg', cfg);
+  msg('Signed in. You can go back to the start page or Scan Station now.', 'ok'); showWho();
+});
+
+$('signout').addEventListener('click', async () => {
+  if (!sb) return;
+  if (!confirm('Sign out on this device? Scans keep saving here and upload after someone signs in again.')) return;
+  await sb.auth.signOut(); msg('Signed out.', 'ok'); showWho();
+});
+
+function makeLink() {
+  const u = $('url').value.trim().replace(/\/+$/, ''), k = $('key').value.trim();
+  if (!u || !k) { msg('Fill in the server details first.', 'bad'); return null; }
+  let a = $('addr').value.trim(); if (!a) { msg('Enter the address other devices use.', 'bad'); return null; }
+  if (!/^https?:\/\//i.test(a)) a = 'http://' + a;
+  if (!a.endsWith('/')) a += '/';
+  cfg.linkAddr = a; store.set('cfg', cfg);
+  if (/\/\/(localhost|127\.0\.0\.1)[:/]/i.test(a)) msg('Note: a localhost link only works on this same computer.', 'bad');
+  const code = btoa(JSON.stringify({ u, k })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const link = a + 'settings.html?connect=' + code;
+  $('linkOut').textContent = link; $('linkOut').style.display = 'block';
+  return link;
+}
+$('copyLink').addEventListener('click', async () => {
+  const link = makeLink(); if (!link) return;
+  try { await navigator.clipboard.writeText(link); msg('Setup link copied. Paste it into a text or email to the other device.', 'ok'); }
+  catch { msg('Copy the link shown below.', 'ok'); }
+});
+if (navigator.share) {
+  $('shareLink').style.display = '';
+  $('shareLink').addEventListener('click', () => { const link = makeLink(); if (link) navigator.share({ title: 'Scouting setup link', url: link }).catch(() => {}); });
+}
+$('mailLink').addEventListener('click', () => {
+  const link = makeLink(); if (!link) return;
+  location.href = 'mailto:?subject=' + encodeURIComponent('Scouting setup link') +
+    '&body=' + encodeURIComponent('Open this on the device to connect it to our scouting database, then sign in:\n\n' + link + '\n');
+});
+
+connect();
+</script>
+</body>
+</html>

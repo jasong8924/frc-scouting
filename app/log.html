@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Scan Station Log</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #111; color: #eee; }
+  a.back { color: #93c5fd; text-decoration: none; font-size: 17px; }
+  h1 { margin: 10px 0 4px; font-size: 22px; }
+  .sub { color: #999; font-size: 14px; margin-bottom: 14px; }
+  #filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  #filters button { padding: 8px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #555; background: #222; color: #ccc; }
+  #filters button.on { background: #e5e7eb; color: #111; border-color: #e5e7eb; font-weight: bold; }
+  #tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  #q { flex: 1; min-width: 220px; padding: 9px; font-size: 16px; border-radius: 6px; border: 0; }
+  #tools button { padding: 9px 14px; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: #999; font-weight: normal; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #444; position: sticky; top: 0; background: #111; }
+  td { padding: 6px 8px; border-bottom: 1px solid #2a2a2a; vertical-align: top; }
+  td.t { color: #888; font-family: ui-monospace, monospace; font-size: 12px; white-space: nowrap; }
+  td.ev { color: #888; font-size: 12px; white-space: nowrap; }
+  td.what { font-weight: bold; white-space: nowrap; }
+  td.why { color: #fbbf24; font-size: 13px; }
+  td.raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+  td.msg { color: #aaa; }
+  .tag { display: inline-block; font-size: 11px; font-weight: bold; padding: 1px 7px; border-radius: 4px; min-width: 70px; text-align: center; }
+  .ok { background: #166534; color: #dcfce7; } .pit { background: #6d28d9; color: #ede9fe; }
+  .upd { background: #b45309; color: #ffedd5; } .dup { background: #854d0e; color: #fef9c3; }
+  .sus { background: #a16207; color: #fff; }    .disc { background: #444; color: #ddd; }
+  .info { background: #1f2937; color: #9ca3af; }
+  #empty { color: #888; padding: 30px 0; text-align: center; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+<a class="back" href="scan.html">&lsaquo; Back to Scan Station</a>
+<h1>Scan Station Log</h1>
+<div class="sub" id="sub"></div>
+<div id="filters"></div>
+<div id="tools">
+  <input id="q" type="search" placeholder="Search: team, match, scout, any text..." autocomplete="off" autocapitalize="off">
+  <button id="dl" type="button">Download log</button>
+  <button id="clear" type="button">Clear log</button>
+</div>
+<table>
+  <thead><tr><th>When</th><th></th><th>Scan</th><th>Details</th><th>Raw scan / message</th><th>Event · station</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<div id="empty" style="display:none">Nothing to show.</div>
+
+<div id="rev">Scan Station Log rev 2.25 &middot; 2026-12-13 &middot; Matches Scan Station rev 2.25. Full history: CHANGELOG.md</div>
+<script>
+// Reads the log the Scan Station keeps on this device (same browser storage).
+const $ = id => document.getElementById(id);
+const read = () => { try { return JSON.parse(localStorage.getItem('logfile')) || []; } catch { return []; } };
+const FILTERS = [
+  ['all', 'All', () => true],
+  ['OK', 'OK (match)', e => e.label === 'OK'],
+  ['PIT', 'PIT', e => e.label === 'PIT'],
+  ['UPDATED', 'Updated', e => e.label === 'UPDATED'],
+  ['DUP', 'Duplicates', e => e.label === 'DUP'],
+  ['SUSPECT', 'Suspect', e => e.label === 'SUSPECT'],
+  ['DISCARDED', 'Discarded', e => e.label === 'DISCARDED'],
+  ['INFO', 'Messages', e => e.label === 'INFO']
+];
+let filter = 'all';
+const cls = e => e.cls || (e.label === 'INFO' ? 'info' : '');
+const when = ts => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+
+function show() {
+  const all = read();
+  const q = $('q').value.trim().toLowerCase();
+  // filter buttons with counts
+  $('filters').innerHTML = '';
+  for (const [key, label, test] of FILTERS) {
+    const b = document.createElement('button');
+    b.textContent = label + ' (' + all.filter(test).length + ')';
+    b.className = key === filter ? 'on' : '';
+    b.onclick = () => { filter = key; show(); };
+    $('filters').appendChild(b);
+  }
+  const test = FILTERS.find(f => f[0] === filter)[2];
+  const rows = all.filter(test).filter(e => !q ||
+    [e.label, e.what, e.why, e.raw, e.msg, e.event, e.station].join(' ').toLowerCase().includes(q)).reverse();
+  $('sub').textContent = all.length + ' entries on this device' +
+    (all.length ? ', from ' + when(all[0].ts) + ' to ' + when(all[all.length - 1].ts) : '') +
+    '. Newest first. Up to 3,000 are kept.';
+  const tb = $('rows'); tb.innerHTML = '';
+  for (const e of rows.slice(0, 1500)) {
+    const tr = document.createElement('tr');
+    const cell = (c, text) => { const td = document.createElement('td'); td.className = c; td.textContent = text || ''; tr.appendChild(td); return td; };
+    cell('t', when(e.ts));
+    const tg = cell('', ''); const sp = document.createElement('span'); sp.className = 'tag ' + cls(e); sp.textContent = e.label === 'INFO' ? 'MSG' : e.label; tg.appendChild(sp);
+    cell('what', e.what);
+    cell('why', e.why);
+    e.label === 'INFO' ? cell('msg', e.msg) : cell('raw', e.raw);
+    cell('ev', [e.event, e.station].filter(Boolean).join(' · '));
+    tb.appendChild(tr);
+  }
+  $('empty').style.display = rows.length ? 'none' : '';
+}
+
+$('q').addEventListener('input', show);
+$('dl').addEventListener('click', () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const head = ['time', 'label', 'scan', 'details', 'raw', 'message', 'event', 'station'];
+  const lines = [head.join(','), ...read().map(e => [e.ts, e.label, e.what, e.why, e.raw, e.msg, e.event, e.station].map(q).join(','))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+  a.download = 'scan-station-log-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+});
+$('clear').addEventListener('click', () => {
+  if (!confirm('Clear the log on this device? Scans and the database are not affected. Download it first if you might need it.')) return;
+  localStorage.setItem('logfile', '[]'); show();
+});
+window.addEventListener('storage', e => { if (e.key === 'logfile') show(); });   // live update if the Scan Station is open in another tab
+show();
+</script>
+</body>
+</html>
