@@ -47,6 +47,15 @@
 </div>
 
 <div class="box">
+  <h2>Event Archive</h2>
+  <div class="hint" style="margin-top:0">After each event, save its approved scans to the permanent history table. Uses the event picked above. Running it again refreshes that event, so fix scans first, then archive.</div>
+  <div class="counts" id="archNote" style="margin-top:12px"></div>
+  <button id="archive" class="main" type="button">Archive This Event</button>
+  <button id="exportHist" type="button">Export Archive (All Events)</button>
+  <div class="hint" id="archHint"></div>
+</div>
+
+<div class="box">
   <h2>This Device</h2>
   <div class="counts" id="counts"></div>
   <button id="backup" type="button">Download Backup</button>
@@ -58,7 +67,7 @@
   <div class="hint">Start fresh clears this device's scan memory and counters (e.g. after testing). Scans already in the database are not affected. Server, sign-in and event settings are kept.</div>
 </div>
 
-<div id="rev">Data &amp; Backups rev 2.25 &middot; 2026-12-13 &middot; New page: moved here from the Scan Station. Full history: CHANGELOG.md</div>
+<div id="rev">Data &amp; Backups rev 2.26 &middot; 2026-12-14 &middot; Event Archive section. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -112,13 +121,16 @@ $('clearDevice').addEventListener('click', () => {
 });
 
 // ---- Export from database ----
-async function exportScans(eventKey) {
+async function exportScans(eventKey, table) {
+  table = table || 'scans';
   if (!sb) { msg('Sign in first (start page > Settings).', 'bad'); return; }
   if (!navigator.onLine) { msg('No connection: exports need the database.', 'bad'); return; }
   msg('Exporting...', 'ok');
   const rows = [];
   for (let from = 0; ; from += 1000) {                 // the server returns at most 1000 rows per request
-    let q = sb.from('scans').select('id, event_key, kind, team_number, match_number, replaced_by, dup_action, station, client_ts, scanned_at, raw, data')
+    let q = sb.from(table).select(table === 'scan_history'
+        ? 'id, source_id, event_key, kind, team_number, match_number, scout, station, client_ts, scanned_at, archived_at, raw, data'
+        : 'id, event_key, kind, team_number, match_number, replaced_by, dup_action, station, client_ts, scanned_at, raw, data')
       .order('id').range(from, from + 999);
     if (eventKey) q = q.eq('event_key', eventKey);
     const { data, error } = await q;
@@ -128,20 +140,52 @@ async function exportScans(eventKey) {
   }
   const fields = [];
   for (const r of rows) for (const k of Object.keys(r.data || {})) if (!fields.includes(k)) fields.push(k);
-  const base = ['id', 'event_key', 'kind', 'team_number', 'match_number', 'replaced_by', 'dup_action', 'station', 'client_ts', 'scanned_at'];
+  const base = table === 'scan_history'
+    ? ['id', 'source_id', 'event_key', 'kind', 'team_number', 'match_number', 'scout', 'station', 'client_ts', 'scanned_at', 'archived_at']
+    : ['id', 'event_key', 'kind', 'team_number', 'match_number', 'replaced_by', 'dup_action', 'station', 'client_ts', 'scanned_at'];
   const q = v => v == null ? '' : '"' + String(v).replace(/"/g, '""') + '"';
   const lines = [[...base, ...fields.map(f => 'f_' + f), 'raw'].join(',')];
   for (const r of rows) lines.push([...base.map(b => q(r[b])), ...fields.map(f => q(r.data?.[f])), q(r.raw)].join(','));
-  download('scans-' + (eventKey || 'all-events').replace(/[^A-Za-z0-9_-]+/g, '_') + '-' + stamp() + '.csv', lines.join('\n') + '\n');
-  msg('Exported ' + rows.length + ' scans' + (eventKey ? ' for ' + eventKey : ' from all events') + '.', 'ok');
+  download((table === 'scan_history' ? 'archive-' : 'scans-') + (eventKey || 'all-events').replace(/[^A-Za-z0-9_-]+/g, '_') + '-' + stamp() + '.csv', lines.join('\n') + '\n');
+  msg('Exported ' + rows.length + (table === 'scan_history' ? ' archived' : '') + ' scans' + (eventKey ? ' for ' + eventKey : ' from all events') + '.', 'ok');
 }
 $('exportEvent').addEventListener('click', () => { const e = $('event').value; e ? exportScans(e) : msg('Pick an event first.', 'bad'); });
 $('exportAll').addEventListener('click', () => exportScans(null));
 
 function exportsOff(note) {
   $('exportEvent').disabled = $('exportAll').disabled = $('event').disabled = true;
+  $('archive').disabled = $('exportHist').disabled = true;
   $('exportNote').textContent = note;
+  $('archHint').textContent = note.replace('to export', 'to archive');
 }
+
+// ---- Event archive ----
+let eventList = [], canArchive = false;
+function showArchive() {
+  const e = eventList.find(x => x.event_key === $('event').value);
+  const n = $('archNote');
+  if (!e) { n.textContent = ''; return; }
+  n.innerHTML = e.archived_at
+    ? '<b></b> last archived ' + new Date(e.archived_at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ': <b></b> scans'
+    : '<b></b> <span class="warn">has not been archived yet</span>';
+  const b = n.querySelectorAll('b'); b[0].textContent = e.event_key; if (b[1]) b[1].textContent = e.archived_count ?? 0;
+}
+$('event').addEventListener('change', showArchive);
+$('archive').addEventListener('click', async () => {
+  const key = $('event').value;
+  if (!sb || !key) { msg('Pick an event first.', 'bad'); return; }
+  const e = eventList.find(x => x.event_key === key);
+  if (!confirm('Archive the approved scans for ' + key + '?' + (e && e.archived_at ? '\n\nThis replaces the ' + (e.archived_count ?? 0) + ' scans archived for it before.' : ''))) return;
+  $('archive').disabled = true;
+  const { data, error } = await sb.rpc('archive_event', { p_event: key });
+  $('archive').disabled = !canArchive;
+  if (error) { msg('Archive failed: ' + error.message, 'bad'); return; }
+  msg(data, 'ok');
+  const { data: ev } = await sb.from('events').select('event_key, archived_at, archived_count').eq('event_key', key).maybeSingle();
+  if (ev && e) { e.archived_at = ev.archived_at; e.archived_count = ev.archived_count; }
+  showArchive();
+});
+$('exportHist').addEventListener('click', () => exportScans(null, 'scan_history'));
 async function start() {
   renderCounts();
   const sel = $('event');
@@ -164,10 +208,16 @@ async function start() {
   if (!data.session) { sb = null; $('who').className = 'out'; $('who').textContent = 'Not signed in'; exportsOff('Sign in (start page > Settings) to export.'); return; }
   const [{ data: roles }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
-    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+    sb.from('events').select('event_key, name, is_active, archived_at, archived_count').order('is_active', { ascending: false }).order('start_date', { ascending: false })
   ]);
   $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + ((roles || []).map(x => x.role).join(', ') || 'no role') + ')';
   if (ev && ev.length) fill(ev);
+  eventList = ev || [];
+  const r = (roles || []).map(x => x.role);
+  canArchive = r.includes('scout_lead') || r.includes('admin');
+  $('archive').disabled = !canArchive;
+  $('archHint').textContent = canArchive ? '' : 'Archiving needs a scout lead or admin login. Anyone can export the archive.';
+  showArchive();
 }
 window.addEventListener('pageshow', e => { if (e.persisted) renderCounts(); });
 start();

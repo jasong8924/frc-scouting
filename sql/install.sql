@@ -700,4 +700,76 @@ grant execute on function public.has_role(public.app_role), public.has_any_role(
   public.scan_suspect(text, text), public.remove_scan(bigint)
 to authenticated;
 
+-- ---------- Event archive ----------
+-- A permanent copy of every approved scan, filled after each event with archive_event().
+-- "Approved" = counted in the stats: not replaced or removed, and not suspect (or a
+-- suspect scan a scout lead chose to count). Re-archiving an event refreshes that event only.
+create table if not exists public.scan_history (
+  id           bigint generated always as identity primary key,
+  source_id    bigint not null unique,          -- scans_raw.id it was copied from
+  event_key    text   not null,
+  kind         text,
+  format       text,
+  team_number  bigint,
+  match_number bigint,
+  scout        text,
+  data         jsonb  not null,                 -- every field, by name
+  raw          text   not null,                 -- the QR text exactly as scanned
+  station      text,
+  client_ts    timestamptz,
+  scanned_at   timestamptz,
+  archived_at  timestamptz not null default now(),
+  archived_by  uuid default auth.uid()
+);
+create index if not exists scan_history_event on public.scan_history (event_key, kind);
+create index if not exists scan_history_team  on public.scan_history (team_number);
+
+alter table public.events add column if not exists archived_at    timestamptz;
+alter table public.events add column if not exists archived_count int;
+
+create or replace function public.archive_event(p_event text)
+returns text language plpgsql security definer set search_path = ''
+as $$
+declare n_match int; n_pit int; n_new int; n_old int;
+begin
+  if auth.uid() is not null and not public.has_role('scout_lead') then
+    raise exception 'Only scout leads can archive an event';
+  end if;
+  if coalesce(btrim(p_event), '') = '' then
+    raise exception 'Pick an event to archive';
+  end if;
+  -- Safety: never swap an existing archive for nothing (e.g. after the event's scans were wiped)
+  select count(*) into n_new from public.scans_raw
+   where event_key = p_event and replaced_by is null and suspect is null and parsed is not null;
+  select count(*) into n_old from public.scan_history where event_key = p_event;
+  if n_new = 0 and n_old > 0 then
+    raise exception 'No approved scans left for % in scans_raw, so its archive of % scans was kept as is', p_event, n_old;
+  end if;
+  if n_new = 0 then
+    return 'No approved scans for ' || p_event || ' yet: nothing archived';
+  end if;
+  delete from public.scan_history where event_key = p_event;
+  insert into public.scan_history (source_id, event_key, kind, format, team_number, match_number,
+                                   scout, data, raw, station, client_ts, scanned_at)
+  select id, event_key, kind, format,
+         (parsed ->> 'team_number')::bigint, (parsed ->> 'match_number')::bigint,
+         nullif(btrim(coalesce(parsed ->> 'scout_name', parsed ->> 'scouter', parsed ->> 'scout')), ''),
+         parsed, raw, station, client_ts, scanned_at
+  from public.scans_raw
+  where event_key = p_event and replaced_by is null and suspect is null and parsed is not null;
+  select count(*) filter (where kind = 'match'), count(*) filter (where kind = 'pit')
+    into n_match, n_pit from public.scan_history where event_key = p_event;
+  update public.events set archived_at = now(), archived_count = n_match + n_pit
+   where event_key = p_event;
+  return format('Archived %s scans for %s (%s match, %s pit)', n_match + n_pit, p_event, n_match, n_pit);
+end $$;
+
+alter table public.scan_history enable row level security;
+drop policy if exists "read" on public.scan_history;
+create policy "read" on public.scan_history for select to authenticated using (public.has_any_role());
+-- no insert/update/delete policies: only archive_event() writes here
+grant select on public.scan_history to authenticated;
+revoke all on function public.archive_event(text) from public, anon;
+grant execute on function public.archive_event(text) to authenticated;
+
 select 'Install complete. Schema version ' || value as status from public.app_meta where key = 'schema_version';
