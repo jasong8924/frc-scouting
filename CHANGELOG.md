@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.26 | 2026-12-14 | Scan Station: a viewer login can still scan; the status box turns amber and reads "Scan allowed: stored on this device for review", and each scan flashes amber "Stored for review" (held until a scout lead or admin signs in on that device) |
 | 2.26 | 2026-12-14 | Event archive: new `scan_history` table and `archive_event(event)` function copy an event's approved scans into permanent history (re-running refreshes that event); `events` gains `archived_at` and `archived_count`. Data & Backups gets an Event Archive section: Archive This Event (scout lead or admin) and Export Archive (All Events). Archiving refuses to replace an existing archive when the event has no scans left |
 | 2.25 | 2026-12-13 | Team Overview: pit scouting shown as a compact grid (label over value, several per row; notes on their own row; scan time small at the bottom) |
 | 2.24 | 2026-12-13 | Scan Station: Event & Station moved up under the status line; the device and database counts are centered below it with more space. Station name now above Event. Device counts split into two lines: where scans went, then skipped duplicates, discarded and backup |

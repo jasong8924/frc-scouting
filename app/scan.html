@@ -23,6 +23,8 @@
   #status.ready   { background: #0f3d22; color: #bbf7d0; border-color: #22c55e; }   /* online, signed in */
   #status.readyoff{ background: #172554; color: #bfdbfe; border-color: #3b82f6; }   /* offline, signed in */
   #status.off     { background: #450a0a; color: #fecaca; border-color: #ef4444; }   /* signed out or a problem */
+  #status.heldok  { background: #3b2a05; color: #fde68a; border-color: #f59e0b; }   /* viewer: scans allowed, held for review */
+  .held { background: #b45309 !important; border-color: #b45309 !important; color: #fff; font-weight: bold; }
   /* Scan results (flash): solid fill */
   .ok { background: #16a34a !important; color: #fff; border-color: #16a34a !important; font-weight: bold; }
   .dup { background: #a67c00 !important; border-color: #a67c00 !important; }
@@ -128,7 +130,7 @@
 
 
 
-<div id="rev">Scan Station rev 2.26 &middot; 2026-12-14 &middot; Event &amp; Station moved up (station name first); counts centered on two lines. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station rev 2.26 &middot; 2026-12-14 &middot; Viewer logins: amber &quot;Scan allowed: stored on this device for review&quot;. Full history: CHANGELOG.md</div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
 const APP_REV = '2.26';
@@ -177,14 +179,14 @@ const roleName = () => myRoles === null ? '' : (myRoles.length ? myRoles.join(',
 const isOnline = () => navigator.onLine && !cfg.offline;
 function readyText() {
   if (!signedInAs) return 'Not signed in: scans will wait on this device';
-  if (!canUpload()) return 'Signed in as ' + roleName() + ': this login can\'t upload scans. Sign in as a scout lead.';
+  if (!canUpload()) return 'Scan allowed: stored on this device for review (' + roleName() + ' login can\'t upload)';
   if (!isOnline()) return (cfg.offline ? 'Offline mode' : 'No connection') + ': ready to scan (scans upload when back online)';
   return 'Ready: scan a match or pit QR code';
 }
 // Steady colors: green = online and ready, blue = offline but ready, red = signed out or a problem
 function idle() {
   const s = $('status');
-  s.className = !canUpload() ? 'off' : (isOnline() ? 'ready' : 'readyoff');
+  s.className = !signedInAs ? 'off' : !canUpload() ? 'heldok' : (isOnline() ? 'ready' : 'readyoff');
   s.textContent = readyText(); flash.t = null;
 }
 
@@ -695,8 +697,9 @@ async function processScan(raw) {
     flash('upd', 'Updated: ' + d.text + ' (replaced earlier scan)');
     logScan('UPDATED', 'upd', raw, 'replaced earlier scan');
   } else {
-    flash(kind === 'pit' ? 'okpit' : 'ok', 'Got it: ' + d.text + (dup_action === 'keep' ? ' (kept both)' : '') +
-          (canUpload() ? '' : ' (held: ' + (signedInAs ? 'this login can\'t upload' : 'not signed in') + ')'));
+    if (canUpload()) flash(kind === 'pit' ? 'okpit' : 'ok', 'Got it: ' + d.text + (dup_action === 'keep' ? ' (kept both)' : ''));
+    else flash('held', 'Stored for review: ' + d.text + (dup_action === 'keep' ? ' (kept both)' : '') +
+               (signedInAs ? '' : ' (not signed in)'));
     logScan(kind === 'pit' ? 'PIT' : 'OK', kind === 'pit' ? 'pit' : 'ok', raw,
             (dup_action === 'keep' ? 'kept both' : '') + (canUpload() ? '' : (dup_action === 'keep' ? ', ' : '') +
             'held: ' + (signedInAs ? 'this login can\'t upload' : 'not signed in')));
