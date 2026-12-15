@@ -10,6 +10,7 @@ is updated to match.
 | Rev | Date | Change |
 |---|---|---|
 | not yet numbered | 2026-12-14 | New Match Planning page (`plan.html`): pick a scanned match or type six teams for an upcoming one; both alliances side by side with every stat, best/worst of the six marked, alliance totals for medians, chance at least one robot does each rate stat, an expected total (sum of medians), and pit facts. Shareable address (`?event=...&red=...&blue=...`) |
+| not yet numbered | 2026-12-14 | Match Planning remembers the six teams (and the picked match) on the device, so they are still filled in after switching tabs or pages |
 | not yet numbered | 2026-12-14 | New Picklist page (`picks.html`), using the existing `pick_list` table: shared pick order for an event, Add All Scouted Teams (in Rankings order), add/remove a team, move with arrows or by typing a spot, status (Available, Picked, Declined, Do Not Pick), notes, Hide picked. Strategy and admin logins edit; everyone else views. Other devices pick up changes within 20 seconds |
 | not yet numbered | 2026-12-14 | Match Plan and Picklist added to the page tabs and the start page |
 | not yet numbered | 2026-12-14 | Start page: same small "Signed in:" line at the top as the other pages, with the role (red "Not signed in" when signed out); tap it to open Settings |

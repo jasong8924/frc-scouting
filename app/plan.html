@@ -150,7 +150,9 @@ async function start() {
   sel.value = eventKey;
   // teams from a shared link: ?red=1712,1923,8714&blue=...
   const red = (qs.get('red') || '').split(','), blue = (qs.get('blue') || '').split(',');
-  [...red, ...blue].length > 2 && SLOTS.forEach((s, i) => $(s).value = (i < 3 ? red[i] : blue[i - 3]) || '');
+  const saved = store.get('planLineup', null);
+  if (qs.get('red') || qs.get('blue')) SLOTS.forEach((s, i) => $(s).value = (i < 3 ? red[i] : blue[i - 3]) || '');
+  else if (saved && saved.event === eventKey) SLOTS.forEach((s, i) => $(s).value = saved.teams[i] || '');
   $('main').style.display = 'block';
   await load();
 }
@@ -179,12 +181,14 @@ async function load() {
     lineups[k] = L;
   }
   const ms = $('match'); ms.innerHTML = '<option value="">Scanned match…</option>';
+  const saved = store.get('planLineup', null);
   for (const k of Object.keys(lineups).map(Number).sort((a, b) => a - b)) {
     const L = lineups[k], n = L.red.length + L.blue.length;
     const o = document.createElement('option'); o.value = k;
     o.textContent = 'Match ' + k + (n < 6 ? ' (' + n + ' of 6 scanned)' : '') + ([...L.red, ...L.blue].includes(myTeam) ? ' · us' : '');
     ms.appendChild(o);
   }
+  if (saved && saved.event === eventKey && saved.match && lineups[saved.match]) ms.value = saved.match;
   $('sub').textContent = Object.keys(stats).length + ' teams scouted at ' + eventKey + '. Numbers are this event only.';
   draw();
 }
@@ -199,6 +203,7 @@ function teams() { return SLOTS.map(s => parseInt($(s).value, 10) || null); }
 
 function draw() {
   const T = teams(), red = T.slice(0, 3), blue = T.slice(3);
+  store.set('planLineup', { event: eventKey, teams: T, match: $('match').value || '' });
   const url = new URL(location.href);
   url.search = '?event=' + encodeURIComponent(eventKey) + '&red=' + red.map(x => x || '').join(',') + '&blue=' + blue.map(x => x || '').join(',');
   history.replaceState(null, '', url);
@@ -281,7 +286,10 @@ function draw() {
   out.appendChild(n2);
 }
 
-$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('planEvent', eventKey); load(); });
+$('event').addEventListener('change', () => {
+  eventKey = $('event').value; store.set('planEvent', eventKey);
+  SLOTS.forEach(s => $(s).value = ''); load();
+});
 $('match').addEventListener('change', () => pick($('match').value));
 SLOTS.forEach(s => $(s).addEventListener('input', () => { $('match').value = ''; draw(); }));
 $('swap').addEventListener('click', () => {
