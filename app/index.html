@@ -31,6 +31,8 @@
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
 <a class="btn needs-online" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
 <a class="btn needs-online" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
+<a class="btn needs-online" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
+<a class="btn needs-online" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">For scout leads: remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Data &amp; Backups<div class="sub">Export data from the database, device backup, held scans, start fresh</div></a>
 <a class="btn settings" id="settingsLink" href="settings.html">Settings<div class="sub">Sign in or out, server, and setup links for other devices</div></a>
@@ -42,6 +44,8 @@
     document.getElementById('statsLink').href += location.search;
     document.getElementById('teamLink').href += location.search;
     document.getElementById('fixLink').href += location.search;
+    document.getElementById('planLink').href += location.search;
+    document.getElementById('picksLink').href += location.search;
     document.getElementById('settingsLink').href += location.search;
     document.getElementById('auth').href += location.search;
   }

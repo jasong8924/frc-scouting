@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Picklist">
+<title>Picklist</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
+  a { color: #93c5fd; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 22px; }
+  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
+  select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
+  .note { color: #999; font-size: 13px; margin: 6px 0 10px; }
+  #msg { padding: 14px; border-radius: 10px; background: #222; margin: 10px 0; display: none; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  #login { display: none; background: #222; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
+  #login input { width: 100%; box-sizing: border-box; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  #event { flex: 1 1 220px; } #add { width: 110px; }
+  label.chk { font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  #list { display: flex; flex-direction: column; gap: 5px; }
+  .row { display: grid; grid-template-columns: 34px 30px 96px 1fr auto; gap: 4px 8px; align-items: center;
+         background: #1c1c1c; border: 1px solid #2c2c2c; border-radius: 10px; padding: 6px 10px; }
+  .row.mine { border-color: #fbbf24; }
+  .row.picked { opacity: .45; } .row.picked .team { text-decoration: line-through; }
+  .row.declined { background: #2a2111; } .row.dnp { background: #2b1111; }
+  .rank { font-size: 20px; font-weight: bold; text-align: center; color: #bbb; }
+  .moves { display: flex; flex-direction: column; gap: 2px; }
+  .moves button { font-size: 12px; padding: 1px 0; line-height: 1.1; background: #2a2a2a; color: #ddd; border: 1px solid #3a3a3a; }
+  .team { font-size: 20px; font-weight: bold; }
+  .team small { display: block; font-size: 12px; color: #999; font-weight: normal; }
+  .facts { font-size: 13px; color: #ccc; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .facts b { color: #fff; }
+  .notes { grid-column: 3 / -1; width: 100%; box-sizing: border-box; font-size: 13px !important; padding: 3px 8px !important; background: #151515; color: #ddd; }
+  .notes[readonly] { background: transparent; padding-left: 0 !important; }
+  .side { display: flex; gap: 6px; align-items: center; }
+  .side select { font-size: 14px; padding: 6px; }
+  .side .del { font-size: 13px; padding: 6px 9px; background: #2a2a2a; color: #f87171; border: 1px solid #3a3a3a; }
+  .stat { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #333; color: #ddd; }
+  .stat.picked { background: #14532d; color: #bbf7d0; } .stat.declined { background: #92400e; color: #fff; } .stat.dnp { background: #7f1d1d; color: #fff; }
+  #saving { font-size: 13px; color: #999; min-height: 18px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  @media (max-width: 600px) { body { padding: 10px; } .row { grid-template-columns: 28px 28px 78px 1fr; } .side { grid-column: 3 / -1; } .team { font-size: 18px; } }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #93c5fd; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #333; }
+  .tabs a { background: #222; color: #93c5fd; }
+  .tabs b { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><a href="scan.html">Scan Station</a><a href="stats.html">Statistics</a><a href="team.html">Team Overview</a><a href="plan.html">Match Plan</a><b>Picklist</b><a href="fix.html">Fix a Scan</a></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1 id="title">Picklist</h1>
+<div class="sub" id="sub">Our pick order for alliance selection, shared by every device.</div>
+
+<div id="msg"></div>
+
+<div id="login">
+  <b>Sign in to see the picklist</b>
+  <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
+  <label>Password</label><input type="password" id="pass" autocomplete="current-password">
+  <p><button id="signin" type="button">Sign In</button></p>
+  <div class="note">Any team login can view it. Strategy and admin logins can change it.</div>
+</div>
+
+<div id="main" style="display:none">
+  <div id="controls">
+    <select id="event"></select>
+    <span class="edit"><input id="add" type="text" inputmode="numeric" placeholder="Team #"> <button id="addBtn" type="button">Add</button></span>
+    <button id="seed" class="edit" type="button">Add All Scouted Teams</button>
+    <label class="chk"><input id="hide" type="checkbox"> Hide picked</label>
+  </div>
+  <div id="mode" class="note"></div>
+  <div id="saving"></div>
+  <div id="list"></div>
+</div>
+
+<div id="rev">Picklist rev 2.26 &middot; 2026-12-14 &middot; New page: shared pick order with picked/declined. Full history: CHANGELOG.md</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let cfg = store.get('cfg', {});
+const FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+
+const STATUS = [['', 'Available'], ['picked', 'Picked'], ['declined', 'Declined'], ['dnp', 'Do Not Pick']];
+let sb = null, myTeam = null, views = {}, canEdit = false, busy = 0;
+let eventKey = store.get('picksEvent', '') || cfg.event || '';
+let list = [], stats = {}, pit = {}, cols = [], sortCol = null;
+$('hide').checked = store.get('picksHide', false);
+
+function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
+const WORDS = { stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '', l1: 'L1', l2: 'L2', l3: 'L3' };
+const label = c => c.split('_').map(w => WORDS[w.toLowerCase()] ?? w).join(' ').trim().replace(/^./, ch => ch.toUpperCase());
+const isRate = c => /_freq$/.test(c);
+const isMedian = c => /(^|_)(median|mdn)(_|$)/.test(c) && !/stdev/.test(c);
+const fmt = (c, v) => v == null ? '–' : isRate(c) ? Math.round(v * 100) + '%' : (Number.isInteger(+v) ? +v : (+v).toFixed(1));
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link, or set the server in Settings.", true); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", true); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $('login').style.display = 'block'; $('email').value = cfg.email || ''; return; }
+  $('login').style.display = 'none';
+  const [{ data: roles }, { data: t }, { data: ev }] = await Promise.all([
+    sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
+    sb.from('team_settings').select('team_number, stats_view, pit_view').maybeSingle(),
+    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+  ]);
+  const r = (roles || []).map(x => x.role);
+  $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + (r.join(', ') || 'no role') + ')';
+  canEdit = r.includes('strategy') || r.includes('admin');
+  if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
+  myTeam = t.team_number; views = t;
+  document.querySelectorAll('.edit').forEach(e => e.style.display = canEdit ? '' : 'none');
+  $('mode').textContent = canEdit
+    ? 'Use the arrows to move a team, or tap its rank number to type a new spot. Changes save right away and show on every device within 20 seconds.'
+    : 'View only. Strategy and admin logins can change the list.';
+  const sel = $('event'); sel.innerHTML = '';
+  for (const e of ev || []) {
+    const o = document.createElement('option'); o.value = e.event_key;
+    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
+    sel.appendChild(o);
+  }
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || [])[0]?.event_key || '';
+  sel.value = eventKey;
+  $('main').style.display = 'block';
+  await load();
+}
+
+async function load(quiet) {
+  const [p, s, pt] = await Promise.all([
+    sb.from('pick_list').select('team_number, rank, tier, notes').eq('event_key', eventKey).order('rank', { ascending: true, nullsFirst: false }).range(0, 999),
+    views.stats_view ? sb.from(views.stats_view).select('*').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] }),
+    views.pit_view ? sb.from(views.pit_view).select('team_number, robot_name, drive_type').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] })
+  ]);
+  if (p.error) { msg('Could not load the picklist: ' + p.error.message, true); return; }
+  if (!quiet) msg('');
+  list = p.data || [];
+  stats = {}; for (const r of s.data || []) stats[r.team_number] = r;
+  pit = {}; for (const r of pt.data || []) pit[r.team_number] = r;
+  cols = (s.data || []).length ? Object.keys(s.data[0]) : [];
+  sortCol = cols.find(c => isMedian(c) && /teleop/.test(c)) || cols.find(isMedian) || null;
+  draw();
+}
+
+// the few numbers worth seeing while picking
+function facts(t) {
+  const s = stats[t]; if (!s) return '<span>No scans at this event</span>';
+  const out = s.matches != null ? ['<span><b>' + s.matches + '</b> matches</span>'] : [];
+  for (const c of cols.filter(isMedian)) out.push('<span>' + label(c) + ' <b>' + fmt(c, s[c]) + '</b></span>');
+  // highest climb level the team has reached, and how often
+  const lv = cols.map(c => /^l(\d)_freq$/.exec(c)).filter(Boolean).sort((a, b) => b[1] - a[1]).find(m => +s[m[0]] > 0);
+  if (lv) out.push('<span>Climb <b>L' + lv[1] + ' ' + fmt(lv[0], s[lv[0]]) + '</b></span>');
+  else if (cols.some(c => /^l\d_freq$/.test(c))) out.push('<span>Climb <b>none</b></span>');
+  for (const c of cols.filter(c => /dead/.test(c))) out.push('<span>' + label(c) + ' <b>' + fmt(c, s[c]) + '</b></span>');
+  return out.join('');
+}
+
+function draw() {
+  const box = $('list'); box.innerHTML = '';
+  const n = { picked: 0, declined: 0, dnp: 0 }; list.forEach(x => x.tier in n && n[x.tier]++);
+  $('sub').textContent = list.length + ' teams on the list · ' + n.picked + ' picked · ' + n.declined + ' declined' + (n.dnp ? ' · ' + n.dnp + ' do not pick' : '');
+  if (!list.length) {
+    box.innerHTML = '<div class="note">' + (canEdit ? 'The list is empty. Add All Scouted Teams starts it in Rankings order (best median first), or add teams one at a time.' : 'No picklist for this event yet.') + '</div>';
+    return;
+  }
+  list.forEach((x, i) => {
+    if ($('hide').checked && x.tier === 'picked') return;
+    const row = document.createElement('div');
+    row.className = 'row' + (x.tier ? ' ' + x.tier : '') + (x.team_number === myTeam ? ' mine' : '');
+    const rank = document.createElement('div'); rank.className = 'rank'; rank.textContent = i + 1;
+    if (canEdit) {
+      rank.style.cursor = 'pointer'; rank.title = 'Tap to move to a spot';
+      rank.onclick = () => {
+        const inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = i + 1;
+        inp.style.cssText = 'width:34px;font-size:16px;padding:4px;text-align:center';
+        rank.replaceWith(inp); inp.focus(); inp.select();
+        const done = () => { const to = parseInt(inp.value, 10); if (to && to !== i + 1) move(i, to - 1); else draw(); };
+        inp.onblur = done; inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); if (e.key === 'Escape') { inp.onblur = null; draw(); } };
+      };
+    }
+    row.appendChild(rank);
+    const mv = document.createElement('div'); mv.className = 'moves';
+    if (canEdit) {
+      const b = (t, d) => { const x2 = document.createElement('button'); x2.type = 'button'; x2.textContent = t; x2.disabled = i + d < 0 || i + d >= list.length; x2.onclick = () => move(i, i + d); mv.appendChild(x2); };
+      b('▲', -1); b('▼', 1);
+    }
+    row.appendChild(mv);
+    const team = document.createElement('a'); team.className = 'team';
+    team.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + x.team_number;
+    team.textContent = x.team_number;
+    const p = pit[x.team_number]; if (p && (p.robot_name || p.drive_type)) team.insertAdjacentHTML('beforeend', '<small></small>'), team.lastChild.textContent = [p.robot_name, p.drive_type].filter(Boolean).join(' · ');
+    row.appendChild(team);
+    const f = document.createElement('div'); f.className = 'facts'; f.innerHTML = facts(x.team_number); row.appendChild(f);
+    const side = document.createElement('div'); side.className = 'side';
+    if (canEdit) {
+      const s = document.createElement('select');
+      for (const [v, t] of STATUS) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); }
+      s.value = x.tier || ''; s.onchange = () => save([{ team_number: x.team_number, tier: s.value || null }], () => x.tier = s.value || null);
+      side.appendChild(s);
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = 'Remove';
+      del.onclick = () => { if (del.dataset.sure) remove(x.team_number); else { del.dataset.sure = 1; del.textContent = 'Sure?'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'Remove'; }, 3000); } };
+      side.appendChild(del);
+    } else if (x.tier) {
+      side.innerHTML = '<span class="stat ' + x.tier + '">' + STATUS.find(s => s[0] === x.tier)[1] + '</span>';
+    }
+    row.appendChild(side);
+    const nt = document.createElement('input'); nt.type = 'text'; nt.className = 'notes'; nt.value = x.notes || '';
+    if (canEdit) { nt.placeholder = 'Notes'; nt.onchange = () => save([{ team_number: x.team_number, notes: nt.value.trim() || null }], () => x.notes = nt.value.trim() || null); }
+    else { nt.readOnly = true; if (!x.notes) nt.style.display = 'none'; }
+    row.appendChild(nt);
+    box.appendChild(row);
+  });
+}
+
+// write changed rows; each change carries the event and team so a new team is added too
+async function save(rows, apply) {
+  busy++; $('saving').textContent = 'Saving…';
+  const { error } = await sb.from('pick_list').upsert(rows.map(r => ({ event_key: eventKey, ...r })), { onConflict: 'event_key,team_number' });
+  busy--;
+  if (error) { $('saving').textContent = ''; msg('Not saved: ' + error.message, true); await load(true); return false; }
+  if (apply) { apply(); draw(); }
+  $('saving').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  return true;
+}
+
+async function move(from, to) {
+  to = Math.max(0, Math.min(list.length - 1, to));
+  const [x] = list.splice(from, 1); list.splice(to, 0, x);
+  await renumber();
+}
+
+async function renumber() {
+  const changed = [];
+  list.forEach((r, i) => { if (r.rank !== i + 1) { r.rank = i + 1; changed.push({ team_number: r.team_number, rank: i + 1 }); } });
+  draw();
+  if (changed.length) await save(changed);
+}
+
+async function add(t) {
+  if (!t) return;
+  if (list.some(x => x.team_number === t)) { msg('Team ' + t + ' is already on the list.', true); return; }
+  msg('');
+  if (await save([{ team_number: t, rank: list.length + 1 }])) { list.push({ team_number: t, rank: list.length + 1, tier: null, notes: null }); draw(); }
+}
+
+async function remove(t) {
+  busy++;
+  const { error } = await sb.from('pick_list').delete().eq('event_key', eventKey).eq('team_number', t);
+  busy--;
+  if (error) { msg('Not removed: ' + error.message, true); return; }
+  list = list.filter(x => x.team_number !== t);
+  await renumber();   // close the gap in the numbering
+}
+
+$('seed').addEventListener('click', async () => {
+  const have = new Set(list.map(x => x.team_number));
+  const add = Object.values(stats).filter(s => !have.has(s.team_number))
+    .sort((a, b) => (+(b[sortCol]) || 0) - (+(a[sortCol]) || 0) || a.team_number - b.team_number);
+  if (!add.length) { msg('Every scouted team is already on the list.'); return; }
+  const rows = add.map((s, i) => ({ team_number: s.team_number, rank: list.length + i + 1 }));
+  if (await save(rows)) load(true);
+});
+$('addBtn').addEventListener('click', () => { add(parseInt($('add').value, 10)); $('add').value = ''; });
+$('add').addEventListener('keydown', e => { if (e.key === 'Enter') $('addBtn').click(); });
+$('hide').addEventListener('change', () => { store.set('picksHide', $('hide').checked); draw(); });
+$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('picksEvent', eventKey); load(); });
+$('signin').addEventListener('click', async () => {
+  const email = $('email').value.trim(), password = $('pass').value;
+  const res = await sb.auth.signInWithPassword({ email, password });
+  $('pass').value = '';
+  if (res.error) { msg('Sign-in failed: ' + res.error.message, true); return; }
+  cfg.email = email; store.set('cfg', cfg); msg(''); start();
+});
+// pick up changes from other devices, unless someone is typing here
+setInterval(() => {
+  const a = document.activeElement;
+  if (sb && !busy && !(a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'))) load(true);
+}, 20000);
+start();
+</script>
+</body>
+</html>

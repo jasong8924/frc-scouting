@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Match Planning">
+<title>Match Planning</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
+  a { color: #93c5fd; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 22px; }
+  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
+  select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
+  .note { color: #999; font-size: 13px; margin: 6px 0 10px; }
+  #msg { padding: 14px; border-radius: 10px; background: #222; margin: 10px 0; display: none; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  #login { display: none; background: #222; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
+  #login input { width: 100%; box-sizing: border-box; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  #event { flex: 1 1 220px; } #match { flex: 0 1 220px; }
+  .lineup { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .side { flex: 1 1 300px; padding: 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center; }
+  .side.red { background: #3b0d0d; border: 1px solid #7f1d1d; } .side.blue { background: #0c1f3f; border: 1px solid #1e3a8a; }
+  .side b { width: 42px; font-size: 14px; }
+  .side input { width: 0; flex: 1 1 0; min-width: 60px; text-align: center; }
+  .score { display: flex; gap: 10px; margin: 6px 0 4px; flex-wrap: wrap; }
+  .score div { flex: 1 1 0; padding: 12px; border-radius: 10px; text-align: center; }
+  .score .red { background: #3b0d0d; } .score .blue { background: #0c1f3f; }
+  .score .big { font-size: 30px; font-weight: bold; }
+  .score .lead { outline: 2px solid #22c55e; }
+  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #333; border-radius: 8px; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 7px 8px; text-align: center; white-space: nowrap; border-bottom: 1px solid #2a2a2a; }
+  th { background: #1b1b1b; color: #ddd; font-size: 13px; }
+  th.r { background: #4c1010; } th.b { background: #102a54; }
+  td.lab, th.lab { text-align: left; color: #bbb; position: sticky; left: 0; background: #161616; z-index: 1; }
+  td.tot { font-weight: bold; background: #1d1d1d; }
+  td.win { color: #4ade80; }
+  td.hi { color: #4ade80; } td.lo { color: #f87171; }
+  th.mine { box-shadow: inset 0 -3px 0 #fbbf24; }
+  tr.pit td { color: #aaa; font-size: 13px; }
+  .tag { font-size: 11px; color: #fbbf24; display: block; font-weight: normal; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  @media (max-width: 600px) { body { padding: 10px; } th, td { padding: 6px 5px; } .score .big { font-size: 24px; } }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #93c5fd; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #333; }
+  .tabs a { background: #222; color: #93c5fd; }
+  .tabs b { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><a href="scan.html">Scan Station</a><a href="stats.html">Statistics</a><a href="team.html">Team Overview</a><b>Match Plan</b><a href="picks.html">Picklist</a><a href="fix.html">Fix a Scan</a></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1 id="title">Match Planning</h1>
+<div class="sub" id="sub">Both alliances side by side, from this event's scouting.</div>
+
+<div id="msg"></div>
+
+<div id="login">
+  <b>Sign in to plan matches</b>
+  <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
+  <label>Password</label><input type="password" id="pass" autocomplete="current-password">
+  <p><button id="signin" type="button">Sign In</button></p>
+  <div class="note">Any team login works, including the shared viewer login.</div>
+</div>
+
+<div id="main" style="display:none">
+  <div id="controls">
+    <select id="event"></select>
+    <select id="match"></select>
+    <button id="swap" type="button">Swap Sides</button>
+    <button id="clear" type="button">Clear</button>
+  </div>
+  <div class="lineup">
+    <div class="side red"><b>Red</b><input id="r0" type="text" inputmode="numeric"><input id="r1" type="text" inputmode="numeric"><input id="r2" type="text" inputmode="numeric"></div>
+    <div class="side blue"><b>Blue</b><input id="b0" type="text" inputmode="numeric"><input id="b1" type="text" inputmode="numeric"><input id="b2" type="text" inputmode="numeric"></div>
+  </div>
+  <div class="note">Pick a scanned match to fill the teams, or type the six team numbers for an upcoming match.</div>
+  <div id="out"></div>
+</div>
+
+<div id="rev">Match Planning rev 2.26 &middot; 2026-12-14 &middot; New page: both alliances side by side. Full history: CHANGELOG.md</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let cfg = store.get('cfg', {});
+const FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+
+const SLOTS = ['r0', 'r1', 'r2', 'b0', 'b1', 'b2'];
+const qs = new URLSearchParams(location.search);
+let sb = null, myTeam = null, views = {}, eventKey = qs.get('event') || store.get('planEvent', '') || cfg.event || '';
+let stats = {}, pit = {}, lineups = {}, cols = [];
+
+function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
+const WORDS = { stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%', l1: 'L1', l2: 'L2', l3: 'L3' };
+const label = c => c.split('_').map(w => WORDS[w.toLowerCase()] || w).join(' ').replace(/^./, ch => ch.toUpperCase());
+const isRate = c => /_freq$/.test(c);
+const isMedian = c => /(^|_)(median|mdn)(_|$)/.test(c) && !/stdev/.test(c);
+const isBad = c => /dead|penal|foul/.test(c);           // lower is better
+function fmt(c, v) {
+  if (v == null || v === '') return '–';
+  if (isRate(c)) return Math.round(v * 100) + '%';
+  const n = +v; return Number.isInteger(n) ? n : n.toFixed(1);
+}
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link, or set the server in Settings.", true); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", true); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $('login').style.display = 'block'; $('email').value = cfg.email || ''; return; }
+  $('who').textContent = 'Signed in: ' + data.session.user.email;
+  sb.from('user_roles').select('role').eq('user_id', data.session.user.id).then(({ data: roles }) => {
+    const r = (roles || []).map(x => x.role).join(', ') || 'no role';
+    $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + r + ')';
+  });
+  $('login').style.display = 'none';
+  const [{ data: t }, { data: ev }] = await Promise.all([
+    sb.from('team_settings').select('team_number, team_name, stats_view, matches_view, pit_view').maybeSingle(),
+    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+  ]);
+  if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
+  myTeam = t.team_number; views = t;
+  if (!t.stats_view) { msg("No stats view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
+  const sel = $('event'); sel.innerHTML = '';
+  for (const e of ev || []) {
+    const o = document.createElement('option'); o.value = e.event_key;
+    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
+    sel.appendChild(o);
+  }
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || [])[0]?.event_key || '';
+  sel.value = eventKey;
+  // teams from a shared link: ?red=1712,1923,8714&blue=...
+  const red = (qs.get('red') || '').split(','), blue = (qs.get('blue') || '').split(',');
+  [...red, ...blue].length > 2 && SLOTS.forEach((s, i) => $(s).value = (i < 3 ? red[i] : blue[i - 3]) || '');
+  $('main').style.display = 'block';
+  await load();
+}
+
+async function load() {
+  const jobs = [sb.from(views.stats_view).select('*').eq('event_key', eventKey).range(0, 999)];
+  jobs.push(views.pit_view ? sb.from(views.pit_view).select('*').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] }));
+  jobs.push(views.matches_view ? sb.from(views.matches_view).select('match_number, team_number, alliance').eq('event_key', eventKey).range(0, 4999) : Promise.resolve({ data: [] }));
+  const [s, p, m] = await Promise.all(jobs);
+  if (s.error) { msg('Could not load stats: ' + s.error.message, true); return; }
+  msg('');
+  stats = {}; for (const r of s.data || []) stats[r.team_number] = r;
+  pit = {}; for (const r of p.data || []) pit[r.team_number] = r;
+  cols = (s.data || []).length ? Object.keys(s.data[0]).filter(c => c !== 'event_key' && c !== 'team_number') : [];
+  // scanned matches: each team goes on the alliance most of its scans say
+  const votes = {};
+  for (const r of m.data || []) {
+    if (r.match_number == null || r.team_number == null) continue;
+    const k = r.match_number, side = r.alliance === 'blue' ? 'blue' : 'red';
+    ((votes[k] ??= {})[r.team_number] ??= { red: 0, blue: 0 })[side]++;
+  }
+  lineups = {};
+  for (const [k, teams] of Object.entries(votes)) {
+    const L = { red: [], blue: [] };
+    for (const [t, v] of Object.entries(teams)) L[v.blue > v.red ? 'blue' : 'red'].push(+t);
+    lineups[k] = L;
+  }
+  const ms = $('match'); ms.innerHTML = '<option value="">Scanned match…</option>';
+  for (const k of Object.keys(lineups).map(Number).sort((a, b) => a - b)) {
+    const L = lineups[k], n = L.red.length + L.blue.length;
+    const o = document.createElement('option'); o.value = k;
+    o.textContent = 'Match ' + k + (n < 6 ? ' (' + n + ' of 6 scanned)' : '') + ([...L.red, ...L.blue].includes(myTeam) ? ' · us' : '');
+    ms.appendChild(o);
+  }
+  $('sub').textContent = Object.keys(stats).length + ' teams scouted at ' + eventKey + '. Numbers are this event only.';
+  draw();
+}
+
+function pick(k) {
+  const L = lineups[k]; if (!L) return;
+  SLOTS.forEach((s, i) => $(s).value = (i < 3 ? L.red[i] : L.blue[i - 3]) ?? '');
+  draw();
+}
+
+function teams() { return SLOTS.map(s => parseInt($(s).value, 10) || null); }
+
+function draw() {
+  const T = teams(), red = T.slice(0, 3), blue = T.slice(3);
+  const url = new URL(location.href);
+  url.search = '?event=' + encodeURIComponent(eventKey) + '&red=' + red.map(x => x || '').join(',') + '&blue=' + blue.map(x => x || '').join(',');
+  history.replaceState(null, '', url);
+  const out = $('out'); out.innerHTML = '';
+  if (!T.some(Boolean)) return;
+
+  // headline: sum of each robot's medians
+  const med = cols.filter(isMedian);
+  const total = side => side.reduce((a, t) => a + med.reduce((b, c) => b + (+(stats[t]?.[c]) || 0), 0), 0);
+  const rt = total(red), bt = total(blue);
+  if (med.length) {
+    const sc = document.createElement('div'); sc.className = 'score';
+    const box = (cls, n, lead) => `<div class="${cls}${lead ? ' lead' : ''}"><div class="big">${Math.round(n)}</div>${cls === 'red' ? 'Red' : 'Blue'}</div>`;
+    sc.innerHTML = box('red', rt, rt > bt) + box('blue', bt, bt > rt);
+    out.appendChild(sc);
+    const n = document.createElement('div'); n.className = 'note';
+    n.textContent = 'Expected: each robot\'s ' + med.map(c => label(c).toLowerCase()).join(' + ') + ', added up. Teams with no scans count as 0.';
+    out.appendChild(n);
+  }
+
+  // comparison table: label | R1 R2 R3 | Red | Blue | B1 B2 B3
+  const wrap = document.createElement('div'); wrap.className = 'wrap';
+  const tbl = document.createElement('table'); wrap.appendChild(tbl);
+  const th = (t, cls) => {
+    const c = document.createElement('th'); c.className = cls || '';
+    if (t) {
+      const a = document.createElement('a'); a.textContent = t; a.style.color = '#fff';
+      a.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + t; c.appendChild(a);
+      if (t === myTeam) { c.classList.add('mine'); c.insertAdjacentHTML('beforeend', '<span class="tag">us</span>'); }
+      else if (!stats[t]) c.insertAdjacentHTML('beforeend', '<span class="tag">no scans</span>');
+    }
+    return c;
+  };
+  const hr = document.createElement('tr');
+  hr.appendChild(Object.assign(document.createElement('th'), { className: 'lab', textContent: '' }));
+  red.forEach(t => hr.appendChild(th(t, 'r')));
+  hr.appendChild(Object.assign(document.createElement('th'), { className: 'r', textContent: 'Red' }));
+  hr.appendChild(Object.assign(document.createElement('th'), { className: 'b', textContent: 'Blue' }));
+  blue.forEach(t => hr.appendChild(th(t, 'b')));
+  tbl.appendChild(hr);
+
+  const val = (t, c) => t && stats[t] && stats[t][c] != null ? +stats[t][c] : null;
+  for (const c of cols) {
+    const tr = document.createElement('tr');
+    const td = (text, cls) => { const x = document.createElement('td'); x.textContent = text; if (cls) x.className = cls; tr.appendChild(x); return x; };
+    td(label(c), 'lab');
+    // color each robot's number against the other five: best green, worst red
+    const all = T.map(t => val(t, c)).filter(v => v != null);
+    const hi = Math.max(...all), lo = Math.min(...all), spread = all.length > 1 && hi !== lo && !/stdev|^matches$/.test(c);
+    const mark = v => !spread || v == null ? '' : (v === hi ? (isBad(c) ? 'lo' : 'hi') : v === lo ? (isBad(c) ? 'hi' : 'lo') : '');
+    red.forEach(t => td(fmt(c, val(t, c)), mark(val(t, c))));
+    if (isMedian(c)) {
+      const rs = red.reduce((a, t) => a + (val(t, c) || 0), 0), bs = blue.reduce((a, t) => a + (val(t, c) || 0), 0);
+      td(fmt(c, rs), 'tot' + (rs > bs ? ' win' : '')); td(fmt(c, bs), 'tot' + (bs > rs ? ' win' : ''));
+    } else if (isRate(c)) {
+      // chance at least one robot on the alliance does it
+      const any = side => 1 - side.reduce((a, t) => a * (1 - (val(t, c) || 0)), 1);
+      const ra = any(red), ba = any(blue);
+      const better = isBad(c) ? (ra < ba ? 'r' : ba < ra ? 'b' : '') : (ra > ba ? 'r' : ba > ra ? 'b' : '');
+      td(fmt(c, ra), 'tot' + (better === 'r' ? ' win' : '')); td(fmt(c, ba), 'tot' + (better === 'b' ? ' win' : ''));
+    } else { td('', 'tot'); td('', 'tot'); }
+    blue.forEach(t => td(fmt(c, val(t, c)), mark(val(t, c))));
+    tbl.appendChild(tr);
+  }
+  // a few pit facts, when pit scouting has them
+  const PIT = [['robot_name', 'Robot'], ['drive_type', 'Drive'], ['weight_lbs', 'Weight (lb)'], ['climb_locations', 'Climb (pit)'], ['intake_method', 'Intake'], ['auto_start', 'Auto start']];
+  for (const [k, name] of PIT) {
+    if (!T.some(t => t && pit[t] && pit[t][k] != null && pit[t][k] !== '')) continue;
+    const tr = document.createElement('tr'); tr.className = 'pit';
+    const td = (text, cls) => { const x = document.createElement('td'); x.textContent = text; if (cls) x.className = cls; tr.appendChild(x); };
+    td(name, 'lab');
+    red.forEach(t => td(t && pit[t]?.[k] != null ? pit[t][k] : '–'));
+    td('', 'tot'); td('', 'tot');
+    blue.forEach(t => td(t && pit[t]?.[k] != null ? pit[t][k] : '–'));
+    tbl.appendChild(tr);
+  }
+  out.appendChild(wrap);
+  const n2 = document.createElement('div'); n2.className = 'note';
+  n2.textContent = 'Green and red mark the best and worst of the six robots. For rates, the Red and Blue columns show the chance at least one robot on that alliance does it. Tap a team number to open its overview.';
+  out.appendChild(n2);
+}
+
+$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('planEvent', eventKey); load(); });
+$('match').addEventListener('change', () => pick($('match').value));
+SLOTS.forEach(s => $(s).addEventListener('input', () => { $('match').value = ''; draw(); }));
+$('swap').addEventListener('click', () => {
+  const T = teams(); SLOTS.forEach((s, i) => $(s).value = T[(i + 3) % 6] ?? ''); draw();
+});
+$('clear').addEventListener('click', () => { SLOTS.forEach(s => $(s).value = ''); $('match').value = ''; draw(); });
+$('signin').addEventListener('click', async () => {
+  const email = $('email').value.trim(), password = $('pass').value;
+  const res = await sb.auth.signInWithPassword({ email, password });
+  $('pass').value = '';
+  if (res.error) { msg('Sign-in failed: ' + res.error.message, true); return; }
+  cfg.email = email; store.set('cfg', cfg); msg(''); start();
+});
+start();
+</script>
+</body>
+</html>
