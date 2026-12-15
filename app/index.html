@@ -13,6 +13,8 @@
   #appName { color: #999; font-size: 16px; margin: 2px 0 8px; }
   a.btn.settings { background: transparent; border: 1px solid #333; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
   #dataLink { margin-top: 24px; }
+  #auth { display: block; font-size: 13px; color: #999; text-align: right; text-decoration: none; margin-bottom: 4px; }
+  #auth.out { color: #f87171; font-weight: bold; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
@@ -22,6 +24,7 @@
 <script src="offline.js"></script>
 </head>
 <body>
+<a id="auth" class="whoLine" href="settings.html" title="Open Settings to sign in or out"></a>
 <h1 id="teamTitle">FRC Scouting</h1>
 <div id="appName"></div>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
@@ -39,6 +42,7 @@
     document.getElementById('teamLink').href += location.search;
     document.getElementById('fixLink').href += location.search;
     document.getElementById('settingsLink').href += location.search;
+    document.getElementById('auth').href += location.search;
   }
 
   // Team name and number: shown right away from this device's memory,
@@ -56,9 +60,21 @@
       let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
       const f = window.SCOUT_CONFIG || {};
       const url = cfg.url || f.url, key = cfg.key || f.key;
-      if (!url || !key || typeof supabase === 'undefined' || !navigator.onLine) return;
+      const who = document.getElementById('auth');
+      const showOut = () => { who.textContent = 'Not signed in: tap to open Settings'; who.className = 'whoLine out'; };
+      if (typeof supabase === 'undefined') return; // library didn't load (offline): leave the line blank
+      if (!url || !key) { showOut(); return; }
       const sb = supabase.createClient(url, key, { auth: { persistSession: true } });
-      const { data } = await sb.auth.getSession(); if (!data.session) return;
+      // the session is kept on the device, so this works offline too
+      const { data } = await sb.auth.getSession();
+      if (!data.session) { showOut(); return; }
+      const email = data.session.user.email;
+      who.textContent = 'Signed in: ' + email; who.className = 'whoLine';
+      if (!navigator.onLine) return;
+      sb.from('user_roles').select('role').eq('user_id', data.session.user.id).then(({ data: roles }) => {
+        const r = (roles || []).map(x => x.role).join(', ') || 'no role';
+        who.textContent = 'Signed in: ' + email + ' (' + r + ')';
+      });
       const { data: t } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
       if (t && t.team_number) {
         const info = { number: t.team_number, name: t.team_name || '' };

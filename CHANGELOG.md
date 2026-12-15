@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| not yet numbered | 2026-12-14 | Start page: same small "Signed in:" line at the top as the other pages, with the role (red "Not signed in" when signed out); tap it to open Settings |
 | 2.26 | 2026-12-14 | Scan Station: a viewer login can still scan; the status box turns amber and reads "Scan allowed: stored on this device for review", and each scan flashes amber "Stored for review" (held until a scout lead or admin signs in on that device) |
 | 2.26 | 2026-12-14 | Event archive: new `scan_history` table and `archive_event(event)` function copy an event's approved scans into permanent history (re-running refreshes that event); `events` gains `archived_at` and `archived_count`. Data & Backups gets an Event Archive section: Archive This Event (scout lead or admin) and Export Archive (All Events). Archiving refuses to replace an existing archive when the event has no scans left |
 | 2.25 | 2026-12-13 | Team Overview: pit scouting shown as a compact grid (label over value, several per row; notes on their own row; scan time small at the bottom) |
