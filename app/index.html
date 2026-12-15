@@ -13,7 +13,8 @@
   #appName { color: #999; font-size: 16px; margin: 2px 0 8px; }
   a.btn.settings { background: transparent; border: 1px solid #333; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
   #dataLink { margin-top: 24px; }
-  #auth { display: block; font-size: 13px; color: #999; text-align: right; text-decoration: none; margin: 12px 0 4px; }
+  #auth { display: block; font-size: 13px; color: #999; text-align: right; text-decoration: none; margin-left: auto; }
+  #head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   #auth.out { color: #f87171; font-weight: bold; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
 </style>
@@ -24,8 +25,8 @@
 <script src="offline.js"></script>
 </head>
 <body>
-<a id="auth" class="whoLine" href="settings.html" title="Open Settings to sign in or out"></a>
-<h1 id="teamTitle">FRC Scouting</h1>
+<div id="head"><h1 id="teamTitle">FRC Scouting</h1>
+<a id="auth" class="whoLine" href="settings.html" title="Open Settings to sign in or out"></a></div>
 <div id="appName"></div>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
 <a class="btn needs-online" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
