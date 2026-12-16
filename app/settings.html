@@ -130,7 +130,7 @@ $('signin').addEventListener('click', async () => {
   if (!email || !password) { msg('Enter your email and password.', 'bad'); return; }
   const { data } = await sb.auth.getSession();
   if (data.session) await sb.auth.signOut();
-  if (window.caches) caches.delete('scout-data-v1').catch(() => {});   // saved offline data belongs to the old login
+  if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
 
   const res = await sb.auth.signInWithPassword({ email, password });
   if (res.error) { msg('Sign-in failed: ' + res.error.message, 'bad'); showWho(); return; }
@@ -141,7 +141,7 @@ $('signin').addEventListener('click', async () => {
 $('signout').addEventListener('click', async () => {
   if (!sb) return;
   if (!confirm('Sign out on this device? Scans keep saving here and upload after someone signs in again.')) return;
-  await sb.auth.signOut(); if (window.caches) caches.delete('scout-data-v1').catch(() => {});   // saved offline data belongs to the old login
+  await sb.auth.signOut(); if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
   msg('Signed out.', 'ok'); showWho();
 });
 

@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| (not yet numbered) | 2026-12-16 | Offline data fix for Safari (iPad): saved copies no longer keep the server's compression and size headers, which made Safari reject them ("Could not load stats: TypeError: Load failed" on Match Planning). Old saved copies are discarded; each device saves fresh ones the next time it is online |
 | 2.28 | 2026-12-16 | Offline use: every page is kept on the device (new `sw.js` service worker), so the app opens with no connection once it has been loaded online |
 | 2.28 | 2026-12-16 | Offline data: Statistics, Team Overview, Match Planning and Picklist save what they read. Offline (no connection, or Wi-Fi that can't reach the database) they show the saved copy under an amber line "Offline: showing data saved <time>"; changes can't be saved until the connection is back. The "updated" time shows when the data was saved. Pages reload with fresh data when the connection returns |
 | 2.28 | 2026-12-16 | Start page: when online and signed in, saves data for offline use in the background (at most every 5 minutes) and shows "Saved for offline: <time> · Save now"; offline it shows what time the saved data is from. Statistics, Team Overview, Match Planning and Picklist buttons stay usable offline; Fix a Scan still needs a connection |

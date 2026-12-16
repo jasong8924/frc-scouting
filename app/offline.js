@@ -14,7 +14,10 @@
 // This file also registers sw.js, which keeps the pages themselves on the device.
 (function () {
   const LIVE_ONLY = !!(document.currentScript && document.currentScript.hasAttribute('data-live'));
-  const DATA = 'scout-data-v1';
+  const DATA = 'scout-data-v2';
+
+  // copies saved by rev 2.28 could be unreadable in Safari
+  if (window.caches) caches.delete('scout-data-v1').catch(() => {});
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -72,7 +75,11 @@
     if (!window.caches) return;
     try {
       const body = await res.clone().arrayBuffer();
-      const h = new Headers(res.headers); h.set('x-saved-at', String(Date.now()));
+      // The body is already unpacked, so drop the size and compression headers:
+      // Safari refuses a saved copy whose headers say it is still compressed
+      const h = new Headers(res.headers);
+      for (const k of ['content-encoding', 'content-length', 'transfer-encoding', 'vary']) h.delete(k);
+      h.set('x-saved-at', String(Date.now()));
       const c = await caches.open(DATA);
       await c.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers: h }));
     } catch {}
