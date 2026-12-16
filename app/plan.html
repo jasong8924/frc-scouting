@@ -31,7 +31,7 @@
   .side { flex: 1 1 300px; padding: 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center; }
   .side.red { background: #3b0d0d; border: 1px solid #7f1d1d; } .side.blue { background: #0c1f3f; border: 1px solid #1e3a8a; }
   .side b { width: 42px; font-size: 14px; }
-  .side input { width: 0; flex: 1 1 0; min-width: 60px; text-align: center; }
+  .side select { width: 0; flex: 1 1 0; min-width: 72px; text-align: center; text-align-last: center; }
   .score { display: flex; gap: 10px; margin: 6px 0 4px; flex-wrap: wrap; }
   .score div { flex: 1 1 0; padding: 12px; border-radius: 10px; text-align: center; }
   .score .red { background: #3b0d0d; } .score .blue { background: #0c1f3f; }
@@ -85,14 +85,14 @@
     <button id="clear" type="button">Clear</button>
   </div>
   <div class="lineup">
-    <div class="side red"><b>Red</b><input id="r0" type="text" inputmode="numeric"><input id="r1" type="text" inputmode="numeric"><input id="r2" type="text" inputmode="numeric"></div>
-    <div class="side blue"><b>Blue</b><input id="b0" type="text" inputmode="numeric"><input id="b1" type="text" inputmode="numeric"><input id="b2" type="text" inputmode="numeric"></div>
+    <div class="side red"><b>Red</b><select id="r0"></select><select id="r1"></select><select id="r2"></select></div>
+    <div class="side blue"><b>Blue</b><select id="b0"></select><select id="b1"></select><select id="b2"></select></div>
   </div>
-  <div class="note">Pick a scanned match to fill the teams, or type the six team numbers for an upcoming match.</div>
+  <div class="note">Pick a scanned match to fill the teams, or choose the six teams from the lists for an upcoming match.</div>
   <div id="out"></div>
 </div>
 
-<div id="rev">Match Planning rev 2.28 &middot; 2026-12-16 &middot; Works offline with saved data. Full history: CHANGELOG.md</div>
+<div id="rev">Match Planning rev 2.29 &middot; 2026-12-16 &middot; Teams chosen from drop-down lists; works offline with saved data. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -107,7 +107,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const SLOTS = ['r0', 'r1', 'r2', 'b0', 'b1', 'b2'];
 const qs = new URLSearchParams(location.search);
 let sb = null, myTeam = null, views = {}, eventKey = qs.get('event') || store.get('planEvent', '') || cfg.event || '';
-let stats = {}, pit = {}, lineups = {}, cols = [];
+let stats = {}, pit = {}, lineups = {}, cols = [], initial = null;
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const WORDS = { stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%', l1: 'L1', l2: 'L2', l3: 'L3' };
@@ -151,8 +151,8 @@ async function start() {
   // teams from a shared link: ?red=1712,1923,8714&blue=...
   const red = (qs.get('red') || '').split(','), blue = (qs.get('blue') || '').split(',');
   const saved = store.get('planLineup', null);
-  if (qs.get('red') || qs.get('blue')) SLOTS.forEach((s, i) => $(s).value = (i < 3 ? red[i] : blue[i - 3]) || '');
-  else if (saved && saved.event === eventKey) SLOTS.forEach((s, i) => $(s).value = saved.teams[i] || '');
+  if (qs.get('red') || qs.get('blue')) initial = SLOTS.map((s, i) => parseInt(i < 3 ? red[i] : blue[i - 3], 10) || null);
+  else if (saved && saved.event === eventKey) initial = saved.teams;
   $('main').style.display = 'block';
   await load();
 }
@@ -180,6 +180,14 @@ async function load() {
     for (const [t, v] of Object.entries(teams)) L[v.blue > v.red ? 'blue' : 'red'].push(+t);
     lineups[k] = L;
   }
+  // team lists: every team scouted at this event, lowest number first
+  const keep = initial || teams(); initial = null;
+  const list = Object.keys(stats).map(Number).sort((a, b) => a - b);
+  for (const s of SLOTS) {
+    const sel = $(s); sel.innerHTML = '<option value="">–</option>';
+    for (const t of list) sel.add(new Option(t + (t === myTeam ? ' (us)' : ''), t));
+  }
+  SLOTS.forEach((s, i) => setSlot(s, keep[i]));
   const ms = $('match'); ms.innerHTML = '<option value="">Scanned match…</option>';
   const saved = store.get('planLineup', null);
   for (const k of Object.keys(lineups).map(Number).sort((a, b) => a - b)) {
@@ -193,9 +201,16 @@ async function load() {
   draw();
 }
 
+// put a team in a list; a team with no scans here (from a shared link or a scanned match) is added to that list
+function setSlot(s, t) {
+  const sel = $(s); t = parseInt(t, 10) || '';
+  if (t && ![...sel.options].some(o => o.value == t)) sel.add(new Option(t + ' (no scans)', t));
+  sel.value = t;
+}
+
 function pick(k) {
   const L = lineups[k]; if (!L) return;
-  SLOTS.forEach((s, i) => $(s).value = (i < 3 ? L.red[i] : L.blue[i - 3]) ?? '');
+  SLOTS.forEach((s, i) => setSlot(s, i < 3 ? L.red[i] : L.blue[i - 3]));
   draw();
 }
 
@@ -288,14 +303,14 @@ function draw() {
 
 $('event').addEventListener('change', () => {
   eventKey = $('event').value; store.set('planEvent', eventKey);
-  SLOTS.forEach(s => $(s).value = ''); load();
+  SLOTS.forEach(s => setSlot(s, '')); load();
 });
 $('match').addEventListener('change', () => pick($('match').value));
-SLOTS.forEach(s => $(s).addEventListener('input', () => { $('match').value = ''; draw(); }));
+SLOTS.forEach(s => $(s).addEventListener('change', () => { $('match').value = ''; draw(); }));
 $('swap').addEventListener('click', () => {
-  const T = teams(); SLOTS.forEach((s, i) => $(s).value = T[(i + 3) % 6] ?? ''); draw();
+  const T = teams(); SLOTS.forEach((s, i) => setSlot(s, T[(i + 3) % 6])); draw();
 });
-$('clear').addEventListener('click', () => { SLOTS.forEach(s => $(s).value = ''); $('match').value = ''; draw(); });
+$('clear').addEventListener('click', () => { SLOTS.forEach(s => setSlot(s, '')); $('match').value = ''; draw(); });
 $('signin').addEventListener('click', async () => {
   const email = $('email').value.trim(), password = $('pass').value;
   const res = await sb.auth.signInWithPassword({ email, password });

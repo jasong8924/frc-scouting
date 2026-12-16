@@ -9,10 +9,11 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
-| (not yet numbered) | 2026-12-16 | Start page: background save for offline runs at most every 10 minutes (was 5), counted from when it starts, so leaving the start page partway no longer makes it run again on every visit. Save now still runs any time |
-| (not yet numbered) | 2026-12-16 | Start page: progress bar while saving data for offline use, showing which page is being saved ("Saving Statistics (1 of 4)") |
-| (not yet numbered) | 2026-12-16 | Start page: white background with black buttons (Data & Backups and Settings are white with a black outline) |
-| (not yet numbered) | 2026-12-16 | Offline data fix for Safari (iPad): saved copies no longer keep the server's compression and size headers, which made Safari reject them ("Could not load stats: TypeError: Load failed" on Match Planning). Old saved copies are discarded; each device saves fresh ones the next time it is online |
+| 2.29 | 2026-12-16 | Match Planning: the six team boxes are now drop-down lists of every team scouted at the event (lowest number first, yours marked "(us)"). A team with no scans, from a shared link, is added to its list as "(no scans)" |
+| 2.29 | 2026-12-16 | Start page: background save for offline runs at most every 10 minutes (was 5), counted from when it starts, so leaving the start page partway no longer makes it run again on every visit. Save now still runs any time |
+| 2.29 | 2026-12-16 | Start page: progress bar while saving data for offline use, showing which page is being saved ("Saving Statistics (1 of 4)") |
+| 2.29 | 2026-12-16 | Start page: white background with black buttons (Data & Backups and Settings are white with a black outline) |
+| 2.29 | 2026-12-16 | Offline data fix for Safari (iPad): saved copies no longer keep the server's compression and size headers, which made Safari reject them ("Could not load stats: TypeError: Load failed" on Match Planning). Old saved copies are discarded; each device saves fresh ones the next time it is online |
 | 2.28 | 2026-12-16 | Offline use: every page is kept on the device (new `sw.js` service worker), so the app opens with no connection once it has been loaded online |
 | 2.28 | 2026-12-16 | Offline data: Statistics, Team Overview, Match Planning and Picklist save what they read. Offline (no connection, or Wi-Fi that can't reach the database) they show the saved copy under an amber line "Offline: showing data saved <time>"; changes can't be saved until the connection is back. The "updated" time shows when the data was saved. Pages reload with fresh data when the connection returns |
 | 2.28 | 2026-12-16 | Start page: when online and signed in, saves data for offline use in the background (at most every 5 minutes) and shows "Saved for offline: <time> · Save now"; offline it shows what time the saved data is from. Statistics, Team Overview, Match Planning and Picklist buttons stay usable offline; Fix a Scan still needs a connection |
