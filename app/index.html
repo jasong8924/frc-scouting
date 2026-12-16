@@ -5,21 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FRC Scouting</title>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #111; color: #eee; }
-  a.btn { display: block; padding: 20px; margin: 12px 0; background: #222; color: #eee;
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #fff; color: #111; }
+  a.btn { display: block; padding: 20px; margin: 12px 0; background: #111; color: #fff;
           text-decoration: none; border-radius: 12px; font-size: 20px; }
-  .sub { font-size: 14px; color: #aaa; margin-top: 4px; }
+  .sub { font-size: 14px; color: #bbb; margin-top: 4px; }
   h1 { margin-bottom: 0; }
-  #appName { color: #999; font-size: 16px; margin: 2px 0 8px; }
-  a.btn.settings { background: transparent; border: 1px solid #333; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
+  #appName { color: #666; font-size: 16px; margin: 2px 0 8px; }
+  a.btn.settings { background: #fff; color: #111; border: 2px solid #111; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
+  a.btn.settings .sub { color: #555; }
   #dataLink { margin-top: 24px; }
-  #auth { display: block; font-size: 13px; color: #999; text-align: right; text-decoration: none; margin-left: auto; }
+  #auth { display: block; font-size: 13px; color: #555; text-align: right; text-decoration: none; margin-left: auto; }
   #head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  #auth.out { color: #f87171; font-weight: bold; }
-  #saved { font-size: 14px; color: #999; margin: 4px 0 0; }
+  #auth.out { color: #dc2626; font-weight: bold; }
+  #saved { font-size: 14px; color: #555; margin: 4px 0 0; }
   #saved.off { color: #fde68a; background: #451a03; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
-  #saved a { color: #93c5fd; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  #saved a { color: #2563eb; }
+  #progress { display: none; margin: 8px 0 4px; }
+  #progress.on { display: block; }
+  #progress .track { height: 10px; background: #e5e5e5; border-radius: 5px; overflow: hidden; }
+  #progress .fill { height: 100%; width: 0; background: #16a34a; border-radius: 5px; transition: width .4s linear; }
+  #progress .label { font-size: 13px; color: #555; margin-top: 4px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #ddd; color: #888; font-size: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -32,6 +38,7 @@
 <a id="auth" class="whoLine" href="settings.html" title="Open Settings to sign in or out"></a></div>
 <div id="appName"></div>
 <div id="saved"></div>
+<div id="progress"><div class="track"><div class="fill"></div></div><div class="label"></div></div>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
 <a class="btn" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
 <a class="btn" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
@@ -70,10 +77,28 @@
       a.onclick = e => { e.preventDefault(); saveForOffline(); }; el.appendChild(a); }
   }
   let saving = false;
+  // progress bar while saving: each page fills its share; within a page the bar creeps
+  // forward over the few seconds it takes, so it never sits still
+  const NAMES = { 'stats.html': 'Statistics', 'team.html': 'Team Overview', 'plan.html': 'Match Planning', 'picks.html': 'Picklist' };
+  function progress(pct, text) {
+    const box = document.getElementById('progress');
+    box.className = pct === null ? '' : 'on';
+    if (pct === null) return;
+    box.querySelector('.fill').style.width = Math.min(100, pct) + '%';
+    box.querySelector('.label').textContent = text;
+  }
   async function saveForOffline() {
     if (saving || !navigator.onLine) return;
     saving = true; showSaved(true);
-    for (const page of PREFETCH) {
+    const n = PREFETCH.length;
+    for (let i = 0; i < n; i++) {
+      const page = PREFETCH[i], label = 'Saving ' + NAMES[page] + ' (' + (i + 1) + ' of ' + n + ')';
+      const start = Date.now();
+      progress(i / n * 100, label);
+      const creep = setInterval(() => {                         // ease toward the end of this page's share
+        const f = 1 - Math.exp(-(Date.now() - start) / 3000);
+        progress((i + 0.9 * f) / n * 100, label);
+      }, 300);
       await new Promise(done => {
         const f = document.createElement('iframe');
         f.style.display = 'none'; f.src = page;
@@ -82,9 +107,13 @@
         f.onload = () => { clearTimeout(t); setTimeout(end, 5000); };   // let the page finish reading
         document.body.appendChild(f);
       });
+      clearInterval(creep);
+      progress((i + 1) / n * 100, label);
     }
+    progress(100, 'Saved for offline use');
     try { localStorage.setItem('savedRun', String(Date.now())); } catch {}
     saving = false; showSaved();
+    setTimeout(() => { if (!saving) progress(null); }, 1500);
   }
   window.addEventListener('offline', () => showSaved());
   window.addEventListener('online', () => showSaved());
