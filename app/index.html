@@ -63,7 +63,7 @@
 
   // ---- Offline copy: keep this device's saved data fresh so the pages work offline ----
   // Each data page saves what it reads. When online and signed in, the start page opens
-  // them in the background (at most every 5 minutes) so the saved copy stays current.
+  // them in the background (at most every 10 minutes; Save now any time) so the saved copy stays current.
   const PREFETCH = ['stats.html', 'team.html', 'plan.html', 'picks.html'];
   async function showSaved(busy) {
     const el = document.getElementById('saved');
@@ -90,6 +90,8 @@
   async function saveForOffline() {
     if (saving || !navigator.onLine) return;
     saving = true; showSaved(true);
+    // count the run from when it starts, so leaving the page partway still holds off the next one
+    try { localStorage.setItem('savedRun', String(Date.now())); } catch {}
     const n = PREFETCH.length;
     for (let i = 0; i < n; i++) {
       const page = PREFETCH[i], label = 'Saving ' + NAMES[page] + ' (' + (i + 1) + ' of ' + n + ')';
@@ -111,7 +113,6 @@
       progress((i + 1) / n * 100, label);
     }
     progress(100, 'Saved for offline use');
-    try { localStorage.setItem('savedRun', String(Date.now())); } catch {}
     saving = false; showSaved();
     setTimeout(() => { if (!saving) progress(null); }, 1500);
   }
@@ -147,7 +148,7 @@
       who.textContent = 'Signed in: ' + email; who.className = 'whoLine';
       if (!navigator.onLine) return;
       const last = +localStorage.getItem('savedRun') || 0;
-      if (Date.now() - last > 5 * 60000) setTimeout(saveForOffline, 1500);
+      if (Date.now() - last > 10 * 60000) setTimeout(saveForOffline, 1500);   // at most every 10 minutes; Save now any time
       sb.from('user_roles').select('role').eq('user_id', data.session.user.id).then(({ data: roles }) => {
         const r = (roles || []).map(x => x.role).join(', ') || 'no role';
         who.textContent = 'Signed in: ' + email + ' (' + r + ')';

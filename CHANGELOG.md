@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| (not yet numbered) | 2026-12-16 | Start page: background save for offline runs at most every 10 minutes (was 5), counted from when it starts, so leaving the start page partway no longer makes it run again on every visit. Save now still runs any time |
 | (not yet numbered) | 2026-12-16 | Start page: progress bar while saving data for offline use, showing which page is being saved ("Saving Statistics (1 of 4)") |
 | (not yet numbered) | 2026-12-16 | Start page: white background with black buttons (Data & Backups and Settings are white with a black outline) |
 | (not yet numbered) | 2026-12-16 | Offline data fix for Safari (iPad): saved copies no longer keep the server's compression and size headers, which made Safari reject them ("Could not load stats: TypeError: Load failed" on Match Planning). Old saved copies are discarded; each device saves fresh ones the next time it is online |
