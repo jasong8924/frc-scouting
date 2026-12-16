@@ -35,7 +35,8 @@ Use the hosted app at **APP_URL_TBD**, or host your own copy (below).
 | `app/scan.html` | Scan Station page |
 | `app/stats.html` | Statistics: team rankings for an event (any team login, phone-friendly) |
 | `app/team.html` | Team Overview: one team's summary, pit scouting and every match |
-| `app/offline.js` | Shared by the data pages: shows "No Data Available (Offline)" when there's no connection |
+| `app/offline.js` | Shared by the data pages: saves what they read so they work offline (amber "showing data saved" line), or "No Data Available (Offline)" if nothing is saved |
+| `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
 | `app/data.html` | Data & Backups: database exports, device backup, start fresh |
 | `app/settings.html` | Settings: sign in or out, server details, setup links for other devices |
 | `app/fix.html` | Fix a Scan: scout leads remove, restore, count or move scans |

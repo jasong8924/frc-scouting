@@ -86,6 +86,7 @@
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><b>Scan Station</b><a href="stats.html">Statistics</a><a href="team.html">Team Overview</a><a href="plan.html">Match Plan</a><a href="picks.html">Picklist</a><a href="fix.html">Fix a Scan</a></nav></div>
@@ -130,10 +131,10 @@
 
 
 
-<div id="rev">Scan Station rev 2.27 &middot; 2026-12-14 &middot; Match Plan and Picklist tabs. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station rev 2.28 &middot; 2026-12-16 &middot; Page kept on the device for offline use. Full history: CHANGELOG.md</div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.26';
+const APP_REV = '2.28';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },

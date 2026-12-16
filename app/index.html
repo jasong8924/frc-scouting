@@ -16,6 +16,9 @@
   #auth { display: block; font-size: 13px; color: #999; text-align: right; text-decoration: none; margin-left: auto; }
   #head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   #auth.out { color: #f87171; font-weight: bold; }
+  #saved { font-size: 14px; color: #999; margin: 4px 0 0; }
+  #saved.off { color: #fde68a; background: #451a03; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
+  #saved a { color: #93c5fd; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
@@ -28,15 +31,16 @@
 <div id="head"><h1 id="teamTitle">FRC Scouting</h1>
 <a id="auth" class="whoLine" href="settings.html" title="Open Settings to sign in or out"></a></div>
 <div id="appName"></div>
+<div id="saved"></div>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
-<a class="btn needs-online" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
-<a class="btn needs-online" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
-<a class="btn needs-online" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
-<a class="btn needs-online" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
+<a class="btn" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
+<a class="btn" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
+<a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
+<a class="btn" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">For scout leads: remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Data &amp; Backups<div class="sub">Export data from the database, device backup, held scans, start fresh</div></a>
 <a class="btn settings" id="settingsLink" href="settings.html">Settings<div class="sub">Sign in or out, server, and setup links for other devices</div></a>
-<div id="rev">FRC Scouting rev 2.27 &middot; 2026-12-14 &middot; Signed-in line beside the team name; Match Planning and Picklist buttons. All pages share one revision number. Full history: CHANGELOG.md</div>
+<div id="rev">FRC Scouting rev 2.28 &middot; 2026-12-16 &middot; Offline copy: saves data in the background; pages work offline. All pages share one revision number. Full history: CHANGELOG.md</div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {
@@ -50,6 +54,42 @@
     document.getElementById('auth').href += location.search;
   }
 
+  // ---- Offline copy: keep this device's saved data fresh so the pages work offline ----
+  // Each data page saves what it reads. When online and signed in, the start page opens
+  // them in the background (at most every 5 minutes) so the saved copy stays current.
+  const PREFETCH = ['stats.html', 'team.html', 'plan.html', 'picks.html'];
+  async function showSaved(busy) {
+    const el = document.getElementById('saved');
+    const t = window.offlineSavedAt ? await window.offlineSavedAt() : null;
+    const off = !navigator.onLine || document.body.classList.contains('is-offline');
+    el.className = off ? 'off' : '';
+    if (off) { el.textContent = t ? 'Offline: Statistics, Team Overview, Match Planning and Picklist show data saved ' + window.offlineWhen(t) + '.'
+                                  : 'Offline: no data saved on this device yet. Only the Scan Station works.'; return; }
+    el.textContent = busy ? 'Saving data for offline use…' : (t ? 'Saved for offline: ' + window.offlineWhen(t) + ' · ' : 'Nothing saved for offline yet · ');
+    if (!busy) { const a = document.createElement('a'); a.href = '#'; a.textContent = 'Save now';
+      a.onclick = e => { e.preventDefault(); saveForOffline(); }; el.appendChild(a); }
+  }
+  let saving = false;
+  async function saveForOffline() {
+    if (saving || !navigator.onLine) return;
+    saving = true; showSaved(true);
+    for (const page of PREFETCH) {
+      await new Promise(done => {
+        const f = document.createElement('iframe');
+        f.style.display = 'none'; f.src = page;
+        const end = () => { clearTimeout(t); f.remove(); done(); };
+        const t = setTimeout(end, 15000);                       // never wait forever
+        f.onload = () => { clearTimeout(t); setTimeout(end, 5000); };   // let the page finish reading
+        document.body.appendChild(f);
+      });
+    }
+    try { localStorage.setItem('savedRun', String(Date.now())); } catch {}
+    saving = false; showSaved();
+  }
+  window.addEventListener('offline', () => showSaved());
+  window.addEventListener('online', () => showSaved());
+  window.addEventListener('offlinechange', () => showSaved());
+
   // Team name and number: shown right away from this device's memory,
   // then checked against the database when signed in
   function showTeam(t) {
@@ -60,6 +100,7 @@
     document.title = name + ' Scouting';
   }
   try { showTeam(JSON.parse(localStorage.getItem('teamInfo'))); } catch {}
+  showSaved();
   (async () => {
     try {
       let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
@@ -76,6 +117,8 @@
       const email = data.session.user.email;
       who.textContent = 'Signed in: ' + email; who.className = 'whoLine';
       if (!navigator.onLine) return;
+      const last = +localStorage.getItem('savedRun') || 0;
+      if (Date.now() - last > 5 * 60000) setTimeout(saveForOffline, 1500);
       sb.from('user_roles').select('role').eq('user_id', data.session.user.id).then(({ data: roles }) => {
         const r = (roles || []).map(x => x.role).join(', ') || 'no role';
         who.textContent = 'Signed in: ' + email + ' (' + r + ')';

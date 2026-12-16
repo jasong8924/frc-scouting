@@ -92,7 +92,7 @@
   </div>
 </div>
 
-<div id="rev">Team Overview rev 2.27 &middot; 2026-12-14 &middot; Match Plan and Picklist tabs. Full history: CHANGELOG.md</div>
+<div id="rev">Team Overview rev 2.28 &middot; 2026-12-16 &middot; Works offline with saved data; reads the whole event at once. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -165,7 +165,7 @@ async function start() {
   sel.value = eventKey;
   $('main').style.display = 'block';
   await loadTeams();
-  if (team) show();
+  if (team) show(); else eventData();   // read the event now so it's saved for offline use
 }
 
 // Every team in the database, grouped: scanned at this event first, then other events only
@@ -201,6 +201,23 @@ async function loadTeams() {
   sel.value = team || '';
 }
 
+// Everything this page shows for one event, read once and kept until the event changes
+let evData = null, evDataKey = null, evDataAt = 0;
+function eventData() {
+  if (evData && evDataKey === eventKey && Date.now() - evDataAt < 60000) return evData;   // fresh for a minute
+  evDataKey = eventKey; evDataAt = Date.now();
+  const q = view => sb.from(view).select('*').eq('event_key', eventKey);
+  evData = Promise.all([
+    ts.stats_view ? q(ts.stats_view).range(0, 999) : { data: [] },
+    ts.matches_view ? q(ts.matches_view).order('match_number').range(0, 4999) : { data: [] },
+    ts.pit_view ? q(ts.pit_view).range(0, 999) : { data: [] },
+    sb.from('scans').select('team_number').eq('event_key', eventKey)
+      .or('replaced_by.not.is.null,suspect.not.is.null').range(0, 4999)
+  ]);
+  evData.then(r => { if (r.some(x => x.error)) evData = null; });
+  return evData;
+}
+
 async function show() {
   team = $('team').value;
   eventKey = $('event').value;
@@ -208,21 +225,18 @@ async function show() {
   if (!team) { $('body').style.display = 'none'; msg(''); return; }
   msg('');
   const n = +team;
-  const q = (view, extra) => { let r = sb.from(view).select('*').eq('event_key', eventKey); return extra ? extra(r) : r; };
-  const [all, matches, pit, excluded] = await Promise.all([
-    ts.stats_view ? q(ts.stats_view).range(0, 999) : { data: [] },
-    ts.matches_view ? q(ts.matches_view, r => r.eq('team_number', n).order('match_number')) : { data: [] },
-    ts.pit_view ? q(ts.pit_view, r => r.eq('team_number', n)) : { data: [] },
-    sb.from('scans').select('id', { count: 'exact', head: true }).eq('event_key', eventKey).eq('team_number', n)
-      .or('replaced_by.not.is.null,suspect.not.is.null')
-  ]);
+  const [all, matchesAll, pitAll, excludedAll] = await eventData();
+  // one read per view for the whole event (so a saved copy covers every team offline)
+  const matches = { data: (matchesAll.data || []).filter(r => r.team_number === n), error: matchesAll.error };
+  const pit = { data: (pitAll.data || []).filter(r => r.team_number === n), error: pitAll.error };
+  const excluded = { count: (excludedAll.data || []).filter(r => r.team_number === n).length };
   for (const r of [all, matches, pit]) if (r.error) { msg('Could not load: ' + r.error.message, true); return; }
 
   const rowsAll = all.data || [];
   const mine = rowsAll.find(r => r.team_number === n);
   $('title').textContent = 'Team ' + n + (ts.team_number === n ? ' (us)' : '');
   $('sub').textContent = eventKey + ' · ' + (matches.data || []).length + ' match scan' + ((matches.data || []).length === 1 ? '' : 's') +
-    ' · updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    ' · updated ' + (window.dataTime ? window.dataTime() : new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   // ---- summary cards, with rank on the same column the Rankings page sorts by ----
   const cards = $('cards'); cards.innerHTML = '';

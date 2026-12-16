@@ -79,7 +79,7 @@
   <div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 </div>
 
-<div id="rev">Scouting Stats rev 2.27 &middot; 2026-12-14 &middot; Match Plan and Picklist tabs. Full history: CHANGELOG.md</div>
+<div id="rev">Scouting Stats rev 2.28 &middot; 2026-12-16 &middot; Works offline with saved data. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -164,7 +164,7 @@ async function load() {
     sort = { col: cols.find(c => /median|mdn/.test(c) && /teleop/.test(c)) || cols.find(c => c !== 'matches') || cols[0], asc: false };
   }
   $('sub').textContent = rows.length + ' team' + (rows.length === 1 ? '' : 's') + ' scouted at ' + eventKey +
-    ' · updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    ' · updated ' + (window.dataTime ? window.dataTime() : new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   draw();
 }
 

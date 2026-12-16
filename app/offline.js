@@ -1,29 +1,56 @@
 // Shared offline handling for the pages that read from the database
-// (Statistics, Team Overview, Fix a Scan, and the start page).
-// The Scan Station and its log work offline and do not use this file.
+// (Statistics, Team Overview, Match Planning, Picklist, Fix a Scan, and the start page).
+// The Scan Station and its log work offline on their own.
 //
-// The page counts as offline when the device has no connection, or when a
-// request to the database fails to reach it (Wi-Fi with no internet).
-// While offline the page shows "No Data Available (Offline)" instead of its data.
+// Saved data: every time a page reads from the database, the answer is kept on
+// this device. When the device is offline (no connection, or Wi-Fi that can't
+// reach the database), the page shows that saved copy with an amber line
+// "Offline: showing data saved <time>". Changes (picklist edits, fixes) can't be
+// saved while offline. Fix a Scan never uses saved data (load it with data-live).
+//
+// If a page has nothing saved, it shows "No Data Available (Offline)".
 // When the connection comes back, the page reloads itself.
+//
+// This file also registers sw.js, which keeps the pages themselves on the device.
 (function () {
+  const LIVE_ONLY = !!(document.currentScript && document.currentScript.hasAttribute('data-live'));
+  const DATA = 'scout-data-v1';
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
   const css =
-    'body.is-offline #main, body.is-offline #login, body.is-offline #msg { display: none !important; }' +
+    'body.is-offline:not(.has-saved) #main, body.is-offline:not(.has-saved) #login, body.is-offline:not(.has-saved) #msg { display: none !important; }' +
     'body.is-offline .needs-online { opacity: .35; pointer-events: none; }' +
     '#offlineBox { display: none; margin: 24px 0; padding: 28px 16px; border: 2px solid #ef4444; border-radius: 12px;' +
     ' background: #450a0a; color: #fecaca; text-align: center; }' +
-    'body.is-offline #offlineBox { display: block; }' +
+    'body.is-offline.no-saved:not(.has-saved) #offlineBox { display: block; }' +
     '#offlineBox b { display: block; font-size: 26px; }' +
-    '#offlineBox span { display: block; margin-top: 8px; font-size: 14px; color: #fca5a5; }';
+    '#offlineBox span { display: block; margin-top: 8px; font-size: 14px; color: #fca5a5; }' +
+    '#savedBar { display: none; margin: 10px 0; padding: 10px 14px; border: 2px solid #f59e0b; border-radius: 10px;' +
+    ' background: #451a03; color: #fde68a; font-size: 15px; }' +
+    'body.is-offline.has-saved #savedBar { display: block; }';
 
-  let failed = false, wasOffline = false, retry = null;
+  let failed = false, wasOffline = false, retry = null, savedAt = null;
   const offline = () => !navigator.onLine || failed;
 
   function update() {
     if (!document.body) return;
     const off = offline();
-    document.body.classList.toggle('is-offline', off);
+    if (document.body.classList.contains('is-offline') !== off) {
+      document.body.classList.toggle('is-offline', off);
+      window.dispatchEvent(new Event('offlinechange'));
+    }
     if (off) wasOffline = true;
+    const bar = document.getElementById('savedBar');
+    if (bar && savedAt) bar.textContent = 'Offline: showing data saved ' + when(savedAt) +
+      '. Changes can\'t be saved until the connection is back.';
+  }
+  function when(t) {
+    const d = new Date(t), today = new Date().toDateString() === d.toDateString();
+    return (today ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ') +
+      d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   }
 
   function dbUrl() {
@@ -34,19 +61,79 @@
   // Back online: reload so the page signs in and loads fresh data
   function back() { if (wasOffline) location.reload(); }
 
+  // Database reads (GET/HEAD to /rest/v1/) are the ones worth keeping
+  function readKey(input, init) {
+    const url = typeof input === 'string' ? input : input.url;
+    const method = ((init && init.method) || (typeof input === 'string' ? 'GET' : input.method) || 'GET').toUpperCase();
+    if (!/\/rest\/v1\//.test(url) || (method !== 'GET' && method !== 'HEAD')) return null;
+    return url + (url.includes('?') ? '&' : '?') + '__saved=' + method;
+  }
+  async function keep(key, res) {
+    if (!window.caches) return;
+    try {
+      const body = await res.clone().arrayBuffer();
+      const h = new Headers(res.headers); h.set('x-saved-at', String(Date.now()));
+      const c = await caches.open(DATA);
+      await c.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers: h }));
+    } catch {}
+  }
+  async function saved(key) {
+    if (!window.caches || LIVE_ONLY) return null;
+    try {
+      const hit = await (await caches.open(DATA)).match(key);
+      if (!hit) return null;
+      const t = +hit.headers.get('x-saved-at') || Date.now();
+      if (!savedAt || t < savedAt) savedAt = t;        // show the oldest copy in use
+      return hit;
+    } catch { return null; }
+  }
+  function usedSaved() { document.body && document.body.classList.add('has-saved'); update(); }
+  function missed() { document.body && document.body.classList.add('no-saved'); update(); }
+
   // Watch every database request: a request that can't reach the server means offline
   const realFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
+    const key = readKey(args[0], args[1]);
+    // Already known to be offline: answer from the saved copy without waiting
+    if (key && offline()) {
+      const hit = await saved(key);
+      if (hit) { usedSaved(); return hit; }
+    }
     try {
       const res = await realFetch(...args);
       if (failed) { failed = false; back(); }
+      if (key && res.ok) keep(key, res);
       return res;
     } catch (e) {
       const aborted = args[1] && args[1].signal && args[1].signal.aborted;
       if (!aborted && navigator.onLine) { failed = true; update(); startRetry(); }
+      if (key && !aborted) {
+        const hit = await saved(key);
+        if (hit) { usedSaved(); return hit; }
+        missed();
+      }
       throw e;
     }
   };
+
+  // Used by the start page to refresh this device's saved copy
+  window.offlineSavedAt = async function () {
+    if (!window.caches) return null;
+    try {
+      let newest = null;
+      const c = await caches.open(DATA);
+      for (const r of await c.keys()) {
+        const hit = await c.match(r); const t = hit && +hit.headers.get('x-saved-at');
+        if (t && (!newest || t > newest)) newest = t;
+      }
+      return newest;
+    } catch { return null; }
+  };
+  window.offlineWhen = when;
+  // Time the data on screen is from: the saved time when offline, otherwise now
+  window.dataTime = () => (offline() && savedAt) ? new Date(savedAt) : new Date();
+  // Sign-out: remove this device's saved data
+  window.clearSavedData = () => window.caches ? caches.delete(DATA).catch(() => {}) : Promise.resolve();
 
   // While the server can't be reached, check every 20 seconds if it's back
   function startRetry() {
@@ -62,18 +149,20 @@
   }
 
   window.addEventListener('offline', update);
-  window.addEventListener('online', () => { update(); if (!failed) back(); });
+  window.addEventListener('online', () => { update(); if (navigator.onLine && !failed) back(); });
 
   document.addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
-    const box = document.createElement('div'); box.id = 'offlineBox';
-    box.innerHTML = '<b>No Data Available (Offline)</b><span></span>';
-    box.querySelector('span').textContent = document.getElementById('main')
-      ? 'This page needs an internet connection. It will load by itself when the connection is back.'
-      : 'Only the Scan Station works offline. Scans are kept on this device and upload when the connection is back.';
-    const anchor = document.getElementById('main') || document.querySelector('h1');
-    if (anchor.id === 'main') anchor.parentNode.insertBefore(box, anchor);
-    else anchor.after(box);
+    const main = document.getElementById('main');
+    if (main) {
+      const box = document.createElement('div'); box.id = 'offlineBox';
+      box.innerHTML = '<b>No Data Available (Offline)</b><span></span>';
+      box.querySelector('span').textContent = (LIVE_ONLY ? 'This page needs an internet connection.'
+        : 'Nothing was saved on this device for this page.') + ' It will load by itself when the connection is back.';
+      const bar = document.createElement('div'); bar.id = 'savedBar';
+      main.parentNode.insertBefore(box, main); main.parentNode.insertBefore(bar, main);
+    }
+    if (LIVE_ONLY) document.body.classList.add('no-saved');
     update();
   });
 })();

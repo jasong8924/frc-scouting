@@ -29,6 +29,7 @@
   #linkOut { display: none; margin-top: 10px; padding: 10px; background: #111; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; color: #bfdbfe; }
   #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
 </style>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
 <a href="index.html">&lsaquo; Home</a>
@@ -67,7 +68,7 @@
   <div id="linkOut"></div>
 </div>
 
-<div id="rev">Settings rev 2.27 &middot; 2026-12-14 &middot; New page: sign-in, server and setup link. Full history: CHANGELOG.md</div>
+<div id="rev">Settings rev 2.28 &middot; 2026-12-16 &middot; Signing out clears this device&#39;s saved data. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -129,6 +130,8 @@ $('signin').addEventListener('click', async () => {
   if (!email || !password) { msg('Enter your email and password.', 'bad'); return; }
   const { data } = await sb.auth.getSession();
   if (data.session) await sb.auth.signOut();
+  if (window.caches) caches.delete('scout-data-v1').catch(() => {});   // saved offline data belongs to the old login
+
   const res = await sb.auth.signInWithPassword({ email, password });
   if (res.error) { msg('Sign-in failed: ' + res.error.message, 'bad'); showWho(); return; }
   cfg.email = email; store.set('cfg', cfg);
@@ -138,7 +141,8 @@ $('signin').addEventListener('click', async () => {
 $('signout').addEventListener('click', async () => {
   if (!sb) return;
   if (!confirm('Sign out on this device? Scans keep saving here and upload after someone signs in again.')) return;
-  await sb.auth.signOut(); msg('Signed out.', 'ok'); showWho();
+  await sb.auth.signOut(); if (window.caches) caches.delete('scout-data-v1').catch(() => {});   // saved offline data belongs to the old login
+  msg('Signed out.', 'ok'); showWho();
 });
 
 function makeLink() {
