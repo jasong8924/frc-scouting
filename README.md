@@ -17,8 +17,13 @@ live over cellular to your team's own database.
   Match and pit scouting can each have their own format (the database tells them
   apart on its own), and free-text notes with commas in them don't break anything.
 - **Ready-made presets.** Using WatchDawg (Team 1712's app)? One paste and you're done.
-- **Built for an iPad.** Add the Scan Station to the Home Screen, pair a Bluetooth
-  scanner, and use a cellular iPad so you don't depend on venue Wi-Fi.
+- **Works offline.** Every page opens with no connection once it has been loaded online.
+  Statistics, Team Overview, Match Planning and Picklist show the data last saved on the
+  device, with an amber "Offline" line so nobody mistakes it for live data.
+- **Strategy tools.** Match Planning lines up both alliances for any match; the Picklist
+  is a shared pick order for alliance selection that only strategy and admin logins can change.
+- **Built for tablets.** Add the Scan Station to the Home Screen of an iPad or Android
+  tablet, pair a Bluetooth scanner, and use cellular data so you don't depend on venue Wi-Fi.
 
 ## Get started
 
@@ -32,9 +37,12 @@ Use the hosted app at **APP_URL_TBD**, or host your own copy (below).
 |---|---|
 | `sql/install.sql` | Installs or upgrades the database. Safe to re-run. |
 | `sql/presets/` | Ready-made field maps and stats views for known scouting apps |
+| `app/index.html` | Start page: buttons to every page, who's signed in, saving data for offline use |
 | `app/scan.html` | Scan Station page |
 | `app/stats.html` | Statistics: team rankings for an event (any team login, phone-friendly) |
 | `app/team.html` | Team Overview: one team's summary, pit scouting and every match |
+| `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts |
+| `app/picks.html` | Picklist: shared pick order for alliance selection (strategy and admin edit) |
 | `app/offline.js` | Shared by the data pages: saves what they read so they work offline (amber "showing data saved" line), or "No Data Available (Offline)" if nothing is saved |
 | `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
 | `app/data.html` | Data & Backups: database exports, device backup, start fresh |

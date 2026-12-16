@@ -35,16 +35,19 @@ could create an account.
 Create:
 - **Yourself** (and a second mentor). Your Supabase dashboard login is not an app user.
 - **A shared team login** for viewing stats, e.g. `scouting@yourteam.org`.
-- **Individual logins** for scout leads and strategy students, so the audit log shows who did what.
+- **Individual logins** for scout leads, so the audit log shows who did what.
+- **A strategy login** for whoever runs alliance selection, e.g. `strategy@yourteam.org`.
+  Don't give the strategy role to the shared login, or everyone with that password can
+  change the Picklist.
 
 ## 5. Give everyone roles
 
 | Role | Who | Can |
 |---|---|---|
-| `viewer` | Shared team login | Read stats, pick list |
-| `scout_lead` | Scouting leads | Upload, fix, delete scans |
-| `strategy` | Strategy team | Edit pick list and team notes |
-| `admin` | Mentors | Everything, including users and setup |
+| `viewer` | Shared team login | See Statistics, Team Overview, Match Planning and the Picklist. Can scan, but scans are held on the device until a scout lead signs in there |
+| `scout_lead` | Scouting leads | Upload, fix, delete, move and archive scans |
+| `strategy` | Strategy team | Everything a viewer can, plus edit the Picklist |
+| `admin` | Mentors | Everything, including events, users and setup |
 
 One person can hold several roles.
 
@@ -56,6 +59,7 @@ In a new SQL Editor query (change the values):
 select setup_team(1712, 'Dawgma', 'mentor@yourteam.org');      -- makes this user admin
 select grant_role('scouting@yourteam.org', 'viewer');
 select grant_role('lead.student@yourteam.org', 'scout_lead');
+select grant_role('strategy@yourteam.org', 'strategy');
 select * from list_roles();                                       -- check
 ```
 
@@ -127,8 +131,9 @@ event use the current one automatically; others pick it under **Event & Station*
 - Check the top of the screen: green **Signed in: (email)** means scans upload. Red
   **NOT SIGNED IN** means scans are kept on the iPad and held. At the next sign-in you're
   asked whether to upload or discard them (useful if they were test scans).
-  The same happens if someone signs in with a login that can't upload (a **viewer**): the
-  screen turns red and says so. Scan stations need a **scout_lead** login.
+  A **viewer** login can still scan: the status box turns amber ("Scan allowed: stored on
+  this device for review") and each scan is held on the device until a scout lead or admin
+  signs in on it. Scan stations should use a **scout_lead** login.
 - **Pending** counts scans waiting for a connection. They upload on their own.
 - Tap **Online** in the top bar to switch to **Offline (manual)**, e.g. on a weak signal
   that keeps timing out. Scans stay on the iPad (status box turns blue) until you tap it
@@ -166,7 +171,7 @@ event use the current one automatically; others pick it under **Event & Station*
    look right.
 4. Delete test rows in **Table Editor** > `scans_raw` when you're done.
 
-## Statistics
+## Statistics and strategy pages
 
 The start page has a **Statistics** button (also linked from the Scan Station). It shows a
 rankings table for the chosen event: tap a column to sort, type a team number to find it.
@@ -181,6 +186,36 @@ The table shows the view your preset names in `team_settings.stats_view` (WatchD
 `watchdawg_team_summary`). Teams with their own app can point it at any view that has
 `event_key` and `team_number` columns (the matches view also needs `match_number`):
 `update team_settings set stats_view = 'my_summary', matches_view = 'my_matches', pit_view = 'my_pit';`
+
+**Match Planning** (start page) puts both alliances side by side. Pick a scanned match to fill
+in the six teams, or choose them from the drop-down lists (every team scouted at the event) for
+an upcoming match. It shows an expected total for each alliance (each robot's medians added up),
+every stat with the best and worst of the six marked, the chance at least one robot on each
+alliance does each yes/no task, and pit facts. The address can be shared, so one person can set
+up the next match and send it to the drive team. Use it before every match you play.
+
+**Picklist** (start page) is your pick order for alliance selection, shared by every device.
+**Add All Scouted Teams** starts it in Rankings order; then move teams up and down, mark them
+**Picked**, **Declined** or **Do Not Pick**, and add notes. Only **strategy** and **admin** logins
+can change it; everyone else sees it update within 20 seconds. On selection day, have one
+person mark picks as they happen and turn on **Hide picked**.
+
+## Using it offline
+
+Venue Wi-Fi is often missing or blocked, so every page is kept on the device once it has been
+opened online, and the app opens with no connection at all.
+
+- **Before you go:** on each device, sign in, open the start page while online and tap
+  **Save now**. A progress bar shows each page being saved; it takes about 20 seconds.
+  After that, the start page saves again in the background at most every 10 minutes while
+  online, and shows **Saved for offline: (time)**.
+- **When offline:** Statistics, Team Overview, Match Planning and Picklist show the saved copy
+  under an amber line, **Offline: showing data saved (time)**. Nothing can be changed (no Picklist
+  edits) until the connection is back, and **Fix a Scan** needs a connection. Pages reload with
+  fresh data on their own when the connection returns.
+- The Scan Station always works offline: scans wait on the device and upload later.
+- On an iPad, use Safari and the Home Screen icon. Signing out (or signing in as someone else)
+  in Settings clears that device's saved data.
 
 ## After every event
 
@@ -219,6 +254,9 @@ day or two before each event and restore the project if it's paused.
 | `new row violates row-level security` | That user doesn't have the right role. See step 6. |
 | `Invalid login credentials` | Wrong email or password, or the user wasn't created. |
 | `Library failed to load` | No internet on first load. Scans are kept; reload once online. |
+| `Offline: no data saved on this device yet` | Connect, open the start page signed in, and tap **Save now**. |
+| `Could not load stats: TypeError: Load failed` (iPad, offline) | Data saved by rev 2.28 that Safari can't read. Update to 2.29 or later, go online, open the start page and tap **Save now**. |
+| A page still looks like the old version | The device kept the old copy. Reload once while online, or add `?v=` and any number to the address. |
 | All columns empty in `scans` | Your field map is missing or wrong. See QR-FORMAT.md. |
 | `column "kind" does not exist` (or `dup_action`, `replaced_by`) | The database is older than the app. Re-run `install.sql`. |
 | Need to undo a replace | `select restore_scan(123);` puts scan 123 back into the stats. Or use **Fix a Scan**. |
