@@ -4,7 +4,7 @@
 // Database data is saved separately, by offline.js.
 const SHELL = 'scout-pages-v1';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
-const PAGES = ['./', 'index.html', 'scan.html', 'log.html', 'stats.html', 'team.html', 'plan.html', 'picks.html',
+const PAGES = ['./', 'index.html', 'scan.html', 'scan-test.html', 'log.html', 'stats.html', 'team.html', 'plan.html', 'picks.html',
   'fix.html', 'settings.html', 'data.html', 'config.js', 'offline.js'];
 
 self.addEventListener('install', e => {

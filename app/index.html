@@ -40,6 +40,7 @@
 <div id="saved"></div>
 <div id="progress"><div class="track"><div class="fill"></div></div><div class="label"></div></div>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
+<a class="btn" id="testLink" href="scan-test.html">Scan Station (Test)<div class="sub">Same as Scan Station, plus a table of every scan entered. For testing.</div></a>
 <a class="btn" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
 <a class="btn" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
 <a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
@@ -52,6 +53,7 @@
   // pass a setup link through to the scan page
   if (location.search) {
     document.getElementById('scanLink').href += location.search;
+    document.getElementById('testLink').href += location.search;
     document.getElementById('statsLink').href += location.search;
     document.getElementById('teamLink').href += location.search;
     document.getElementById('fixLink').href += location.search;

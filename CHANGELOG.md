@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.30 | 2026-12-17 | New page: Scan Station (Test) (`scan-test.html`, button on the start page). Works exactly like Scan Station and saves scans the same way, and adds tables at the bottom of every scan entered for the event on this device: one row per scan (newest first), one column per field with its name, match and pit scans in separate tables; rows that look wrong are shaded amber |
 | 2.30 | 2026-12-17 | Scan Station: tap a scan in Recent activity to see every field with its name (label over value: Team, Match, Auto fuel, Notes...). Scout leads and admins get an Edit button: values are checked (whole numbers, 1/0), and Save Changes fixes a scan still waiting on the device before it uploads, or, for an uploaded scan, saves the edited version as a new scan that counts in the stats while the original stays on record, marked replaced (Fix a Scan can restore it). New `edit_scan(id, raw)` function and `scans_raw.edited_from` column |
 | 2.29 | 2026-12-16 | Match Planning: the six team boxes are now drop-down lists of every team scouted at the event (lowest number first, yours marked "(us)"). A team with no scans, from a shared link, is added to its list as "(no scans)" |
 | 2.29 | 2026-12-16 | Start page: background save for offline runs at most every 10 minutes (was 5), counted from when it starts, so leaving the start page partway no longer makes it run again on every visit. Save now still runs any time |
