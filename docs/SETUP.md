@@ -153,6 +153,11 @@ event use the current one automatically; others pick it under **Event & Station*
   scans and same-scout match scans replace the old one automatically. If the **team or match
   number** itself was wrong, the corrected scan is added as new: open **Fix a Scan** (start
   page, or the link above the activity list) and tap **Remove from stats** on the wrong one.
+- **See or edit a scan's fields:** tap any scan in Recent activity to see each value with its
+  name (Team, Match, Auto fuel, Notes...). Signed in as a scout lead or admin, tap **Edit**,
+  change the values and tap **Save Changes**. A scan still waiting to upload is changed before
+  it goes; an uploaded scan is saved again as the edited version, and the original stays on
+  record, marked replaced (Fix a Scan can restore it). Editing an uploaded scan needs a connection.
 - **A scan that looks wrong** (too few fields, two codes read as one, or extra pieces
   ending in an empty field): a box says why before anything is saved. **Discard** and scan
   the code again, or **Save Anyway** to keep it for the record. Either way it never replaces

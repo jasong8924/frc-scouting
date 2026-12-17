@@ -46,6 +46,20 @@
   #log .sum { flex: none; font-weight: bold; color: #eee; }
   #log .why { flex: none; color: #fbbf24; font-size: 13px; }
   #log .raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  #log > div.scanrow { cursor: pointer; }
+  #log > div.scanrow:hover { background: #1c1c1c; }
+  #log > div.open { border-bottom: 0; background: #1c1c1c; }
+  #log > div.fields { display: block; white-space: normal; overflow: visible; background: #1c1c1c; padding: 4px 10px 12px; cursor: default; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 14px; }
+  .fgrid .f { min-width: 0; }
+  .fgrid .fl { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .03em; }
+  .fgrid .fv { font-size: 16px; color: #eee; font-weight: bold; overflow-wrap: anywhere; }
+  .fgrid .f.wide { grid-column: 1 / -1; }
+  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #111; color: #eee; border: 1px solid #555; border-radius: 4px; }
+  .fgrid input.bad { border-color: #ef4444; }
+  .fnote { font-size: 13px; color: #aaa; margin-top: 8px; } .fnote.bad { color: #f87171; }
+  .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
+  .fbtns .save { background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; }
   details { margin-top: 20px; background: #222; padding: 12px; border-radius: 8px; }
   details.sec { margin-top: 12px; } details.sec > summary { font-size: 18px; cursor: pointer; }
   .sumv { font-size: 14px; color: #aaa; margin-left: 8px; } .sumv.bad { color: #f87171; font-weight: bold; }
@@ -131,10 +145,10 @@
 
 
 
-<div id="rev">Scan Station rev 2.29 &middot; 2026-12-16 &middot; Page kept on the device for offline use. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station rev 2.30 &middot; 2026-12-17 &middot; Tap a scan to see each field by name; scout leads can edit it. Full history: CHANGELOG.md</div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.28';
+const APP_REV = '2.30';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -246,7 +260,7 @@ async function loadMaps() {
   const { data: t } = await sb.from('team_settings').select('active_format, pit_format').maybeSingle();
   if (!t) return;
   const want = { match: t.active_format, pit: t.pit_format || t.active_format };
-  const { data: f } = await sb.from('scan_fields').select('format, position, name, greedy, data_type')
+  const { data: f } = await sb.from('scan_fields').select('format, position, name, greedy, data_type, label')
     .in('format', [...new Set(Object.values(want))]);
   if (!f) return;
   const next = {};
@@ -260,7 +274,9 @@ async function loadMaps() {
       match: rows.find(r => r.name === 'match_number')?.position,
       scout: rows.find(r => ['scout_name', 'scouter', 'scout'].includes(r.name))?.position,
       greedy: rows.find(r => r.greedy)?.position,
-      types: Object.fromEntries(rows.map(r => [r.position, r.data_type]))
+      types: Object.fromEntries(rows.map(r => [r.position, r.data_type])),
+      fields: rows.slice().sort((a, b) => a.position - b.position)
+        .map(r => ({ pos: r.position, name: r.name, label: r.label || r.name, type: r.data_type }))
     };
   }
   maps = next; store.set('maps', maps);
@@ -362,7 +378,12 @@ function logRow(parts, entry, quiet) {
     const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; d.appendChild(sp);
   }
   $('log').prepend(d);
-  while ($('log').children.length > 25) $('log').lastChild.remove();
+  trimLog();
+  return d;
+}
+function trimLog() {   // keep 25 entries (an open entry's field panel doesn't count)
+  const rows = [...$('log').children].filter(r => !r.classList.contains('fields'));
+  rows.slice(25).forEach(r => { if (r.nextElementSibling?.classList.contains('fields')) r.nextElementSibling.remove(); r.remove(); });
 }
 // Plain message (uploads, sign-in, settings)
 function log(msg, quiet) { logRow([['info', msg]], { label: 'INFO', msg }, quiet); }
@@ -370,7 +391,114 @@ function log(msg, quiet) { logRow([['info', msg]], { label: 'INFO', msg }, quiet
 function logScan(label, cls, raw, why) {
   let what = '';
   try { const k = detectKind(raw); what = describe(raw, k).text; } catch {}
-  logRow([['tag ' + cls, label], ['sum', what], ['why', why], ['raw', raw]], { label, cls, what, why: why || '', raw });
+  const d = logRow([['tag ' + cls, label], ['sum', what], ['why', why], ['raw', raw]], { label, cls, what, why: why || '', raw });
+  if (d) { d.classList.add('scanrow'); d.title = 'Tap to see each field'; d._scan = { raw, label, event: cfg.event || '' };
+           d.addEventListener('click', () => toggleFields(d)); }
+}
+
+// ---- Tap a recent scan: each field with its name; scout leads can edit it ----
+const canEdit = () => !!signedInAs && !!myRoles && (myRoles.includes('scout_lead') || myRoles.includes('admin'));
+const TYPE_OK = { int: /^-?\d+$/, number: /^-?(\d+\.?\d*|\.\d+)$/, bool: /^(1|0|true|false|t|f|yes|no|y|n)$/i };
+const TYPE_HINT = { int: 'a whole number', number: 'a number', bool: '1 or 0' };
+function scanFields(raw) {
+  const kind = detectKind(raw), m = maps[kind];
+  if (!m || !m.fields) return { kind, list: null };
+  const parts = raw.split(','), extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
+  // the notes-style (greedy) field keeps its commas: it spans the extra pieces
+  const val = f => f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',').trim() : (fieldAt(parts, m, f.pos) ?? '');
+  return { kind, list: m.fields.map(f => ({ ...f, value: val(f) })) };
+}
+function toggleFields(row) {
+  const next = row.nextElementSibling;
+  if (next && next.classList.contains('fields')) { next.remove(); row.classList.remove('open'); refocus(); return; }
+  const box = document.createElement('div'); box.className = 'fields';
+  row.after(box); row.classList.add('open');
+  drawFields(row, box, false);
+}
+function drawFields(row, box, editing) {
+  const sc = row._scan, { kind, list } = scanFields(sc.raw);
+  box.innerHTML = '';
+  if (!list) {
+    box.innerHTML = '<div class="fnote">Field names aren\'t loaded on this device yet. Sign in while online once, then try again.</div>';
+    return;
+  }
+  const grid = document.createElement('div'); grid.className = 'fgrid'; box.appendChild(grid);
+  for (const f of list) {
+    const c = document.createElement('div'); c.className = 'f' + (f.value.length > 24 || f.type === 'text' && f.pos === maps[kind].greedy ? ' wide' : '');
+    const l = document.createElement('div'); l.className = 'fl'; l.textContent = f.label; c.appendChild(l);
+    if (editing) {
+      const i = document.createElement('input'); i.type = 'text'; i.value = f.value; i.dataset.pos = f.pos;
+      if (f.type === 'int' || f.type === 'number') i.inputMode = 'decimal';
+      i.addEventListener('keydown', e => e.stopPropagation());
+      i.addEventListener('input', () => i.classList.remove('bad'));
+      c.appendChild(i);
+    } else {
+      const v = document.createElement('div'); v.className = 'fv'; v.textContent = f.value === '' ? '—' : f.value; c.appendChild(v);
+    }
+    grid.appendChild(c);
+  }
+  const note = document.createElement('div'); note.className = 'fnote'; box.appendChild(note);
+  const btns = document.createElement('div'); btns.className = 'fbtns'; box.appendChild(btns);
+  const btn = (text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text;
+    if (cls) b.className = cls; b.addEventListener('click', e => { e.stopPropagation(); fn(); }); btns.appendChild(b); return b; };
+  const editable = !['DUP', 'DISCARDED', 'EDITED (OLD)'].includes(sc.label);
+  if (editing) {
+    note.textContent = 'Change any value, then Save. The original stays on record, marked replaced.';
+    const save = btn('Save Changes', 'save', () => saveEdit(row, box, list, note, save));
+    btn('Cancel', '', () => { drawFields(row, box, false); refocus(); });
+    box.querySelector('input')?.focus();
+  } else {
+    if (!editable) note.textContent = sc.label === 'DUP' ? 'Duplicate: nothing new was saved from this scan.' : 'Discarded: this scan was not saved.';
+    else if (canEdit()) btn('Edit', '', () => drawFields(row, box, true));
+    else note.textContent = 'Sign in as a scout lead to edit this scan.';
+    btn('Close', '', () => toggleFields(row));
+  }
+}
+async function saveEdit(row, box, list, note, saveBtn) {
+  const sc = row._scan, inputs = [...box.querySelectorAll('input')];
+  let bad = 0;
+  const vals = list.map((f, i) => {
+    let v = inputs[i].value.trim();
+    if (f.pos !== maps[scanFields(sc.raw).kind].greedy) v = v.replace(/,/g, ' ');   // only the notes-style field may hold commas
+    if (v && TYPE_OK[f.type] && !TYPE_OK[f.type].test(v)) { inputs[i].classList.add('bad'); bad++; }
+    return v;
+  });
+  note.className = 'fnote';
+  if (bad) { note.className = 'fnote bad'; note.textContent = 'Fix the boxes in red: ' +
+    [...new Set(list.filter((f, i) => inputs[i].classList.contains('bad')).map(f => f.label + ' must be ' + (TYPE_HINT[f.type] || 'valid')))].join('; '); return; }
+  const raw = vals.join(',');
+  if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
+  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scout leads can edit scans.'; return; }
+  const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
+  saveBtn.disabled = true; note.textContent = 'Saving...';
+  try {
+    // Still waiting on this device: change it before it uploads
+    const q = queue.find(x => x.raw === sc.raw && (x.event_key || '') === sc.event);
+    if (q) {
+      q.raw = raw; store.set('queue', queue);
+    } else {
+      if (!isOnline() || !sb) throw new Error('Go online to edit a scan that\'s already uploaded');
+      let { data, error } = await sb.from('scans').select('id, replaced_by').eq('raw', sc.raw)
+        .eq('event_key', sc.event).order('id', { ascending: false }).limit(5);
+      if (error) throw error;
+      const hit = (data || []).find(r => r.replaced_by === null) || (data || [])[0];
+      if (!hit) throw new Error('This scan isn\'t in the database yet (still uploading?)');
+      ({ error } = await sb.rpc('edit_scan', { p_id: hit.id, p_raw: raw }));
+      if (error) throw new Error(error.message);
+    }
+    const h = history.find(x => x[2] === sc.event && x[3] === sc.raw);
+    if (h) { h[3] = raw; store.set('history', history); }
+    seen.add(sc.event + '\u241F' + raw); store.set('seen', [...seen].slice(-2000));
+    box.remove(); row.classList.remove('open');
+    sc.label = 'EDITED (OLD)';
+    const tag = row.querySelector('.tag'); if (tag) { tag.textContent = 'EDITED (OLD)'; tag.className = 'tag disc'; }
+    logScan('EDITED', 'upd', raw, 'changed: ' + changed + (q ? ' (before upload)' : '; original kept, marked replaced'));
+    flash('upd', 'Edit saved');
+    if (q) flush(); else { clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800); }
+    refocus();
+  } catch (e) {
+    saveBtn.disabled = false; note.className = 'fnote bad'; note.textContent = 'Not saved: ' + e.message;
+  }
 }
 async function loadRoles() {
   if (!sb || !signedInAs) return;

@@ -378,6 +378,42 @@ begin
   return 'Scan ' || p_id || ' restored';
 end $$;
 
+-- ---------- Editing a scan (Scan Station) ----------
+-- A scout lead corrects a scan's values. The edited version is saved as a new scan and
+-- counts in the stats; the original stays on record, marked replaced by the edit, and
+-- restore_scan() can bring it back.
+alter table public.scans_raw add column if not exists edited_from bigint
+  references public.scans_raw(id) on delete set null;
+
+create or replace function public.edit_scan(p_id bigint, p_raw text)
+returns bigint language plpgsql security definer set search_path = ''
+as $$
+declare
+  o public.scans_raw;
+  new_id bigint;
+begin
+  if auth.uid() is not null and not public.has_role('scout_lead') then
+    raise exception 'Only scout leads can edit scans';
+  end if;
+  select * into o from public.scans_raw where id = p_id;
+  if not found then raise exception 'Scan % not found', p_id; end if;
+  p_raw := btrim(coalesce(p_raw, ''));
+  if p_raw = '' then raise exception 'The edited scan is empty'; end if;
+  if p_raw = o.raw then raise exception 'Nothing changed'; end if;
+  begin
+    insert into public.scans_raw (raw, event_key, station, client_ts, kind, format, edited_from)
+    values (p_raw, o.event_key, o.station, o.client_ts, o.kind, o.format, o.id)
+    returning id into new_id;
+  exception when unique_violation then
+    raise exception 'A scan with exactly these values is already saved for this event';
+  end;
+  update public.scans_raw set replaced_by = new_id where id = o.id;
+  return new_id;
+end $$;
+
+revoke all on function public.edit_scan(bigint, text) from public, anon;
+grant execute on function public.edit_scan(bigint, text) to authenticated;
+
 -- Robots with more than one active match scan (two scouts, or a typo in team/match)
 create or replace view public.scan_conflicts
 with (security_invoker = true) as
