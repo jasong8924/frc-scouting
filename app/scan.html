@@ -60,6 +60,17 @@
   .fnote { font-size: 13px; color: #aaa; margin-top: 8px; } .fnote.bad { color: #f87171; }
   .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
   .fbtns .save { background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; }
+  #tblHead { display: flex; justify-content: space-between; font-size: 13px; color: #888; margin: 22px 0 4px; }
+  .tblName { font-size: 15px; font-weight: bold; color: #eee; margin: 12px 0 4px; }
+  .tblWrap { overflow-x: auto; border: 1px solid #333; border-radius: 6px; }
+  table.scans { border-collapse: collapse; width: 100%; font-size: 13px; white-space: nowrap; }
+  table.scans th { position: sticky; top: 0; background: #262626; color: #aaa; font-size: 11px; font-weight: normal;
+                   text-transform: uppercase; letter-spacing: .03em; text-align: left; padding: 6px 8px; border-bottom: 1px solid #444; }
+  table.scans td { padding: 5px 8px; border-bottom: 1px solid #2c2c2c; color: #eee; }
+  table.scans td.t { color: #777; font-family: ui-monospace, monospace; font-size: 12px; }
+  table.scans td.n { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  table.scans tr.sus td { background: #3a2f0a; }
+  table.scans tr:hover td { background: #1f1f1f; } table.scans tr.sus:hover td { background: #463a10; }
   details { margin-top: 20px; background: #222; padding: 12px; border-radius: 8px; }
   details.sec { margin-top: 12px; } details.sec > summary { font-size: 18px; cursor: pointer; }
   .sumv { font-size: 14px; color: #aaa; margin-left: 8px; } .sumv.bad { color: #f87171; font-weight: bold; }
@@ -141,14 +152,16 @@
 <input id="scan" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
 <div id="logHead"><span>Recent activity (last 25)</span><span><a href="log.html" id="logLink">View Full Log &rsaquo;</a></span></div>
 <div id="log"></div>
+<div id="tblHead"><span>Scans entered at this event (this device)</span><span id="tblCount"></span></div>
+<div id="tbls"></div>
 
 
 
 
-<div id="rev">Scan Station rev 2.30 &middot; 2026-12-17 &middot; Tap a scan to see each field by name; scout leads can edit it. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station rev 2.31 &middot; 2026-12-17 &middot; Tap a scan to see each field by name (scout leads can edit it); table of every scan entered at the bottom. Full history: CHANGELOG.md</div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.30';
+const APP_REV = '2.31';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -279,7 +292,7 @@ async function loadMaps() {
         .map(r => ({ pos: r.position, name: r.name, label: r.label || r.name, type: r.data_type }))
     };
   }
-  maps = next; store.set('maps', maps);
+  maps = next; store.set('maps', maps); renderTable();
 }
 
 function renderStats() {
@@ -392,8 +405,50 @@ function logScan(label, cls, raw, why) {
   let what = '';
   try { const k = detectKind(raw); what = describe(raw, k).text; } catch {}
   const d = logRow([['tag ' + cls, label], ['sum', what], ['why', why], ['raw', raw]], { label, cls, what, why: why || '', raw });
+  renderTable();
   if (d) { d.classList.add('scanrow'); d.title = 'Tap to see each field'; d._scan = { raw, label, event: cfg.event || '' };
            d.addEventListener('click', () => toggleFields(d)); }
+}
+
+// ---- Table of every scan entered at this event on this device: one row per scan, one column per field ----
+// (history = [time, kind, event, raw], newest last). Match and pit scans have different fields, so each gets its own table.
+const TABLE_MAX = 200;
+function valuesFor(raw, m) {
+  const parts = raw.split(',');
+  if (!m || !m.fields) return parts.map(p => p.trim());
+  const extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
+  return m.fields.map(f => f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',').trim() : (fieldAt(parts, m, f.pos) ?? ''));
+}
+function renderTable() {
+  const box = $('tbls'); if (!box) return;
+  const ev = cfg.event || '';
+  const mine = history.filter(h => (h[2] || '') === ev);
+  $('tblCount').textContent = mine.length + ' scan' + (mine.length === 1 ? '' : 's') + (ev ? ' at ' + ev : '');
+  box.innerHTML = '';
+  if (!mine.length) { box.innerHTML = '<div class="hint">Nothing scanned yet for this event on this device.</div>'; return; }
+  for (const kind of ['match', 'pit']) {
+    const rows = mine.filter(h => h[1] === kind).reverse();   // newest first
+    if (!rows.length) continue;
+    const m = maps[kind], shown = rows.slice(0, TABLE_MAX);
+    const vals = shown.map(h => valuesFor(h[3], m));
+    const heads = m && m.fields ? m.fields.map(f => f.label) : Array.from({ length: Math.max(...vals.map(v => v.length)) }, (_, i) => 'Field ' + (i + 1));
+    const nm = document.createElement('div'); nm.className = 'tblName';
+    nm.textContent = (kind === 'pit' ? 'Pit scans' : 'Match scans') + ' (' + rows.length + ')' + (rows.length > TABLE_MAX ? ', newest ' + TABLE_MAX + ' shown' : '');
+    box.appendChild(nm);
+    const wrap = document.createElement('div'); wrap.className = 'tblWrap';
+    const tb = document.createElement('table'); tb.className = 'scans';
+    const hr = tb.createTHead().insertRow();
+    for (const t of ['Time', ...heads]) { const th = document.createElement('th'); th.textContent = t; hr.appendChild(th); }
+    const body = tb.createTBody();
+    shown.forEach((h, i) => {
+      const tr = body.insertRow();
+      const why = suspectReason(h[3], kind);
+      if (why) { tr.className = 'sus'; tr.title = 'Looks wrong: ' + why; }
+      const t = tr.insertCell(); t.className = 't'; t.textContent = new Date(h[0]).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+      vals[i].forEach((v, j) => { const c = tr.insertCell(); c.textContent = v; if (m && m.fields && m.fields[j] && m.fields[j].type === 'text') c.className = 'n'; });
+    });
+    wrap.appendChild(tb); box.appendChild(wrap);
+  }
 }
 
 // ---- Tap a recent scan: each field with its name; scout leads can edit it ----
@@ -879,7 +934,7 @@ setInterval(flush, 10000);
 setInterval(loadDbStats, 60000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-idle(); render(); connect(); refocus();
+idle(); render(); connect(); refocus(); renderTable();
 </script>
 </body>
 </html>

@@ -39,7 +39,6 @@ Use the hosted app at **APP_URL_TBD**, or host your own copy (below).
 | `sql/presets/` | Ready-made field maps and stats views for known scouting apps |
 | `app/index.html` | Start page: buttons to every page, who's signed in, saving data for offline use |
 | `app/scan.html` | Scan Station page |
-| `app/scan-test.html` | Scan Station (Test): same as Scan Station, plus a table of every scan entered |
 | `app/stats.html` | Statistics: team rankings for an event (any team login, phone-friendly) |
 | `app/team.html` | Team Overview: one team's summary, pit scouting and every match |
 | `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts |
