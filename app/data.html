@@ -60,7 +60,7 @@
   <h2>This Device</h2>
   <div class="counts" id="counts"></div>
   <button id="backup" type="button">Download Backup</button>
-  <div class="hint">Every scan made on this device, as a CSV file. Use it if the database can't be reached.</div>
+  <div class="hint" id="backupNote"></div>
   <button id="reviewHeld" type="button">Review Held Scans</button>
   <div class="hint">Held scans were saved while no one who can upload was signed in. Opening the Scan Station while signed in as a scout lead asks whether to upload or discard them.</div>
   <button id="viewLog" type="button">View Full Log</button>
@@ -68,7 +68,7 @@
   <div class="hint">Start fresh clears this device's scan memory and counters (e.g. after testing). Scans already in the database are not affected. Server, sign-in and event settings are kept.</div>
 </div>
 
-<div id="rev">Data &amp; Backups rev 2.31 &middot; 2026-12-17 &middot; Page kept on the device for offline use. Full history: CHANGELOG.md</div>
+<div id="rev">Data &amp; Backups rev 2.32 &middot; 2026-12-17 &middot; Page kept on the device for offline use. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -98,7 +98,25 @@ function renderCounts() {
   const h = $('counts').querySelector('span'); h.textContent = held + ' held'; h.className = held ? 'warn' : '';
   $('reviewHeld').disabled = !held;
 }
+// The device backup holds every scan, so it needs a sign-in too. A saved sign-in on this device counts (works offline).
+let signedIn = false;
+function hasSavedLogin() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (/^sb-.*-auth-token$/.test(k)) { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (v && (v.access_token || v.currentSession)) return true; }
+    }
+  } catch (e) {}
+  return false;
+}
+function setBackup() {
+  $('backup').disabled = !signedIn;
+  $('backupNote').textContent = signedIn ? 'Every scan made on this device, as a CSV file. Use it if the database can\'t be reached.'
+    : 'Sign in (start page > Settings) to download the backup.';
+}
+signedIn = hasSavedLogin();
 $('backup').addEventListener('click', () => {
+  if (!signedIn) { msg('Sign in to download the backup.', 'bad'); return; }
   const history = store.get('history', []);
   if (!history.length) { msg('No scans saved on this device yet.', 'bad'); return; }
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
@@ -206,6 +224,7 @@ async function start() {
   if (typeof supabase === 'undefined') { exportsOff("Couldn't load the database library. Check the connection and reload."); return; }
   sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
   const { data } = await sb.auth.getSession();
+  signedIn = !!data.session; setBackup();
   if (!data.session) { sb = null; $('who').className = 'out'; $('who').textContent = 'Not signed in'; exportsOff('Sign in (start page > Settings) to export.'); return; }
   const [{ data: roles }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
@@ -221,6 +240,7 @@ async function start() {
   showArchive();
 }
 window.addEventListener('pageshow', e => { if (e.persisted) renderCounts(); });
+setBackup();
 start();
 </script>
 </body>

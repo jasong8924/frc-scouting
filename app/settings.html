@@ -68,7 +68,7 @@
   <div id="linkOut"></div>
 </div>
 
-<div id="rev">Settings rev 2.31 &middot; 2026-12-17 &middot; Signing out clears this device&#39;s saved data. Full history: CHANGELOG.md</div>
+<div id="rev">Settings rev 2.32 &middot; 2026-12-17 &middot; Signing out clears this device&#39;s saved data. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -140,9 +140,13 @@ $('signin').addEventListener('click', async () => {
 
 $('signout').addEventListener('click', async () => {
   if (!sb) return;
-  if (!confirm('Sign out on this device? Scans keep saving here and upload after someone signs in again.')) return;
+  const waiting = store.get('queue', []).length;
+  if (!confirm('Sign out on this device?\n\nThe scan history and log saved on this device will be cleared.' +
+      (waiting ? '\n\n' + waiting + ' scan(s) have not uploaded yet. They are kept and upload after someone signs in again.' : ''))) return;
   await sb.auth.signOut(); if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
-  msg('Signed out.', 'ok'); showWho();
+  // Flush what a stranger could read or download from this device. Scans still waiting to upload are kept, so nothing is lost.
+  store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {}); store.set('logfile', []);
+  msg('Signed out. This device\'s scan history and log were cleared' + (waiting ? '; ' + waiting + ' waiting scan(s) kept.' : '.'), 'ok'); showWho();
 });
 
 function makeLink() {

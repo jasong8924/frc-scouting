@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.32 | 2026-12-17 | Security: signing out clears the scan history, log and counters saved on the device (scans still waiting to upload are kept); Download Backup and Download log need a saved sign-in |
+| 2.32 | 2026-12-17 | Fix a Scan: each scan shows its field names over the values, like the Scan Station (notes keep their commas) |
 | 2.31 | 2026-12-17 | Scan Station: the version with the scan table is now the main Scan Station page; the separate test page and its start-page button are removed |
 | 2.30 | 2026-12-17 | Scan Station: tables at the bottom list every scan entered for the event on this device, one row per scan (newest first) and one column per field with its name; match and pit scans in separate tables; rows that look wrong are shaded amber |
 | 2.30 | 2026-12-17 | Scan Station: tap a scan in Recent activity to see every field with its name (label over value: Team, Match, Auto fuel, Notes...). Scout leads and admins get an Edit button: values are checked (whole numbers, 1/0), and Save Changes fixes a scan still waiting on the device before it uploads, or, for an uploaded scan, saves the edited version as a new scan that counts in the stats while the original stays on record, marked replaced (Fix a Scan can restore it). New `edit_scan(id, raw)` function and `scans_raw.edited_from` column |

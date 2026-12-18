@@ -37,6 +37,11 @@
   .what { font-weight: bold; font-size: 16px; }
   .ev { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px; background: #1e3a5f; color: #bfdbfe; }
   .meta { color: #999; font-size: 13px; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; margin: 8px 0; }
+  .fgrid .f { min-width: 0; }
+  .fgrid .fl { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .03em; }
+  .fgrid .fv { font-size: 15px; color: #eee; font-weight: bold; overflow-wrap: anywhere; }
+  .fgrid .f.wide { grid-column: 1 / -1; }
   .why { color: #fbbf24; font-size: 13px; }
   .raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 6px 0; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -86,7 +91,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev">Fix a Scan rev 2.31 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
+<div id="rev">Fix a Scan rev 2.32 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -103,7 +108,7 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
-let sb = null, canFix = false, events = [], scans = [];
+let sb = null, canFix = false, events = [], scans = [], maps = store.get('maps', {});
 let eventKey = params.get('event') ?? (cfg.event || '');
 if (params.get('team')) $('team').value = params.get('team');
 if (params.get('match')) $('match').value = params.get('match');
@@ -141,7 +146,35 @@ async function start() {
   if (eventKey !== '*' && !events.some(e => e.event_key === eventKey)) eventKey = events.find(e => e.is_active)?.event_key || events[0]?.event_key || '';
   sel.value = eventKey;
   $('main').style.display = 'block';
+  await loadMaps();
   load();
+}
+
+// Field names for each scan: split the raw text by the team's scan format, like the Scan Station does
+async function loadMaps() {
+  try {
+    const { data: t } = await sb.from('team_settings').select('active_format, pit_format').maybeSingle();
+    if (!t) return;
+    const want = { match: t.active_format, pit: t.pit_format || t.active_format };
+    const { data: f } = await sb.from('scan_fields').select('format, position, name, greedy, data_type, label')
+      .in('format', [...new Set(Object.values(want))]);
+    if (!f) return;
+    const next = {};
+    for (const [kind, fmt] of Object.entries(want)) {
+      const rows = f.filter(r => r.format === fmt);
+      if (!rows.length) continue;
+      next[kind] = { format: fmt, count: Math.max(...rows.map(r => r.position)), greedy: rows.find(r => r.greedy)?.position,
+        fields: rows.slice().sort((a, b) => a.position - b.position).map(r => ({ pos: r.position, name: r.name, label: r.label || r.name, type: r.data_type })) };
+    }
+    maps = next; store.set('maps', maps);
+  } catch (e) {}
+}
+function fieldList(s) {
+  const m = maps[s.kind === 'pit' ? 'pit' : 'match'];
+  if (!m || !m.fields || !s.raw) return null;
+  const parts = s.raw.split(','), extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
+  return m.fields.map(f => ({ label: f.label, wide: f.pos === m.greedy,
+    value: (f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',') : (parts[f.pos - 1 + (m.greedy && f.pos > m.greedy ? extra : 0)] || '')).trim() }));
 }
 
 async function load() {
@@ -180,6 +213,17 @@ function draw() {
               : st === 'REMOVED' ? 'Removed from stats by a scout lead' : st === 'SUSPECT' ? 'Suspect: ' + s.suspect + ', not counted' : '';
     box.querySelector('.why').textContent = why;
     box.querySelector('.raw').textContent = s.raw;
+    const fl = fieldList(s);
+    if (fl) {
+      const grid = document.createElement('div'); grid.className = 'fgrid';
+      for (const f of fl) {
+        const c = document.createElement('div'); c.className = 'f' + (f.wide || f.value.length > 24 ? ' wide' : '');
+        const l = document.createElement('div'); l.className = 'fl'; l.textContent = f.label;
+        const v = document.createElement('div'); v.className = 'fv'; v.textContent = f.value === '' ? '-' : f.value;
+        c.append(l, v); grid.appendChild(c);
+      }
+      box.querySelector('.raw').before(grid);
+    }
     const acts = box.querySelector('.acts');
     const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.disabled = !canFix; b.onclick = fn; acts.appendChild(b); };
     if (st === 'COUNTED' || st === 'SUSPECT')

@@ -51,10 +51,20 @@
 </table>
 <div id="empty" style="display:none">Nothing to show.</div>
 
-<div id="rev">Scan Station Log rev 2.31 &middot; 2026-12-17 &middot; Matches Scan Station rev 2.31. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station Log rev 2.32 &middot; 2026-12-17 &middot; Matches Scan Station rev 2.32. Full history: CHANGELOG.md</div>
 <script>
 // Reads the log the Scan Station keeps on this device (same browser storage).
 const $ = id => document.getElementById(id);
+// Downloading needs a saved sign-in on this device (the sign-in is removed when someone signs out).
+function hasSavedLogin() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (/^sb-.*-auth-token$/.test(k)) { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (v && (v.access_token || v.currentSession)) return true; }
+    }
+  } catch (e) {}
+  return false;
+}
 const read = () => { try { return JSON.parse(localStorage.getItem('logfile')) || []; } catch { return []; } };
 const FILTERS = [
   ['all', 'All', () => true],
@@ -104,7 +114,10 @@ function show() {
 }
 
 $('q').addEventListener('input', show);
+$('dl').disabled = !hasSavedLogin();
+$('dl').title = hasSavedLogin() ? '' : 'Sign in to download the log';
 $('dl').addEventListener('click', () => {
+  if (!hasSavedLogin()) { alert('Sign in (start page > Settings) to download the log.'); return; }
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const head = ['time', 'label', 'scan', 'details', 'raw', 'message', 'event', 'station'];
   const lines = [head.join(','), ...read().map(e => [e.ts, e.label, e.what, e.why, e.raw, e.msg, e.event, e.station].map(q).join(','))];
