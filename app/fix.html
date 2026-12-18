@@ -75,7 +75,7 @@
   <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
   <label>Password</label><input type="password" id="pass" autocomplete="current-password">
   <p><button id="signin" type="button" style="background:#8b2635;color:#fff">Sign in</button></p>
-  <div class="note">Fixing scans needs a scout lead or admin login. Others can look.</div>
+  <div class="note">Fixing scans needs a scanner, scout lead or admin login. Others can look.</div>
 </div>
 
 <div id="main" style="display:none">
@@ -94,7 +94,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev">Fix a Scan rev 2.36 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
+<div id="rev">Fix a Scan rev 2.37 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -136,9 +136,9 @@ async function start() {
     sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
   ]);
   const r = (roles || []).map(x => x.role);
-  canFix = r.includes('scout_lead') || r.includes('admin');
+  canFix = r.includes('scanner') || r.includes('scout_lead') || r.includes('admin');
   $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + (r.join(', ') || 'no role') + ')';
-  if (!canFix) msg('You can look, but fixing scans needs a scout lead or admin login.', 'bad');
+  if (!canFix) msg('You can look, but fixing scans needs a scanner, scout lead or admin login.', 'bad');
   events = ev || [];
   const sel = $('event'); sel.innerHTML = '<option value="*">All events</option>';
   for (const e of events) {
@@ -249,7 +249,7 @@ function draw() {
     box.querySelector('.what').textContent = whatOf(s);
     box.querySelector('.meta').textContent = [scout, when(s.client_ts || s.scanned_at), s.station, '#' + s.id].filter(Boolean).join(' · ');
     const why = st === 'REPLACED' ? 'Replaced by scan #' + s.replaced_by + ' (a newer scan of the same robot)'
-              : st === 'REMOVED' ? 'Removed from stats by a scout lead' : st === 'SUSPECT' ? 'Suspect: ' + s.suspect + ', not counted' : '';
+              : st === 'REMOVED' ? 'Removed from stats' : st === 'SUSPECT' ? 'Suspect: ' + s.suspect + ', not counted' : '';
     box.querySelector('.why').textContent = why;
     box.querySelector('.raw').textContent = s.raw;
     const fl = fieldList(s);

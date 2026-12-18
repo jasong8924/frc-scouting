@@ -44,7 +44,7 @@ Create:
 
 | Role | Who | Can |
 |---|---|---|
-| `scanner` | The scanning device's login | Scan Station, Statistics and Team Overview. Can add scans, but not edit, remove or archive them |
+| `scanner` | The scanning device's login | Scan Station, Statistics, Team Overview and **Fix a Scan**. Adds scans and cleans them up as it goes (edit, remove, restore, move). Cannot archive an event or delete scans |
 | `viewer` | Shared read-only login | See Statistics, Team Overview, Match Planning and the Picklist (read-only; no Scan Station) |
 | `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values, move) and **Advanced Settings** (exports, archive, server, setup links). Has no Scan Station tab |
 | `strategy` | Strategy team | Everything a viewer can, plus edit the Picklist |

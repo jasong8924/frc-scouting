@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.37 | 2026-12-17 | The scanner login can now fix scans as it scans: Fix a Scan tab, editing values (also from the Scan Station), remove, restore, accept and move. It still can't archive an event or delete scans. Database upgrade: `sql/upgrade-2.37-scanner-fix.sql` (applied to the live database) |
 | 2.36 | 2026-12-17 | Advanced Settings is opened from the start page only (no longer a tab on any page). The Advanced Settings page has reversed colors: cream on deep maroon |
 | 2.35 | 2026-12-17 | Advanced Settings tab is solid maroon on every page and sits with the other tabs at the right; the Advanced Settings page is wider so the tabs fit on one row; database exports fetch pages in parallel (faster) |
 | 2.34 | 2026-12-17 | Light look on every page: cream background with maroon buttons and tabs (the other pages were dark); blue alliance dots, purple pit tags and the offline indicators keep their own colors |

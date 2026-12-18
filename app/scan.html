@@ -159,10 +159,10 @@
 
 
 
-<div id="rev">Scan Station rev 2.36 &middot; 2026-12-17 &middot; Tap a scan to see each field by name (edit it on the Fix a Scan page); table of every scan entered at the bottom. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station rev 2.37 &middot; 2026-12-17 &middot; Tap a scan to see each field by name (edit it on the Fix a Scan page); table of every scan entered at the bottom. Full history: CHANGELOG.md</div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.36';
+const APP_REV = '2.37';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -453,7 +453,7 @@ function renderTable() {
 }
 
 // ---- Tap a recent scan: each field with its name; scout leads can edit it ----
-const canEdit = () => !!signedInAs && !!myRoles && (myRoles.includes('scout_lead') || myRoles.includes('admin'));
+const canEdit = () => !!signedInAs && !!myRoles && (myRoles.includes('scanner') || myRoles.includes('scout_lead') || myRoles.includes('admin'));
 const TYPE_OK = { int: /^-?\d+$/, number: /^-?(\d+\.?\d*|\.\d+)$/, bool: /^(1|0|true|false|t|f|yes|no|y|n)$/i };
 const TYPE_HINT = { int: 'a whole number', number: 'a number', bool: '1 or 0' };
 function scanFields(raw) {
@@ -506,7 +506,7 @@ function drawFields(row, box, editing) {
   } else {
     if (!editable) note.textContent = sc.label === 'DUP' ? 'Duplicate: nothing new was saved from this scan.' : 'Discarded: this scan was not saved.';
     else if (canEdit()) btn('Edit', '', () => drawFields(row, box, true));
-    else note.textContent = 'Scout leads edit scans on the Fix a Scan page.';
+    else note.textContent = 'Sign in as a scanner, scout lead or admin to edit scans.';
     btn('Close', '', () => toggleFields(row));
   }
 }
@@ -524,7 +524,7 @@ async function saveEdit(row, box, list, note, saveBtn) {
     [...new Set(list.filter((f, i) => inputs[i].classList.contains('bad')).map(f => f.label + ' must be ' + (TYPE_HINT[f.type] || 'valid')))].join('; '); return; }
   const raw = vals.join(',');
   if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
-  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scout leads and admins can edit scans.'; return; }
+  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scanner, scout lead and admin logins can edit scans.'; return; }
   const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
   saveBtn.disabled = true; note.textContent = 'Saving...';
   try {
@@ -838,7 +838,7 @@ async function processScan(raw) {
               : 'It may be garbled or badly copied.';
     const c = await ask('This scan ' + sus + '.',
       why + ' It has NOT been saved. Discard it and scan the code again, or save it anyway if the sheet really looks like this. ' +
-      'A scan saved anyway is left out of stats until a scout lead accepts it.',
+      'A scan saved anyway is left out of stats until it is accepted on the Fix a Scan page.',
       { replace: 'Save Anyway', keep: null, discard: 'Discard' });
     if (c !== 'replace') { flash('dup', 'Discarded: scan the code again'); logScan('DISCARDED', 'disc', raw, sus); bump('discarded'); return; }
   }
