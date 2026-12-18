@@ -12,33 +12,33 @@
 <script src="config.js"></script>
 <script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #181213; color: #eee; max-width: 640px; }
-  a { color: #f0c987; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; max-width: 640px; }
+  a { color: #7a1f2e; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 24px; }
-  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
-  #who { font-size: 13px; color: #999; margin: 6px 0 14px; } #who.out { color: #f87171; font-weight: bold; }
-  .box { background: #261d1f; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  #who { font-size: 13px; color: #7a5a5f; margin: 6px 0 14px; } #who.out { color: #b91c1c; font-weight: bold; }
+  .box { background: #fffaf2; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
   body.limited .adm { display: none; }
-  label { display: block; margin: 10px 0 3px; font-size: 14px; color: #ccc; }
+  label { display: block; margin: 10px 0 3px; font-size: 14px; color: #5a3a3f; }
   input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border-radius: 6px; border: 0; }
-  #linkOut { display: none; margin-top: 10px; padding: 10px; background: #181213; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; color: #f5dfb8; }
+  #linkOut { display: none; margin-top: 10px; padding: 10px; background: #f7f0e6; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; color: #7a1f2e; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #f0c987; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #3a2c2f; }
-  .tabs a { background: #261d1f; color: #f0c987; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #7a1f2e; }
   .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .box h2 { font-size: 18px; margin: 0 0 6px; }
   select { width: 100%; font-size: 16px; padding: 10px; border-radius: 6px; border: 0; margin-top: 6px; }
-  button { font-size: 16px; padding: 10px 14px; border-radius: 6px; border: 0; cursor: pointer; margin: 12px 8px 0 0; background: #3a2c2f; color: #eee; }
+  button { font-size: 16px; padding: 10px 14px; border-radius: 6px; border: 0; cursor: pointer; margin: 12px 8px 0 0; background: #dccdbf; color: #2b1519; }
   button.main { background: #8b2635; color: #fff; } button.danger { background: #7f1d1d; color: #fff; }
   button:disabled { opacity: .4; cursor: default; }
-  .hint { color: #999; font-size: 13px; margin-top: 8px; }
-  .counts { font-size: 15px; } .counts b { color: #fff; } .counts .warn { color: #fbbf24; }
+  .hint { color: #7a5a5f; font-size: 13px; margin-top: 8px; }
+  .counts { font-size: 15px; } .counts b { color: #2b1519; } .counts .warn { color: #b45309; }
   #msg { padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; display: none; }
   #msg.ok { display: block; background: #14532d; color: #dcfce7; border: 2px solid #22c55e; }
   #msg.bad { display: block; background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
 </style>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
@@ -100,7 +100,7 @@
   <div id="linkOut"></div>
 </div>
 
-<div id="rev">Advanced Settings rev 2.33 &middot; 2026-12-17 &middot; Page kept on the device for offline use. Full history: CHANGELOG.md</div>
+<div id="rev">Advanced Settings rev 2.34 &middot; 2026-12-17 &middot; Page kept on the device for offline use. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);

@@ -14,50 +14,50 @@
 <script src="offline.js" data-live></script>
 <script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #181213; color: #eee; }
-  a { color: #f0c987; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
+  a { color: #7a1f2e; text-decoration: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
   h1 { margin: 10px 0 2px; font-size: 24px; }
-  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
-  .note { color: #999; font-size: 13px; margin: 6px 0; }
+  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   #event { flex: 1 1 240px; } #team, #match { width: 100px; } #q { flex: 1 1 180px; }
   button { font-size: 15px; padding: 8px 12px; border-radius: 6px; border: 0; cursor: pointer; }
-  #msg { padding: 14px; border-radius: 10px; background: #261d1f; margin: 10px 0; display: none; }
+  #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   #msg.ok { background: #14532d; color: #dcfce7; border: 2px solid #22c55e; }
-  #login { display: none; background: #261d1f; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login { display: none; background: #fffaf2; padding: 14px; border-radius: 10px; max-width: 420px; }
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
-  .scan { background: #221a1c; border: 1px solid #33282a; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .scan { background: #f3eadf; border: 1px solid #e8dccf; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
   .row1 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .tag { font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 4px; min-width: 72px; text-align: center; }
-  .COUNTED { background: #166534; color: #dcfce7; } .REPLACED { background: #4a3a3d; color: #ddd; }
+  .COUNTED { background: #166534; color: #dcfce7; } .REPLACED { background: #d8c6b8; color: #4a2a2f; }
   .REMOVED { background: #7f1d1d; color: #fee2e2; } .SUSPECT { background: #a16207; color: #fff; }
   .what { font-weight: bold; font-size: 16px; }
-  .ev { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px; background: #1e3a5f; color: #f5dfb8; }
-  .meta { color: #999; font-size: 13px; }
+  .ev { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px; background: #e8d9cc; color: #5a1822; }
+  .meta { color: #7a5a5f; font-size: 13px; }
   .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; margin: 8px 0; }
   .fgrid .f { min-width: 0; }
-  .fgrid .fl { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .03em; }
-  .fgrid .fv { font-size: 15px; color: #eee; font-weight: bold; overflow-wrap: anywhere; }
+  .fgrid .fl { font-size: 11px; color: #8a6a6f; text-transform: uppercase; letter-spacing: .03em; }
+  .fgrid .fv { font-size: 15px; color: #2b1519; font-weight: bold; overflow-wrap: anywhere; }
   .fgrid .f.wide { grid-column: 1 / -1; }
-  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #181213; color: #eee; border: 1px solid #555; border-radius: 4px; }
+  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #fff; color: #2b1519; border: 1px solid #b9a595; border-radius: 4px; }
   .fgrid input.bad { border-color: #ef4444; }
-  .why { color: #fbbf24; font-size: 13px; }
-  .raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 6px 0; }
+  .why { color: #b45309; font-size: 13px; }
+  .raw { color: #8a6a6f; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 6px 0; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .b-remove { background: #7f1d1d; color: #fff; } .b-restore { background: #8b2635; color: #fff; }
-  .b-count { background: #166534; color: #fff; } .b-move { background: #3a2c2f; color: #ddd; }
+  .b-count { background: #166534; color: #fff; } .b-move { background: #dccdbf; color: #4a2a2f; }
   .acts select { font-size: 14px; padding: 6px; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #f0c987; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #3a2c2f; }
-  .tabs a { background: #261d1f; color: #f0c987; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #7a1f2e; }
   .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
@@ -94,7 +94,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev">Fix a Scan rev 2.33 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
+<div id="rev">Fix a Scan rev 2.34 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);

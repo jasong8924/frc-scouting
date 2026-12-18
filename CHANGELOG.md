@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.34 | 2026-12-17 | Light look on every page: cream background with maroon buttons and tabs (the other pages were dark); blue alliance dots, purple pit tags and the offline indicators keep their own colors |
 | 2.33 | 2026-12-17 | New `scanner` login role (the scanning device: can add scans, nothing else; database upgrade in `sql/upgrade-2.33-scanner-role.sql`). Tabs and start-page buttons now show only what the login can use: scanner sees Scan Station, Statistics, Team Overview; scout lead sees Statistics, Team Overview, Match Plan, Picklist, Fix a Scan and Advanced Settings (no Scan Station); admin sees all. New `roles.js` |
 | 2.33 | 2026-12-17 | Sign in and out on the start page (Settings page removed; old links forward to the start page). Server details and setup links moved into Advanced Settings (was Data & Backups), which scout leads and admins see; the scanning login gets only its device backup there |
 | 2.33 | 2026-12-17 | Fix a Scan: scout leads can edit a scan's values (Edit values) |

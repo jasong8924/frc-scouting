@@ -14,16 +14,16 @@
 <script src="offline.js"></script>
 <script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #181213; color: #eee; }
-  a { color: #f0c987; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
+  a { color: #7a1f2e; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
-  .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
+  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
   select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
-  .note { color: #999; font-size: 13px; margin: 6px 0 10px; }
-  #msg { padding: 14px; border-radius: 10px; background: #261d1f; margin: 10px 0; display: none; }
+  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
-  #login { display: none; background: #261d1f; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login { display: none; background: #fffaf2; padding: 14px; border-radius: 10px; max-width: 420px; }
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
@@ -31,32 +31,32 @@
   label.chk { font-size: 15px; display: flex; align-items: center; gap: 6px; }
   #list { display: flex; flex-direction: column; gap: 5px; }
   .row { display: grid; grid-template-columns: 34px 30px 96px 1fr auto; gap: 4px 8px; align-items: center;
-         background: #221a1c; border: 1px solid #33282a; border-radius: 10px; padding: 6px 10px; }
-  .row.mine { border-color: #fbbf24; }
+         background: #f3eadf; border: 1px solid #e8dccf; border-radius: 10px; padding: 6px 10px; }
+  .row.mine { border-color: #b45309; }
   .row.picked { opacity: .45; } .row.picked .team { text-decoration: line-through; }
-  .row.declined { background: #2a2111; } .row.dnp { background: #2b1111; }
-  .rank { font-size: 20px; font-weight: bold; text-align: center; color: #bbb; }
+  .row.declined { background: #fbefd2; } .row.dnp { background: #f8dcd9; }
+  .rank { font-size: 20px; font-weight: bold; text-align: center; color: #6b4a4f; }
   .moves { display: flex; flex-direction: column; gap: 2px; }
-  .moves button { font-size: 12px; padding: 1px 0; line-height: 1.1; background: #2f2426; color: #ddd; border: 1px solid #3a3a3a; }
+  .moves button { font-size: 12px; padding: 1px 0; line-height: 1.1; background: #efe3d6; color: #4a2a2f; border: 1px solid #d8c6b8; }
   .team { font-size: 20px; font-weight: bold; }
-  .team small { display: block; font-size: 12px; color: #999; font-weight: normal; }
-  .facts { font-size: 13px; color: #ccc; display: flex; flex-wrap: wrap; gap: 4px 12px; }
-  .facts b { color: #fff; }
-  .notes { grid-column: 3 / -1; width: 100%; box-sizing: border-box; font-size: 13px !important; padding: 3px 8px !important; background: #151515; color: #ddd; }
+  .team small { display: block; font-size: 12px; color: #7a5a5f; font-weight: normal; }
+  .facts { font-size: 13px; color: #5a3a3f; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .facts b { color: #2b1519; }
+  .notes { grid-column: 3 / -1; width: 100%; box-sizing: border-box; font-size: 13px !important; padding: 3px 8px !important; background: #fff; color: #4a2a2f; }
   .notes[readonly] { background: transparent; padding-left: 0 !important; }
   .side { display: flex; gap: 6px; align-items: center; }
   .side select { font-size: 14px; padding: 6px; }
-  .side .del { font-size: 13px; padding: 6px 9px; background: #2f2426; color: #f87171; border: 1px solid #3a3a3a; }
-  .stat { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #3a2c2f; color: #ddd; }
+  .side .del { font-size: 13px; padding: 6px 9px; background: #efe3d6; color: #b91c1c; border: 1px solid #d8c6b8; }
+  .stat { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #dccdbf; color: #4a2a2f; }
   .stat.picked { background: #14532d; color: #bbf7d0; } .stat.declined { background: #92400e; color: #fff; } .stat.dnp { background: #7f1d1d; color: #fff; }
-  #saving { font-size: 13px; color: #999; min-height: 18px; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
+  #saving { font-size: 13px; color: #7a5a5f; min-height: 18px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } .row { grid-template-columns: 28px 28px 78px 1fr; } .side { grid-column: 3 / -1; } .team { font-size: 18px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #f0c987; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #3a2c2f; }
-  .tabs a { background: #261d1f; color: #f0c987; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #7a1f2e; }
   .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
@@ -90,7 +90,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev">Picklist rev 2.33 &middot; 2026-12-17 &middot; Works offline with saved data (view only). Full history: CHANGELOG.md</div>
+<div id="rev">Picklist rev 2.34 &middot; 2026-12-17 &middot; Works offline with saved data (view only). Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
