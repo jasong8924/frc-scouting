@@ -58,7 +58,7 @@
     if (!document.getElementById('advTabCss')) {
       const c = document.createElement('style'); c.id = 'advTabCss';
       // Advanced Settings tab uses inverted colors so it stands apart from the everyday tabs
-      c.textContent = '.tabs a.adv { background: #7a1f2e; color: #fffaf2; border-color: #7a1f2e; } .tabs b.adv { background: #fffaf2; color: #7a1f2e; border: 2px solid #7a1f2e; font-weight: bold; }';
+      c.textContent = '.tabs a.adv, .tabs b.adv { background: #7a1f2e; color: #fffaf2; border-color: #7a1f2e; } .tabs b.adv { font-weight: bold; box-shadow: 0 0 0 2px #f0c987; }';
       document.head.appendChild(c);
     }
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;

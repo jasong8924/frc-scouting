@@ -177,18 +177,25 @@ async function exportScans(eventKey, table) {
   if (!sb) { msg('Sign in first (start page).', 'bad'); return; }
   if (!navigator.onLine) { msg('No connection: exports need the database.', 'bad'); return; }
   msg('Exporting...', 'ok');
-  const rows = [];
-  for (let from = 0; ; from += 1000) {                 // the server returns at most 1000 rows per request
-    let q = sb.from(table).select(table === 'scan_history'
-        ? 'id, source_id, event_key, kind, team_number, match_number, scout, station, client_ts, scanned_at, archived_at, raw, data'
-        : 'id, event_key, kind, team_number, match_number, replaced_by, dup_action, station, client_ts, scanned_at, raw, data')
-      .order('id').range(from, from + 999);
+  // The server returns at most 1000 rows per request. Get the first page with the total count,
+  // then fetch the remaining pages several at a time instead of one after another.
+  const cols = table === 'scan_history'
+    ? 'id, source_id, event_key, kind, team_number, match_number, scout, station, client_ts, scanned_at, archived_at, raw, data'
+    : 'id, event_key, kind, team_number, match_number, replaced_by, dup_action, station, client_ts, scanned_at, raw, data';
+  const page = from => {
+    let q = sb.from(table).select(cols, from === 0 ? { count: 'exact' } : undefined).order('id').range(from, from + 999);
     if (eventKey) q = q.eq('event_key', eventKey);
-    const { data, error } = await q;
-    if (error) { msg('Export failed: ' + error.message, 'bad'); return; }
-    rows.push(...data);
-    if (data.length < 1000) break;
+    return q;
+  };
+  const first = await page(0);
+  if (first.error) { msg('Export failed: ' + first.error.message, 'bad'); return; }
+  const parts = [first.data], total = first.count == null ? first.data.length : first.count;
+  const starts = []; for (let f = 1000; f < total; f += 1000) starts.push(f);
+  for (let i = 0; i < starts.length; i += 4) {
+    const got = await Promise.all(starts.slice(i, i + 4).map(page));
+    for (const g of got) { if (g.error) { msg('Export failed: ' + g.error.message, 'bad'); return; } parts.push(g.data); }
   }
+  const rows = parts.flat();
   const fields = [];
   for (const r of rows) for (const k of Object.keys(r.data || {})) if (!fields.includes(k)) fields.push(k);
   const base = table === 'scan_history'
