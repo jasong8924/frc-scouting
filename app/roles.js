@@ -55,6 +55,12 @@
   // Scanner-only logins get just the This Device part of Advanced Settings
   function limited() { const st = state(); return st.who === 'in' && !st.roles.some(r => r === 'scout_lead' || r === 'admin'); }
   function renderTabs() {
+    if (!document.getElementById('advTabCss')) {
+      const c = document.createElement('style'); c.id = 'advTabCss';
+      // Advanced Settings tab uses inverted colors so it stands apart from the everyday tabs
+      c.textContent = '.tabs a.adv { background: #7a1f2e; color: #fffaf2; border-color: #7a1f2e; } .tabs b.adv { background: #fffaf2; color: #7a1f2e; border: 2px solid #7a1f2e; font-weight: bold; }';
+      document.head.appendChild(c);
+    }
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;
     const cur = nav.getAttribute('data-page'); nav.textContent = '';
     for (const k of ORDER) {
@@ -62,6 +68,7 @@
       if (k === cur && !can(k)) continue;
       const el = document.createElement(k === cur ? 'b' : 'a'); el.textContent = PAGES[k][0];
       if (k !== cur) el.href = PAGES[k][1];
+      if (k === 'data') el.className = 'adv';
       nav.appendChild(el);
     }
   }
