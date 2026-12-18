@@ -22,7 +22,7 @@
             border: 3px solid transparent; transition: background .15s; }
   /* Ready states (steady): dark fill + bright outline */
   #status.ready   { background: #0f3d22; color: #bbf7d0; border-color: #22c55e; }   /* online, signed in */
-  #status.readyoff{ background: #172554; color: #f5dfb8; border-color: #b4384a; }   /* offline, signed in */
+  #status.readyoff{ background: #172554; color: #bfdbfe; border-color: #3b82f6; }   /* offline, signed in */
   #status.off     { background: #450a0a; color: #fecaca; border-color: #ef4444; }   /* signed out or a problem */
   #status.heldok  { background: #3b2a05; color: #fde68a; border-color: #f59e0b; }   /* viewer: scans allowed, held for review */
   .held { background: #b45309 !important; border-color: #b45309 !important; color: #fff; font-weight: bold; }
@@ -41,7 +41,7 @@
   #log .t { color: #777; font-size: 12px; font-family: ui-monospace, monospace; flex: none; }
   #log .info { color: #999; }
   #log .tag { flex: none; font-size: 12px; font-weight: bold; padding: 1px 8px; border-radius: 4px; min-width: 74px; text-align: center; }
-  #log .tag.ok { background: #166534; color: #dcfce7; }    #log .tag.pit { background: #8b2635; color: #ede9fe; }
+  #log .tag.ok { background: #166534; color: #dcfce7; }    #log .tag.pit { background: #6d28d9; color: #ede9fe; }
   #log .tag.upd { background: #b45309; color: #ffedd5; }   #log .tag.dup { background: #854d0e; color: #fef9c3; }
   #log .tag.sus { background: #a16207; color: #fff; }       #log .tag.disc { background: #4a3a3d; color: #ddd; }
   #log .sum { flex: none; font-weight: bold; color: #eee; }
@@ -80,12 +80,12 @@
   input[type=text], input[type=password] { width: 100%; padding: 8px; font-size: 16px; box-sizing: border-box; }
   button { margin: 10px 8px 0 0; padding: 10px 16px; font-size: 16px; }
   .hint { font-size: 13px; color: #aaa; margin-top: 6px; }
-  .okpit { background: #8b2635 !important; border-color: #8b2635 !important; color: #fff; font-weight: bold; }
+  .okpit { background: #6d28d9 !important; border-color: #6d28d9 !important; color: #fff; font-weight: bold; }
   .upd { background: #b45309 !important; border-color: #b45309 !important; }
   #evt b { color: #86efac; } #evt.warn b { color: #fbbf24; } #evt.off b { color: #f87171; text-decoration: line-through; }
   #auth { display: block; font-size: 13px; color: #999; text-align: right; text-decoration: none; }
   #conn { margin: 0; padding: 2px 12px; font-size: 16px; font-weight: bold; border-radius: 999px; border: 2px solid; background: transparent; cursor: pointer; }
-  #conn.on { color: #86efac; border-color: #22c55e; } #conn.man { color: #f5dfb8; border-color: #b4384a; background: #172554; }
+  #conn.on { color: #86efac; border-color: #22c55e; } #conn.man { color: #bfdbfe; border-color: #3b82f6; background: #172554; }
   #conn.none { color: #fca5a5; border-color: #ef4444; }
   #auth.out { color: #f87171; font-weight: bold; } #auth.noup { color: #fbbf24; font-weight: bold; }
   #stats { font-size: 14px; color: #bbb; margin: 16px 0 16px; line-height: 1.8; text-align: center; }
