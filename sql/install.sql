@@ -812,3 +812,20 @@ revoke all on function public.archive_event(text) from public, anon;
 grant execute on function public.archive_event(text) to authenticated;
 
 select 'Install complete. Schema version ' || value as status from public.app_meta where key = 'schema_version';
+
+-- ---------- New events appear by themselves (rev 2.38 database upgrade) ----------
+create or replace function public.ensure_event()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if coalesce(btrim(new.event_key), '') <> '' then
+    insert into public.events (event_key, name, start_date)
+    values (new.event_key, new.event_key, current_date)
+    on conflict (event_key) do nothing;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists ensure_event on public.scans_raw;
+create trigger ensure_event before insert on public.scans_raw
+  for each row execute function public.ensure_event();
