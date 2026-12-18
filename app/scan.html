@@ -14,14 +14,15 @@
         crossorigin="anonymous"></script>
 <!-- Optional: self-hosting teams can put their server details in config.js -->
 <script src="config.js"></script>
+<script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #111; color: #eee; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #181213; color: #eee; }
   h1 { margin: 0 0 12px; font-size: 22px; }
-  #status { padding: 24px; border-radius: 12px; font-size: 28px; text-align: center; background: #333; margin-bottom: 12px;
+  #status { padding: 24px; border-radius: 12px; font-size: 28px; text-align: center; background: #3a2c2f; margin-bottom: 12px;
             border: 3px solid transparent; transition: background .15s; }
   /* Ready states (steady): dark fill + bright outline */
   #status.ready   { background: #0f3d22; color: #bbf7d0; border-color: #22c55e; }   /* online, signed in */
-  #status.readyoff{ background: #172554; color: #bfdbfe; border-color: #3b82f6; }   /* offline, signed in */
+  #status.readyoff{ background: #172554; color: #f5dfb8; border-color: #b4384a; }   /* offline, signed in */
   #status.off     { background: #450a0a; color: #fecaca; border-color: #ef4444; }   /* signed out or a problem */
   #status.heldok  { background: #3b2a05; color: #fde68a; border-color: #f59e0b; }   /* viewer: scans allowed, held for review */
   .held { background: #b45309 !important; border-color: #b45309 !important; color: #fff; font-weight: bold; }
@@ -31,47 +32,47 @@
   .err { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff; }
   #scan { position: absolute; left: -9999px; }
   #bar { display: flex; gap: 16px; font-size: 16px; margin-bottom: 12px; flex-wrap: wrap; }
-  a.home { color: #93c5fd; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
+  a.home { color: #f0c987; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
   #logHead { display: flex; justify-content: space-between; font-size: 13px; color: #888; margin: 4px 0 2px; }
-  #logHead a { color: #93c5fd; text-decoration: none; font-size: 15px; }
+  #logHead a { color: #f0c987; text-decoration: none; font-size: 15px; }
   #log { font-size: 14px; }
-  #log > div { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #333;
+  #log > div { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #3a2c2f;
                white-space: nowrap; overflow: hidden; }
   #log .t { color: #777; font-size: 12px; font-family: ui-monospace, monospace; flex: none; }
   #log .info { color: #999; }
   #log .tag { flex: none; font-size: 12px; font-weight: bold; padding: 1px 8px; border-radius: 4px; min-width: 74px; text-align: center; }
-  #log .tag.ok { background: #166534; color: #dcfce7; }    #log .tag.pit { background: #6d28d9; color: #ede9fe; }
+  #log .tag.ok { background: #166534; color: #dcfce7; }    #log .tag.pit { background: #8b2635; color: #ede9fe; }
   #log .tag.upd { background: #b45309; color: #ffedd5; }   #log .tag.dup { background: #854d0e; color: #fef9c3; }
-  #log .tag.sus { background: #a16207; color: #fff; }       #log .tag.disc { background: #444; color: #ddd; }
+  #log .tag.sus { background: #a16207; color: #fff; }       #log .tag.disc { background: #4a3a3d; color: #ddd; }
   #log .sum { flex: none; font-weight: bold; color: #eee; }
   #log .why { flex: none; color: #fbbf24; font-size: 13px; }
   #log .raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   #log > div.scanrow { cursor: pointer; }
-  #log > div.scanrow:hover { background: #1c1c1c; }
-  #log > div.open { border-bottom: 0; background: #1c1c1c; }
-  #log > div.fields { display: block; white-space: normal; overflow: visible; background: #1c1c1c; padding: 4px 10px 12px; cursor: default; }
+  #log > div.scanrow:hover { background: #221a1c; }
+  #log > div.open { border-bottom: 0; background: #221a1c; }
+  #log > div.fields { display: block; white-space: normal; overflow: visible; background: #221a1c; padding: 4px 10px 12px; cursor: default; }
   .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 14px; }
   .fgrid .f { min-width: 0; }
   .fgrid .fl { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .03em; }
   .fgrid .fv { font-size: 16px; color: #eee; font-weight: bold; overflow-wrap: anywhere; }
   .fgrid .f.wide { grid-column: 1 / -1; }
-  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #111; color: #eee; border: 1px solid #555; border-radius: 4px; }
+  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #181213; color: #eee; border: 1px solid #555; border-radius: 4px; }
   .fgrid input.bad { border-color: #ef4444; }
   .fnote { font-size: 13px; color: #aaa; margin-top: 8px; } .fnote.bad { color: #f87171; }
   .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
-  .fbtns .save { background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; }
+  .fbtns .save { background: #8b2635; color: #fff; border: 0; border-radius: 6px; }
   #tblHead { display: flex; justify-content: space-between; font-size: 13px; color: #888; margin: 22px 0 4px; }
   .tblName { font-size: 15px; font-weight: bold; color: #eee; margin: 12px 0 4px; }
-  .tblWrap { overflow-x: auto; border: 1px solid #333; border-radius: 6px; }
+  .tblWrap { overflow-x: auto; border: 1px solid #3a2c2f; border-radius: 6px; }
   table.scans { border-collapse: collapse; width: 100%; font-size: 13px; white-space: nowrap; }
   table.scans th { position: sticky; top: 0; background: #262626; color: #aaa; font-size: 11px; font-weight: normal;
-                   text-transform: uppercase; letter-spacing: .03em; text-align: left; padding: 6px 8px; border-bottom: 1px solid #444; }
-  table.scans td { padding: 5px 8px; border-bottom: 1px solid #2c2c2c; color: #eee; }
+                   text-transform: uppercase; letter-spacing: .03em; text-align: left; padding: 6px 8px; border-bottom: 1px solid #4a3a3d; }
+  table.scans td { padding: 5px 8px; border-bottom: 1px solid #33282a; color: #eee; }
   table.scans td.t { color: #777; font-family: ui-monospace, monospace; font-size: 12px; }
   table.scans td.n { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
   table.scans tr.sus td { background: #3a2f0a; }
   table.scans tr:hover td { background: #1f1f1f; } table.scans tr.sus:hover td { background: #463a10; }
-  details { margin-top: 20px; background: #222; padding: 12px; border-radius: 8px; }
+  details { margin-top: 20px; background: #261d1f; padding: 12px; border-radius: 8px; }
   details.sec { margin-top: 12px; } details.sec > summary { font-size: 18px; cursor: pointer; }
   .sumv { font-size: 14px; color: #aaa; margin-left: 8px; } .sumv.bad { color: #f87171; font-weight: bold; }
   details details { background: #1a1a1a; }
@@ -79,12 +80,12 @@
   input[type=text], input[type=password] { width: 100%; padding: 8px; font-size: 16px; box-sizing: border-box; }
   button { margin: 10px 8px 0 0; padding: 10px 16px; font-size: 16px; }
   .hint { font-size: 13px; color: #aaa; margin-top: 6px; }
-  .okpit { background: #6d28d9 !important; border-color: #6d28d9 !important; color: #fff; font-weight: bold; }
+  .okpit { background: #8b2635 !important; border-color: #8b2635 !important; color: #fff; font-weight: bold; }
   .upd { background: #b45309 !important; border-color: #b45309 !important; }
   #evt b { color: #86efac; } #evt.warn b { color: #fbbf24; } #evt.off b { color: #f87171; text-decoration: line-through; }
   #auth { display: block; font-size: 13px; color: #999; text-align: right; text-decoration: none; }
   #conn { margin: 0; padding: 2px 12px; font-size: 16px; font-weight: bold; border-radius: 999px; border: 2px solid; background: transparent; cursor: pointer; }
-  #conn.on { color: #86efac; border-color: #22c55e; } #conn.man { color: #bfdbfe; border-color: #3b82f6; background: #172554; }
+  #conn.on { color: #86efac; border-color: #22c55e; } #conn.man { color: #f5dfb8; border-color: #b4384a; background: #172554; }
   #conn.none { color: #fca5a5; border-color: #ef4444; }
   #auth.out { color: #f87171; font-weight: bold; } #auth.noup { color: #fbbf24; font-weight: bold; }
   #stats { font-size: 14px; color: #bbb; margin: 16px 0 16px; line-height: 1.8; text-align: center; }
@@ -94,28 +95,28 @@
   #ask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 10;
          align-items: center; justify-content: center; padding: 20px; }
   #ask.show { display: flex; }
-  #askBox { background: #222; border: 3px solid #d97706; border-radius: 14px; padding: 24px; max-width: 640px; width: 100%; }
+  #askBox { background: #261d1f; border: 3px solid #d97706; border-radius: 14px; padding: 24px; max-width: 640px; width: 100%; }
   #askMsg { font-size: 22px; line-height: 1.35; margin-bottom: 8px; }
   #askSub { font-size: 15px; color: #bbb; margin-bottom: 18px; }
   #askBtns { display: flex; gap: 12px; flex-wrap: wrap; }
   #askBtns button { flex: 1; min-width: 150px; margin: 0; padding: 18px 10px; font-size: 20px; border-radius: 10px; border: 0; }
-  #askReplace { background: #1d4ed8; color: #fff; } #askKeep { background: #15803d; color: #fff; } #askDiscard { background: #555; color: #fff; }
+  #askReplace { background: #8b2635; color: #fff; } #askKeep { background: #15803d; color: #fff; } #askDiscard { background: #555; color: #fff; }
   #askWait { margin-top: 14px; font-size: 14px; color: #fbbf24; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #93c5fd; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #f0c987; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #333; }
-  .tabs a { background: #222; color: #93c5fd; }
-  .tabs b { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #3a2c2f; }
+  .tabs a { background: #261d1f; color: #f0c987; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
-<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><b>Scan Station</b><a href="stats.html">Statistics</a><a href="team.html">Team Overview</a><a href="plan.html">Match Plan</a><a href="picks.html">Picklist</a><a href="fix.html">Fix a Scan</a></nav></div>
-<a id="auth" class="whoLine" href="settings.html" title="Open Settings to sign in or out"></a>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="scan"></nav></div>
+<a id="auth" class="whoLine" href="index.html" title="Open the start page to sign in or out"></a>
 <h1 id="title">Scan Station</h1>
 <div id="status">Ready: scan a QR code</div>
 <div id="bar">
@@ -150,7 +151,7 @@
   </div>
 </div>
 <input id="scan" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
-<div id="logHead"><span>Recent activity (last 25)</span><span><a href="log.html" id="logLink">View Full Log &rsaquo;</a></span></div>
+<div id="logHead"><span>Recent activity (last 25)</span><span><a href="data.html">Device Backup</a> &middot; <a href="log.html" id="logLink">View Full Log &rsaquo;</a></span></div>
 <div id="log"></div>
 <div id="tblHead"><span>Scans entered at this event (this device)</span><span id="tblCount"></span></div>
 <div id="tbls"></div>
@@ -158,10 +159,10 @@
 
 
 
-<div id="rev">Scan Station rev 2.32 &middot; 2026-12-17 &middot; Tap a scan to see each field by name (scout leads can edit it); table of every scan entered at the bottom. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station rev 2.33 &middot; 2026-12-17 &middot; Tap a scan to see each field by name (edit it on the Fix a Scan page); table of every scan entered at the bottom. Full history: CHANGELOG.md</div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.32';
+const APP_REV = '2.33';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -199,9 +200,9 @@ let sb = null, flushing = false;
 
 let signedInAs = null;                    // email of the signed-in user, or null
 let myRoles = null;                       // that user's roles (null = not checked yet)
-// Can this login upload scans? (scout_lead or admin). Unknown counts as yes until checked;
+// Can this login upload scans? (scanner, scout_lead or admin). Unknown counts as yes until checked;
 // the database enforces it either way.
-const canUpload = () => !!signedInAs && (myRoles === null || myRoles.includes('scout_lead') || myRoles.includes('admin'));
+const canUpload = () => !!signedInAs && (myRoles === null || myRoles.includes('scanner') || myRoles.includes('scout_lead') || myRoles.includes('admin'));
 const roleName = () => myRoles === null ? '' : (myRoles.length ? myRoles.join(', ') : 'no role');
 // Online = the device has a connection AND nobody switched to offline mode by hand
 const isOnline = () => navigator.onLine && !cfg.offline;
@@ -362,7 +363,7 @@ function render() {
   const a = $('auth');
   a.className = !signedInAs ? 'out' : (canUpload() ? 'in' : 'noup');
   a.textContent = signedInAs ? 'Signed in: ' + signedInAs + (myRoles !== null ? ' (' + roleName() + ')' : '')
-                             : 'Not signed in: tap to open Settings';
+                             : 'Not signed in: tap to sign in on the start page';
   const known = events.some(e => e.event_key === cfg.event);
   const ev = $('evt');
   if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b> (Event &amp; Station)'; }
@@ -505,7 +506,7 @@ function drawFields(row, box, editing) {
   } else {
     if (!editable) note.textContent = sc.label === 'DUP' ? 'Duplicate: nothing new was saved from this scan.' : 'Discarded: this scan was not saved.';
     else if (canEdit()) btn('Edit', '', () => drawFields(row, box, true));
-    else note.textContent = 'Sign in as a scout lead to edit this scan.';
+    else note.textContent = 'Scout leads edit scans on the Fix a Scan page.';
     btn('Close', '', () => toggleFields(row));
   }
 }
@@ -523,7 +524,7 @@ async function saveEdit(row, box, list, note, saveBtn) {
     [...new Set(list.filter((f, i) => inputs[i].classList.contains('bad')).map(f => f.label + ' must be ' + (TYPE_HINT[f.type] || 'valid')))].join('; '); return; }
   const raw = vals.join(',');
   if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
-  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scout leads can edit scans.'; return; }
+  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scout leads and admins can edit scans.'; return; }
   const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
   saveBtn.disabled = true; note.textContent = 'Saving...';
   try {
@@ -567,7 +568,7 @@ async function loadRoles() {
       const n = queue.filter(q => !q.held).length;
       queue.forEach(q => { q.held = true; }); store.set('queue', queue);
       log('This login (' + roleName() + ') can\'t upload scans' + (n ? '; ' + n + ' waiting scan(s) are now held' : '') +
-          '. Sign in as a scout lead.');
+          '. Sign in with the scanning login.');
     }
     render(); if (!flash.t) idle();
     if (canUpload()) { reviewHeld(); flush(); }
@@ -635,10 +636,10 @@ async function loadTeam() {
   }
 }
 
-// Sign-in happens on the Settings page; this picks up the saved session
+// Sign-in happens on the start page; this picks up the saved session
 async function connect() {
   if (!cfg.url || !cfg.key) {
-    showWho(null); log('No server set up on this device: open Settings (start page) to enter it');
+    showWho(null); log('No server set up on this device: open the start page to enter it');
     return;
   }
   if (typeof supabase === 'undefined') {
@@ -649,11 +650,11 @@ async function connect() {
   try {
     sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
     sb.auth.onAuthStateChange?.((_e, session) => showWho(session?.user?.email));
-    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back from Settings: re-check sign-in
+    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back from the start page: re-check sign-in
   }
-  catch (e) { log('Server details look wrong: ' + e.message + ' (fix them in Settings)'); return; }
+  catch (e) { log('Server details look wrong: ' + e.message + ' (fix them in Advanced Settings)'); return; }
   let { data } = await sb.auth.getSession();
-  if (!data.session) { showWho(null); log('Not signed in: open Settings to sign in'); return; }
+  if (!data.session) { showWho(null); log('Not signed in: open the start page to sign in'); return; }
   showWho(data.session.user.email);
   log('Connected as ' + data.session.user.email);
   loadTeam();
@@ -674,7 +675,7 @@ async function flush() {
       .select('id');   // returns only the rows actually added (exact copies are skipped)
     if (error) {
       const friendly = /row-level security/i.test(error.message)
-        ? 'Upload refused: this login isn\'t allowed to add scans. Sign in as a scout lead.'
+        ? 'Upload refused: this login isn\'t allowed to add scans. Sign in with the scanning login.'
         : 'Upload error: ' + error.message + ' (retrying every 10s)';
       if (error.message !== flush.lastErr) log(friendly);
       flush.lastErr = error.message;

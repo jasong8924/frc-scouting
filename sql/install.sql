@@ -18,7 +18,7 @@ on conflict (key) do update set value = excluded.value;
 
 -- ---------- Roles ----------
 do $$ begin
-  create type public.app_role as enum ('viewer', 'scout_lead', 'strategy', 'admin');
+  create type public.app_role as enum ('viewer', 'scanner', 'scout_lead', 'strategy', 'admin');
 exception when duplicate_object then null; end $$;
 
 -- A user can hold several roles. Admin implies all of them.
@@ -585,9 +585,11 @@ create policy "read"  on public.profiles      for select to authenticated using 
 create policy "admin" on public.profiles      for all    to authenticated
   using (public.has_role('admin')) with check (public.has_role('admin'));
 
--- Scans: everyone reads; scout leads add, fix, delete
+-- Scans: everyone reads; scanners add; scout leads add, fix, delete
 create policy "read"   on public.scans_raw for select to authenticated using (public.has_any_role());
-create policy "insert" on public.scans_raw for insert to authenticated with check (public.has_role('scout_lead'));
+-- (scanner = the scanning tablet: may add scans, nothing else)
+create policy "insert" on public.scans_raw for insert to authenticated
+  with check (public.has_role('scout_lead') or public.has_role('scanner'));
 create policy "update" on public.scans_raw for update to authenticated
   using (public.has_role('scout_lead')) with check (public.has_role('scout_lead'));
 create policy "delete" on public.scans_raw for delete to authenticated using (public.has_role('scout_lead'));

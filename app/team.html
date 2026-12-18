@@ -12,9 +12,10 @@
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="offline.js"></script>
+<script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
-  a { color: #93c5fd; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #181213; color: #eee; }
+  a { color: #f0c987; text-decoration: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
   h1 { margin: 10px 0 2px; font-size: 26px; }
   h2 { font-size: 17px; color: #bbb; margin: 22px 0 8px; font-weight: 600; }
@@ -24,45 +25,45 @@
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   #event { flex: 1 1 220px; } #team { flex: 1 1 220px; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
-  #msg { padding: 14px; border-radius: 10px; background: #222; margin: 10px 0; display: none; }
+  #msg { padding: 14px; border-radius: 10px; background: #261d1f; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
-  #login { display: none; background: #222; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login { display: none; background: #261d1f; padding: 14px; border-radius: 10px; max-width: 420px; }
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
   /* summary cards */
   #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-  .card { background: #1d1d1d; border: 1px solid #2c2c2c; border-radius: 10px; padding: 10px 12px; }
+  .card { background: #221a1c; border: 1px solid #33282a; border-radius: 10px; padding: 10px 12px; }
   .card .v { font-size: 24px; font-weight: bold; } .card .k { font-size: 12px; color: #999; margin-top: 2px; }
-  .card.rank { background: #14325c; border-color: #1d4ed8; }
+  .card.rank { background: #14325c; border-color: #8b2635; }
   /* pit list */
-  #pit { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 14px; background: #1d1d1d; border: 1px solid #2c2c2c; border-radius: 10px; padding: 10px 14px; }
+  #pit { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 14px; background: #221a1c; border: 1px solid #33282a; border-radius: 10px; padding: 10px 14px; }
   #pit .cell { min-width: 0; } #pit .wide { grid-column: 1 / -1; }
   #pit .k { color: #999; font-size: 12px; } #pit .v { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
   #pit .when { grid-column: 1 / -1; color: #777; font-size: 12px; text-align: right; }
   /* matches */
-  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #333; border-radius: 8px; }
+  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #3a2c2f; border-radius: 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
-  th, td { padding: 9px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid #2a2a2a; }
-  th { background: #1b1b1b; color: #bbb; font-weight: 600; font-size: 13px; }
-  th:first-child, td:first-child { position: sticky; left: 0; background: #161616; font-weight: bold; z-index: 1; }
+  th, td { padding: 9px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid #2f2426; }
+  th { background: #221a1c; color: #bbb; font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { position: sticky; left: 0; background: #1d1517; font-weight: bold; z-index: 1; }
   td.txt { text-align: left; white-space: normal; min-width: 180px; color: #ccc; }
   td.yes { color: #86efac; font-weight: bold; } td.no { color: #555; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
-  .red { background: #ef4444; } .blue { background: #3b82f6; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  .red { background: #ef4444; } .blue { background: #b4384a; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } h1 { font-size: 22px; } th, td { padding: 8px 7px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #93c5fd; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #f0c987; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #333; }
-  .tabs a { background: #222; color: #93c5fd; }
-  .tabs b { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #3a2c2f; }
+  .tabs a { background: #261d1f; color: #f0c987; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
 </head>
 <body>
-<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><a href="scan.html">Scan Station</a><a href="stats.html">Statistics</a><b>Team Overview</b><a href="plan.html">Match Plan</a><a href="picks.html">Picklist</a><a href="fix.html">Fix a Scan</a></nav></div>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="team"></nav></div>
 <div id="who" class="note whoLine"></div>
 <h1 id="title">Team Overview</h1>
 <div class="sub" id="sub"></div>
@@ -92,7 +93,7 @@
   </div>
 </div>
 
-<div id="rev">Team Overview rev 2.32 &middot; 2026-12-17 &middot; Works offline with saved data; reads the whole event at once. Full history: CHANGELOG.md</div>
+<div id="rev">Team Overview rev 2.33 &middot; 2026-12-17 &middot; Works offline with saved data; reads the whole event at once. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);

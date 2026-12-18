@@ -11,7 +11,7 @@ live over cellular to your team's own database.
   account. The hosted app holds no data.
 - **Works with bad venue signal.** Scans queue on the device and upload when the
   connection returns. Duplicate scans are ignored.
-- **Roles and an audit log.** Viewers, scout leads, strategy and admins. Every edit and
+- **Roles and an audit log.** Scanners, viewers, scout leads, strategy and admins. Every edit and
   delete is recorded with who made it.
 - **Any QR format.** You describe your CSV fields in a table; no code changes.
   Match and pit scouting can each have their own format (the database tells them
@@ -45,8 +45,9 @@ Use the hosted app at **APP_URL_TBD**, or host your own copy (below).
 | `app/picks.html` | Picklist: shared pick order for alliance selection (strategy and admin edit) |
 | `app/offline.js` | Shared by the data pages: saves what they read so they work offline (amber "showing data saved" line), or "No Data Available (Offline)" if nothing is saved |
 | `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
-| `app/data.html` | Data & Backups: database exports, device backup, start fresh |
-| `app/settings.html` | Settings: sign in or out, server details, setup links for other devices |
+| `app/data.html` | Advanced Settings: database exports, archive, device backup, server details, setup links |
+| `app/roles.js` | Which tabs and pages each role sees (the database still enforces what each login can do) |
+| `app/settings.html` | Old address: forwards to the start page (sign-in lives there now) |
 | `app/fix.html` | Fix a Scan: scout leads remove, restore, count or move scans |
 | `app/log.html` | Full activity log for a Scan Station device (filter, search, download) |
 | `app/config.js` | Optional server details for self-hosted copies |

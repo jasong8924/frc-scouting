@@ -5,7 +5,7 @@
 const SHELL = 'scout-pages-v1';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 const PAGES = ['./', 'index.html', 'scan.html', 'log.html', 'stats.html', 'team.html', 'plan.html', 'picks.html',
-  'fix.html', 'settings.html', 'data.html', 'config.js', 'offline.js'];
+  'fix.html', 'data.html', 'config.js', 'offline.js', 'roles.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

@@ -5,49 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FRC Scouting</title>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #fff; color: #111; }
-  a.btn { display: block; padding: 20px; margin: 12px 0; background: #111; color: #fff;
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f0e6; color: #2b1519; }
+  a.btn { display: block; padding: 20px; margin: 12px 0; background: #7a1f2e; color: #fff;
           text-decoration: none; border-radius: 12px; font-size: 20px; }
   .sub { font-size: 14px; color: #bbb; margin-top: 4px; }
   h1 { margin-bottom: 0; }
-  #appName { color: #666; font-size: 16px; margin: 2px 0 8px; }
-  a.btn.settings { background: #fff; color: #111; border: 2px solid #111; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
-  a.btn.settings .sub { color: #555; }
+  #appName { color: #7a5a5f; font-size: 16px; margin: 2px 0 8px; }
+  a.btn.settings { background: #fffaf2; color: #7a1f2e; border: 2px solid #7a1f2e; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
+  a.btn.settings .sub { color: #6b4a4f; }
   #dataLink { margin-top: 24px; }
-  #auth { display: block; font-size: 13px; color: #555; text-align: right; text-decoration: none; margin-left: auto; }
   #head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  #auth.out { color: #dc2626; font-weight: bold; }
+  #authBox { background: #fffaf2; border: 2px solid #7a1f2e; border-radius: 12px; padding: 12px 14px; margin: 10px 0 6px; }
+  #authBox.out { border-color: #dc2626; }
+  #who { font-size: 15px; color: #2b1519; } #authBox.out #who { color: #dc2626; font-weight: bold; }
+  #authBox label { display: block; margin: 8px 0 2px; font-size: 13px; color: #555; }
+  #authBox input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px; border: 1px solid #999; border-radius: 6px; }
+  #authBox button { font-size: 16px; padding: 9px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
+  #authBox button.alt { background: #e8d9cc; color: #5a1822; }
+  #authBox details { margin-top: 10px; font-size: 14px; color: #555; } #authBox summary { cursor: pointer; }
+  #authMsg { font-size: 14px; margin-top: 8px; } #authMsg.bad { color: #b91c1c; } #authMsg.ok { color: #15803d; }
   #saved { font-size: 14px; color: #555; margin: 4px 0 0; }
   #saved.off { color: #fde68a; background: #451a03; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
-  #saved a { color: #2563eb; }
+  #saved a { color: #7a1f2e; }
   #progress { display: none; margin: 8px 0 4px; }
   #progress.on { display: block; }
   #progress .track { height: 10px; background: #e5e5e5; border-radius: 5px; overflow: hidden; }
   #progress .fill { height: 100%; width: 0; background: #16a34a; border-radius: 5px; transition: width .4s linear; }
   #progress .label { font-size: 13px; color: #555; margin-top: 4px; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #ddd; color: #888; font-size: 12px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dcc9bb; color: #888; font-size: 12px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="offline.js"></script>
+<script src="roles.js"></script>
 </head>
 <body>
 <div id="head"><h1 id="teamTitle">FRC Scouting</h1>
-<a id="auth" class="whoLine" href="settings.html" title="Open Settings to sign in or out"></a></div>
+</div>
 <div id="appName"></div>
+<div id="authBox">
+  <div id="who">Checking sign-in...</div>
+  <div id="signinForm" style="display:none">
+    <label for="email">Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
+    <label for="pass">Password</label><input type="password" id="pass" autocomplete="current-password">
+    <button id="signin" type="button">Sign In</button>
+    <details id="serverBox"><summary>Server</summary>
+      <label for="url">Supabase URL</label><input type="text" id="url" autocapitalize="off" placeholder="https://xxxx.supabase.co">
+      <label for="key">Supabase Publishable Key</label><input type="text" id="key" autocapitalize="off" placeholder="sb_publishable_...">
+      <button id="saveServer" class="alt" type="button">Save Server</button>
+      <div style="margin-top:6px">A setup link from your team lead fills these in for you.</div>
+    </details>
+  </div>
+  <button id="signout" class="alt" type="button" style="display:none">Sign Out</button>
+  <div id="authMsg"></div>
+</div>
 <div id="saved"></div>
 <div id="progress"><div class="track"><div class="fill"></div></div><div class="label"></div></div>
-<a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">For scout leads: upload QR scans</div></a>
+<a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">Scan QR codes and upload them</div></a>
 <a class="btn" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
 <a class="btn" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
 <a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
 <a class="btn" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">For scout leads: remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
-<a class="btn settings" id="dataLink" href="data.html">Data &amp; Backups<div class="sub">Export data from the database, device backup, held scans, start fresh</div></a>
-<a class="btn settings" id="settingsLink" href="settings.html">Settings<div class="sub">Sign in or out, server, and setup links for other devices</div></a>
-<div id="rev">FRC Scouting rev 2.32 &middot; 2026-12-17 &middot; Progress bar for offline saves (at most every 10 minutes); white start page. All pages share one revision number. Full history: CHANGELOG.md</div>
+<a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
+<div id="rev">FRC Scouting rev 2.33 &middot; 2026-12-17 &middot; Sign-in on the start page; maroon color scheme. All pages share one revision number. Full history: CHANGELOG.md</div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {
@@ -57,8 +80,7 @@
     document.getElementById('fixLink').href += location.search;
     document.getElementById('planLink').href += location.search;
     document.getElementById('picksLink').href += location.search;
-    document.getElementById('settingsLink').href += location.search;
-    document.getElementById('auth').href += location.search;
+    document.getElementById('dataLink').href += location.search;
   }
 
   // ---- Offline copy: keep this device's saved data fresh so the pages work offline ----
@@ -131,28 +153,91 @@
   }
   try { showTeam(JSON.parse(localStorage.getItem('teamInfo'))); } catch {}
   showSaved();
+  // ---- Sign in / out, here on the start page ----
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  const FILE = window.SCOUT_CONFIG || {};
+  let cfg = store.get('cfg', {}); delete cfg.pass;
+  let sb = null;
+  const authMsg = (t, c) => { $('authMsg').textContent = t || ''; $('authMsg').className = c || ''; };
+
+  // A setup link (?connect=...) fills in the server
+  (function readSetupLink() {
+    const p = new URLSearchParams(location.search).get('connect'); if (!p) return;
+    try {
+      const s = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));
+      if (s.u && s.k) { cfg.url = s.u; cfg.key = s.k; store.set('cfg', cfg); setTimeout(() => authMsg('Server filled in from the setup link. Now sign in.', 'ok'), 0); }
+    } catch { setTimeout(() => authMsg("That setup link didn't work. Ask for a new one.", 'bad'), 0); }
+    window.history.replaceState(null, '', location.pathname);
+  })();
+  cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+  $('url').value = cfg.url; $('key').value = cfg.key; $('email').value = cfg.email || '';
+  if (!cfg.url || !cfg.key) $('serverBox').open = true;
+
+  // Buttons: only what this login may use (the database still decides what it can really do)
+  const LINKS = { scanLink: 'scan', statsLink: 'stats', teamLink: 'team', planLink: 'plan', picksLink: 'picks', fixLink: 'fix', dataLink: 'data' };
+  function applyButtons() {
+    for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';
+    const st = window.ScoutRoles.state();
+    $('authBox').className = st.who === 'out' ? 'out' : '';
+    $('signinForm').style.display = st.who === 'out' ? '' : 'none';
+    $('signout').style.display = st.who === 'out' ? 'none' : '';
+    if (st.who === 'out') $('who').textContent = cfg.url ? 'Not signed in. Sign in to use the scouting pages.' : 'No server set up on this device yet. Enter the server below, or open your team\'s setup link.';
+    else $('who').textContent = 'Signed in' + (st.email ? ': ' + st.email : '') + (st.roles && st.roles.length ? ' (' + st.roles.join(', ') + ')' : st.who === 'unknown' ? '' : ' (no role)');
+  }
+  window.onScoutRoles = applyButtons;
+  applyButtons();
+
+  function connect() {
+    sb = null;
+    if (!cfg.url || !cfg.key) return false;
+    if (typeof supabase === 'undefined') { authMsg("Couldn't load the database library. Check the internet connection and reload.", 'bad'); return false; }
+    try { sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } }); return true; }
+    catch (e) { authMsg('Server details look wrong: ' + e.message, 'bad'); return false; }
+  }
+  $('saveServer').addEventListener('click', () => {
+    const u = $('url').value.trim().replace(/\/+$/, ''), k = $('key').value.trim();
+    if (!/^https:\/\/.+/.test(u) || !k) { authMsg('Enter the full Supabase URL (starting https://) and the publishable key.', 'bad'); return; }
+    cfg.url = u; cfg.key = k; store.set('cfg', cfg); authMsg('Server saved. Now sign in.', 'ok'); applyButtons();
+  });
+  $('signin').addEventListener('click', async () => {
+    const email = $('email').value.trim(), password = $('pass').value; $('pass').value = '';
+    if (!connect()) { authMsg(cfg.url ? '' : 'Set up the server first (below).', 'bad'); return; }
+    if (!email || !password) { authMsg('Enter your email and password.', 'bad'); return; }
+    const { data } = await sb.auth.getSession();
+    if (data.session) await sb.auth.signOut();
+    if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
+    window.ScoutRoles.clear();
+    const res = await sb.auth.signInWithPassword({ email, password });
+    if (res.error) { authMsg('Sign-in failed: ' + res.error.message, 'bad'); return; }
+    cfg.email = email; store.set('cfg', cfg);
+    authMsg('Signed in.', 'ok');
+    location.reload();
+  });
+  $('signout').addEventListener('click', async () => {
+    const waiting = store.get('queue', []).length;
+    if (!confirm('Sign out on this device?\n\nThe scan history and log saved on this device will be cleared.' +
+        (waiting ? '\n\n' + waiting + ' scan(s) have not uploaded yet. They are kept and upload after someone signs in again.' : ''))) return;
+    if (connect()) await sb.auth.signOut();
+    if (window.caches) caches.delete('scout-data-v2').catch(() => {});
+    // Flush what a stranger could read or download from this device. Scans still waiting to upload are kept, so nothing is lost.
+    store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {}); store.set('logfile', []);
+    window.ScoutRoles.clear();
+    location.reload();
+  });
+
   (async () => {
     try {
-      let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
-      const f = window.SCOUT_CONFIG || {};
-      const url = cfg.url || f.url, key = cfg.key || f.key;
-      const who = document.getElementById('auth');
-      const showOut = () => { who.textContent = 'Not signed in: tap to open Settings'; who.className = 'whoLine out'; };
-      if (typeof supabase === 'undefined') return; // library didn't load (offline): leave the line blank
-      if (!url || !key) { showOut(); return; }
-      const sb = supabase.createClient(url, key, { auth: { persistSession: true } });
+      if (!connect()) return;
       // the session is kept on the device, so this works offline too
       const { data } = await sb.auth.getSession();
-      if (!data.session) { showOut(); return; }
-      const email = data.session.user.email;
-      who.textContent = 'Signed in: ' + email; who.className = 'whoLine';
+      if (!data.session) { window.ScoutRoles.clear(); applyButtons(); return; }
       if (!navigator.onLine) return;
       const last = +localStorage.getItem('savedRun') || 0;
       if (Date.now() - last > 10 * 60000) setTimeout(saveForOffline, 1500);   // at most every 10 minutes; Save now any time
-      sb.from('user_roles').select('role').eq('user_id', data.session.user.id).then(({ data: roles }) => {
-        const r = (roles || []).map(x => x.role).join(', ') || 'no role';
-        who.textContent = 'Signed in: ' + email + ' (' + r + ')';
-      });
       const { data: t } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
       if (t && t.team_number) {
         const info = { number: t.team_number, name: t.team_name || '' };

@@ -12,9 +12,10 @@
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="offline.js" data-live></script>
+<script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
-  a { color: #93c5fd; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #181213; color: #eee; }
+  a { color: #f0c987; text-decoration: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
   h1 { margin: 10px 0 2px; font-size: 24px; }
   .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
@@ -23,45 +24,47 @@
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   #event { flex: 1 1 240px; } #team, #match { width: 100px; } #q { flex: 1 1 180px; }
   button { font-size: 15px; padding: 8px 12px; border-radius: 6px; border: 0; cursor: pointer; }
-  #msg { padding: 14px; border-radius: 10px; background: #222; margin: 10px 0; display: none; }
+  #msg { padding: 14px; border-radius: 10px; background: #261d1f; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   #msg.ok { background: #14532d; color: #dcfce7; border: 2px solid #22c55e; }
-  #login { display: none; background: #222; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login { display: none; background: #261d1f; padding: 14px; border-radius: 10px; max-width: 420px; }
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
-  .scan { background: #1b1b1b; border: 1px solid #2c2c2c; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .scan { background: #221a1c; border: 1px solid #33282a; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
   .row1 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .tag { font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 4px; min-width: 72px; text-align: center; }
-  .COUNTED { background: #166534; color: #dcfce7; } .REPLACED { background: #444; color: #ddd; }
+  .COUNTED { background: #166534; color: #dcfce7; } .REPLACED { background: #4a3a3d; color: #ddd; }
   .REMOVED { background: #7f1d1d; color: #fee2e2; } .SUSPECT { background: #a16207; color: #fff; }
   .what { font-weight: bold; font-size: 16px; }
-  .ev { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px; background: #1e3a5f; color: #bfdbfe; }
+  .ev { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px; background: #1e3a5f; color: #f5dfb8; }
   .meta { color: #999; font-size: 13px; }
   .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; margin: 8px 0; }
   .fgrid .f { min-width: 0; }
   .fgrid .fl { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .03em; }
   .fgrid .fv { font-size: 15px; color: #eee; font-weight: bold; overflow-wrap: anywhere; }
   .fgrid .f.wide { grid-column: 1 / -1; }
+  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #181213; color: #eee; border: 1px solid #555; border-radius: 4px; }
+  .fgrid input.bad { border-color: #ef4444; }
   .why { color: #fbbf24; font-size: 13px; }
   .raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 6px 0; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .b-remove { background: #7f1d1d; color: #fff; } .b-restore { background: #1d4ed8; color: #fff; }
-  .b-count { background: #166534; color: #fff; } .b-move { background: #333; color: #ddd; }
+  .b-remove { background: #7f1d1d; color: #fff; } .b-restore { background: #8b2635; color: #fff; }
+  .b-count { background: #166534; color: #fff; } .b-move { background: #3a2c2f; color: #ddd; }
   .acts select { font-size: 14px; padding: 6px; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #93c5fd; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #f0c987; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #333; }
-  .tabs a { background: #222; color: #93c5fd; }
-  .tabs b { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #3a2c2f; }
+  .tabs a { background: #261d1f; color: #f0c987; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
 </head>
 <body>
-<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><a href="scan.html">Scan Station</a><a href="stats.html">Statistics</a><a href="team.html">Team Overview</a><a href="plan.html">Match Plan</a><a href="picks.html">Picklist</a><b>Fix a Scan</b></nav></div>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="fix"></nav></div>
 <div id="who" class="note whoLine"></div>
 <h1>Fix a Scan</h1>
 <div class="sub">Find a scan and take it out of the stats, put it back, count a suspect scan, or move it to the right event. Nothing is deleted, and every change is recorded in the audit log.</div>
@@ -71,7 +74,7 @@
   <b>Sign in</b>
   <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
   <label>Password</label><input type="password" id="pass" autocomplete="current-password">
-  <p><button id="signin" type="button" style="background:#1d4ed8;color:#fff">Sign in</button></p>
+  <p><button id="signin" type="button" style="background:#8b2635;color:#fff">Sign in</button></p>
   <div class="note">Fixing scans needs a scout lead or admin login. Others can look.</div>
 </div>
 
@@ -91,7 +94,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev">Fix a Scan rev 2.32 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
+<div id="rev">Fix a Scan rev 2.33 &middot; 2026-12-17 &middot; Opens offline but needs a connection to work. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -173,7 +176,7 @@ function fieldList(s) {
   const m = maps[s.kind === 'pit' ? 'pit' : 'match'];
   if (!m || !m.fields || !s.raw) return null;
   const parts = s.raw.split(','), extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
-  return m.fields.map(f => ({ label: f.label, wide: f.pos === m.greedy,
+  return m.fields.map(f => ({ label: f.label, type: f.type, wide: f.pos === m.greedy,
     value: (f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',') : (parts[f.pos - 1 + (m.greedy && f.pos > m.greedy ? extra : 0)] || '')).trim() }));
 }
 
@@ -188,6 +191,42 @@ async function load() {
     scans.push(...data); if (data.length < 1000) break;
   }
   draw();
+}
+
+const TYPE_OK = { int: /^-?\d+$/, number: /^-?(\d+\.?\d*|\.\d+)$/, bool: /^(1|0|true|false|t|f|yes|no|y|n)$/i };
+const TYPE_HINT = { int: 'a whole number', number: 'a number', bool: '1 or 0' };
+// Edit a scan's values: the edited version is saved as a new scan, the original stays on record marked replaced
+function editScan(s, box, grid, fl) {
+  const inputs = [];
+  grid.textContent = '';
+  for (const f of fl) {
+    const c = document.createElement('div'); c.className = 'f' + (f.wide || f.value.length > 24 ? ' wide' : '');
+    const l = document.createElement('div'); l.className = 'fl'; l.textContent = f.label;
+    const i = document.createElement('input'); i.type = 'text'; i.value = f.value; if (f.type === 'int' || f.type === 'number') i.inputMode = 'decimal';
+    i.addEventListener('input', () => i.classList.remove('bad'));
+    c.append(l, i); grid.appendChild(c); inputs.push(i);
+  }
+  const acts = box.querySelector('.acts'); acts.textContent = '';
+  const note = document.createElement('div'); note.className = 'why'; note.textContent = 'Change any value, then Save. The original stays on record, marked replaced.';
+  acts.before(note);
+  const save = document.createElement('button'); save.textContent = 'Save changes'; save.className = 'b-restore';
+  const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.onclick = () => draw();
+  acts.append(save, cancel);
+  save.onclick = async () => {
+    let bad = 0;
+    const vals = fl.map((f, k) => {
+      let v = inputs[k].value.trim(); if (!f.wide) v = v.replace(/,/g, ' ');   // only the notes-style field may hold commas
+      if (v && TYPE_OK[f.type] && !TYPE_OK[f.type].test(v)) { inputs[k].classList.add('bad'); bad++; }
+      return v;
+    });
+    if (bad) { note.textContent = 'Fix the boxes in red: ' + [...new Set(fl.filter((f, k) => inputs[k].classList.contains('bad')).map(f => f.label + ' must be ' + (TYPE_HINT[f.type] || 'valid')))].join('; '); return; }
+    const raw = vals.join(',');
+    if (raw === s.raw) { note.textContent = 'Nothing changed.'; return; }
+    save.disabled = true; note.textContent = 'Saving...';
+    const { error } = await sb.rpc('edit_scan', { p_id: s.id, p_raw: raw });
+    if (error) { save.disabled = false; note.textContent = 'Not saved: ' + error.message; return; }
+    msg('Scan #' + s.id + ' edited. The original is kept and marked replaced.', 'ok'); load();
+  };
 }
 
 function draw() {
@@ -223,8 +262,10 @@ function draw() {
         c.append(l, v); grid.appendChild(c);
       }
       box.querySelector('.raw').before(grid);
+      if (canFix && (st === 'COUNTED' || st === 'SUSPECT')) box._edit = () => editScan(s, box, grid, fl);
     }
     const acts = box.querySelector('.acts');
+    if (box._edit) { const eb = document.createElement('button'); eb.textContent = 'Edit values'; eb.onclick = box._edit; acts.appendChild(eb); }
     const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.disabled = !canFix; b.onclick = fn; acts.appendChild(b); };
     if (st === 'COUNTED' || st === 'SUSPECT')
       btn('Remove from stats', 'b-remove', () => act(s, 'remove_scan', 'Remove ' + whatOf(s) + ' from the stats? It stays in the record and can be restored.'));

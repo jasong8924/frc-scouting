@@ -44,8 +44,9 @@ Create:
 
 | Role | Who | Can |
 |---|---|---|
-| `viewer` | Shared team login | See Statistics, Team Overview, Match Planning and the Picklist. Can scan, but scans are held on the device until a scout lead signs in there |
-| `scout_lead` | Scouting leads | Upload, fix, delete, move and archive scans |
+| `scanner` | The scanning device's login | Scan Station, Statistics and Team Overview. Can add scans, but not edit, remove or archive them |
+| `viewer` | Shared read-only login | See Statistics, Team Overview, Match Planning and the Picklist (read-only; no Scan Station) |
+| `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values, move) and **Advanced Settings** (exports, archive, server, setup links). Has no Scan Station tab |
 | `strategy` | Strategy team | Everything a viewer can, plus edit the Picklist |
 | `admin` | Mentors | Everything, including events, users and setup |
 
@@ -57,7 +58,7 @@ In a new SQL Editor query (change the values):
 
 ```sql
 select setup_team(1712, 'Dawgma', 'mentor@yourteam.org');      -- makes this user admin
-select grant_role('scouting@yourteam.org', 'viewer');
+select grant_role('scanning@yourteam.org', 'scanner');   -- the scanning device's login
 select grant_role('lead.student@yourteam.org', 'scout_lead');
 select grant_role('strategy@yourteam.org', 'strategy');
 select * from list_roles();                                       -- check
@@ -100,7 +101,7 @@ event use the current one automatically; others pick it under **Event & Station*
 
 1. In Supabase: **Project Settings** > **API Keys**. Copy the **Project URL** and the
    **publishable** (or anon) key. Never use the `secret` or `service_role` key.
-2. Open the app's start page, tap **Settings**, paste both under **Server** and tap **Save Server**.
+2. Open the app's start page, open **Server**, paste both and tap **Save Server**. (Once signed in as a scout lead or admin, they live under **Advanced Settings**.)
    Under **Setup Link**, check the address other devices will use (your Netlify address, or a
    PC's network address like `http://192.168.1.31:8000/`, never `localhost`), then tap
    **Copy Setup Link** (or **Email It**). On a plain `http://` address the browser won't copy,
@@ -111,7 +112,7 @@ event use the current one automatically; others pick it under **Event & Station*
 
 ### Setting up the scan iPad
 
-1. Open the setup link in **Safari** (not Chrome). It opens **Settings** with the server filled in; sign in as a scout lead there.
+1. Open the setup link in **Safari** (not Chrome). It opens the start page with the server filled in; sign in there with the scanning login.
 2. Tap **Share** > **Add to Home Screen**. Always open the Scan Station from that icon.
    This keeps scans saved on the iPad if the connection drops, and stops iOS from
    clearing them.
@@ -154,8 +155,8 @@ event use the current one automatically; others pick it under **Event & Station*
   number** itself was wrong, the corrected scan is added as new: open **Fix a Scan** (start
   page, or the link above the activity list) and tap **Remove from stats** on the wrong one.
 - **See or edit a scan's fields:** tap any scan in Recent activity to see each value with its
-  name (Team, Match, Auto fuel, Notes...). Signed in as a scout lead or admin, tap **Edit**,
-  change the values and tap **Save Changes**. A scan still waiting to upload is changed before
+  name (Team, Match, Auto fuel, Notes...). Signed in as a scout lead, open **Fix a Scan** and tap
+  **Edit values** (admins can also tap **Edit** here), change the values and tap **Save changes**. A scan still waiting to upload is changed before
   it goes; an uploaded scan is saved again as the edited version, and the original stays on
   record, marked replaced (Fix a Scan can restore it). Editing an uploaded scan needs a connection.
 - **A scan that looks wrong** (too few fields, two codes read as one, or extra pieces
@@ -164,12 +165,12 @@ event use the current one automatically; others pick it under **Event & Station*
   a good scan, and a saved one is left out of stats until a scout lead accepts it.
 - **View Full Log** (above the activity list) shows everything this device has done, with
   filters and search, and can download it.
-- start page > **Data & Backups** > **Download Backup** saves every scan made on the iPad as a CSV file.
+- start page > **Advanced Settings** > **Download Backup** saves every scan made on the iPad as a CSV file.
   Do this at the end of each day.
 
 ## 9. Test before your first event
 
-1. On the scan station, sign in as a scout lead.
+1. On the scan station, sign in with the scanning login.
 2. Scan a real match QR code from your scouting app (it should flash green) and a pit
    QR code (it should flash purple). Each shows the team number.
 3. In Supabase, run `select * from scans order by id desc limit 5;` and check the columns
@@ -220,18 +221,18 @@ opened online, and the app opens with no connection at all.
   fresh data on their own when the connection returns.
 - The Scan Station always works offline: scans wait on the device and upload later.
 - On an iPad, use Safari and the Home Screen icon. Signing out (or signing in as someone else)
-  in Settings clears that device's saved data.
+  on the start page clears that device's saved data.
 
 ## After every event
 
-On the start page, open **Data & Backups** and tap **Export This Event**. It downloads every scan
+On the start page, open **Advanced Settings** and tap **Export This Event**. It downloads every scan
 from the database (all devices) as a CSV file with one column per field. Keep these files
 somewhere safe: free Supabase projects don't come with automatic backups.
 **Export All Events** downloads everything at once.
 
 ### Archive the event
 
-Fix any wrong scans first (**Fix a Scan**). Then, on **Data & Backups**, pick the event and tap
+Fix any wrong scans first (**Fix a Scan**). Then, on **Advanced Settings**, pick the event and tap
 **Archive This Event** (scout lead or admin). It copies every approved scan (counted in the
 stats: not replaced, removed or suspect) into the permanent `scan_history` table, and records
 when and how many. Archiving the same event again refreshes just that event, so a late fix can
@@ -244,7 +245,7 @@ In SQL: `select archive_event('2027paphi');`
 ## Starting over after testing
 
 1. In Supabase, run `truncate table scans_raw restart identity;` (deletes **all** scans).
-2. On each Scan Station device: start page > **Data & Backups** > **Start Fresh On This Device**.
+2. On each Scan Station device: start page > **Advanced Settings** > **Start Fresh On This Device**.
 
 ## Before every event
 

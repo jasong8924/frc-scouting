@@ -9,6 +9,10 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.33 | 2026-12-17 | New `scanner` login role (the scanning device: can add scans, nothing else; database upgrade in `sql/upgrade-2.33-scanner-role.sql`). Tabs and start-page buttons now show only what the login can use: scanner sees Scan Station, Statistics, Team Overview; scout lead sees Statistics, Team Overview, Match Plan, Picklist, Fix a Scan and Advanced Settings (no Scan Station); admin sees all. New `roles.js` |
+| 2.33 | 2026-12-17 | Sign in and out on the start page (Settings page removed; old links forward to the start page). Server details and setup links moved into Advanced Settings (was Data & Backups), which scout leads and admins see; the scanning login gets only its device backup there |
+| 2.33 | 2026-12-17 | Fix a Scan: scout leads can edit a scan's values (Edit values) |
+| 2.33 | 2026-12-17 | New look: maroon buttons on a warm cream start page; the other pages use a warm dark background with maroon active tabs and gold links |
 | 2.32 | 2026-12-17 | Security: signing out clears the scan history, log and counters saved on the device (scans still waiting to upload are kept); Download Backup and Download log need a saved sign-in |
 | 2.32 | 2026-12-17 | Fix a Scan: each scan shows its field names over the values, like the Scan Station (notes keep their commas) |
 | 2.31 | 2026-12-17 | Scan Station: the version with the scan table is now the main Scan Station page; the separate test page and its start-page button are removed |

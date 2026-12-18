@@ -6,19 +6,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Scan Station Log</title>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #111; color: #eee; }
-  a.back { color: #93c5fd; text-decoration: none; font-size: 17px; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #181213; color: #eee; }
+  a.back { color: #f0c987; text-decoration: none; font-size: 17px; }
   h1 { margin: 10px 0 4px; font-size: 22px; }
   .sub { color: #999; font-size: 14px; margin-bottom: 14px; }
   #filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-  #filters button { padding: 8px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #555; background: #222; color: #ccc; }
-  #filters button.on { background: #e5e7eb; color: #111; border-color: #e5e7eb; font-weight: bold; }
+  #filters button { padding: 8px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #555; background: #261d1f; color: #ccc; }
+  #filters button.on { background: #e5e7eb; color: #181213; border-color: #e5e7eb; font-weight: bold; }
   #tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   #q { flex: 1; min-width: 220px; padding: 9px; font-size: 16px; border-radius: 6px; border: 0; }
   #tools button { padding: 9px 14px; font-size: 15px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; color: #999; font-weight: normal; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #444; position: sticky; top: 0; background: #111; }
-  td { padding: 6px 8px; border-bottom: 1px solid #2a2a2a; vertical-align: top; }
+  th { text-align: left; color: #999; font-weight: normal; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #4a3a3d; position: sticky; top: 0; background: #181213; }
+  td { padding: 6px 8px; border-bottom: 1px solid #2f2426; vertical-align: top; }
   td.t { color: #888; font-family: ui-monospace, monospace; font-size: 12px; white-space: nowrap; }
   td.ev { color: #888; font-size: 12px; white-space: nowrap; }
   td.what { font-weight: bold; white-space: nowrap; }
@@ -26,12 +26,12 @@
   td.raw { color: #888; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
   td.msg { color: #aaa; }
   .tag { display: inline-block; font-size: 11px; font-weight: bold; padding: 1px 7px; border-radius: 4px; min-width: 70px; text-align: center; }
-  .ok { background: #166534; color: #dcfce7; } .pit { background: #6d28d9; color: #ede9fe; }
+  .ok { background: #166534; color: #dcfce7; } .pit { background: #8b2635; color: #ede9fe; }
   .upd { background: #b45309; color: #ffedd5; } .dup { background: #854d0e; color: #fef9c3; }
-  .sus { background: #a16207; color: #fff; }    .disc { background: #444; color: #ddd; }
+  .sus { background: #a16207; color: #fff; }    .disc { background: #4a3a3d; color: #ddd; }
   .info { background: #1f2937; color: #9ca3af; }
   #empty { color: #888; padding: 30px 0; text-align: center; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
 </style>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
@@ -51,7 +51,7 @@
 </table>
 <div id="empty" style="display:none">Nothing to show.</div>
 
-<div id="rev">Scan Station Log rev 2.32 &middot; 2026-12-17 &middot; Matches Scan Station rev 2.32. Full history: CHANGELOG.md</div>
+<div id="rev">Scan Station Log rev 2.33 &middot; 2026-12-17 &middot; Matches Scan Station rev 2.33. Full history: CHANGELOG.md</div>
 <script>
 // Reads the log the Scan Station keeps on this device (same browser storage).
 const $ = id => document.getElementById(id);

@@ -12,9 +12,10 @@
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="offline.js"></script>
+<script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
-  a { color: #93c5fd; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #181213; color: #eee; }
+  a { color: #f0c987; text-decoration: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
   .sub { color: #999; font-size: 14px; margin-bottom: 12px; }
@@ -23,38 +24,38 @@
   #event { flex: 1 1 220px; } #find { flex: 1 1 160px; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
   .note { color: #999; font-size: 13px; margin: 6px 0 10px; }
-  #msg { padding: 14px; border-radius: 10px; background: #222; margin: 10px 0; display: none; }
+  #msg { padding: 14px; border-radius: 10px; background: #261d1f; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
-  #login { display: none; background: #222; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login { display: none; background: #261d1f; padding: 14px; border-radius: 10px; max-width: 420px; }
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
-  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #333; border-radius: 8px; }
+  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #3a2c2f; border-radius: 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
-  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2a2a2a; }
-  th { position: sticky; top: 0; background: #1b1b1b; color: #bbb; font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; }
+  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2f2426; }
+  th { position: sticky; top: 0; background: #221a1c; color: #bbb; font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; }
   th.on { color: #fff; } th.on::after { content: ' \25BC'; font-size: 10px; } th.on.asc::after { content: ' \25B2'; }
   /* rank + team stay put while swiping sideways */
-  th:nth-child(1), td:nth-child(1) { position: sticky; left: 0; background: #161616; text-align: center; color: #888; z-index: 1; }
-  th:nth-child(2), td:nth-child(2) { position: sticky; left: 42px; background: #161616; text-align: left; font-weight: bold; z-index: 1; }
-  th:nth-child(1), th:nth-child(2) { z-index: 2; background: #1b1b1b; }
+  th:nth-child(1), td:nth-child(1) { position: sticky; left: 0; background: #1d1517; text-align: center; color: #888; z-index: 1; }
+  th:nth-child(2), td:nth-child(2) { position: sticky; left: 42px; background: #1d1517; text-align: left; font-weight: bold; z-index: 1; }
+  th:nth-child(1), th:nth-child(2) { z-index: 2; background: #221a1c; }
   td:nth-child(1) { min-width: 22px; }
   tr.mine td { background: #14325c !important; }
   tr:hover td { background: #1f1f1f; }
   .bar { display: inline-block; height: 6px; background: #22c55e; border-radius: 3px; margin-left: 6px; vertical-align: middle; opacity: .7; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #333; color: #666; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #3a2c2f; color: #666; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } table { font-size: 14px; } th, td { padding: 8px 7px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #93c5fd; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #f0c987; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #333; }
-  .tabs a { background: #222; color: #93c5fd; }
-  .tabs b { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #3a2c2f; }
+  .tabs a { background: #261d1f; color: #f0c987; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
 </head>
 <body>
-<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs"><a href="scan.html">Scan Station</a><b>Statistics</b><a href="team.html">Team Overview</a><a href="plan.html">Match Plan</a><a href="picks.html">Picklist</a><a href="fix.html">Fix a Scan</a></nav></div>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="stats"></nav></div>
 <div id="who" class="note whoLine"></div>
 <h1 id="title">Team Rankings</h1>
 <div class="sub" id="sub"></div>
@@ -79,7 +80,7 @@
   <div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 </div>
 
-<div id="rev">Scouting Stats rev 2.32 &middot; 2026-12-17 &middot; Works offline with saved data. Full history: CHANGELOG.md</div>
+<div id="rev">Scouting Stats rev 2.33 &middot; 2026-12-17 &middot; Works offline with saved data. Full history: CHANGELOG.md</div>
 
 <script>
 const $ = id => document.getElementById(id);
