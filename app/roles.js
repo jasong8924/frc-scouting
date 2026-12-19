@@ -6,6 +6,7 @@
   const PAGES = {            // page key -> [label, file, roles that may use it]
     scan:  ['Scan Station', 'scan.html', ['scanner', 'admin']],
     stats: ['Statistics', 'stats.html', ANY],
+    charts: ['Charts', 'charts.html', ANY],
     team:  ['Team Overview', 'team.html', ANY],
     plan:  ['Match Plan', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
@@ -13,7 +14,7 @@
     // scanners can open it only for the This Device section (their own backup); it is not one of their tabs
     data:  ['Advanced Settings', 'data.html', ['scanner', 'scout_lead', 'admin'], ['scout_lead', 'admin']]
   };
-  const ORDER = ['scan', 'stats', 'team', 'plan', 'picks', 'fix', 'data'];
+  const ORDER = ['scan', 'stats', 'charts', 'team', 'plan', 'picks', 'fix', 'data'];
   const KEY = 'myRoles';
 
   function hasSavedLogin() {

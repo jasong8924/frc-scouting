@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scouting Charts">
+<title>Scouting Charts</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<script src="roles.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
+  a { color: #7a1f2e; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 22px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  #event { flex: 1 1 220px; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
+  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .row label { font-size: 14px; color: #6b4a4f; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: -apple-system, sans-serif; fill: #4a2a2f; }
+  .bar { fill: #9aa5b8; cursor: pointer; } .bar:hover { fill: #7a1f2e; }
+  .bar.mine, .dot.mine { fill: #7a1f2e; }
+  .dot { fill: #6f86ad; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
+  .dot:hover, .dot.sel { fill: #7a1f2e; stroke: #2b1519; }
+  .grid { stroke: #e6d6c8; } .axis { stroke: #b9a595; } .med { stroke: #b9a595; stroke-dasharray: 4 4; }
+  #pick { min-height: 22px; font-size: 15px; margin-top: 6px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #7a1f2e; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="charts"></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1 id="title">Charts</h1>
+<div class="sub" id="sub"></div>
+
+<div id="msg"></div>
+
+<div id="main" style="display:none">
+  <div id="controls">
+    <select id="event"></select>
+    <button id="refresh" type="button">Refresh</button>
+  </div>
+
+  <div class="card">
+    <h2>Team ranking</h2>
+    <div class="row">
+      <label for="barStat">Rank by</label><select id="barStat"></select>
+      <label for="barTop">Show</label>
+      <select id="barTop"><option value="10">Top 10</option><option value="20" selected>Top 20</option><option value="0">All teams</option></select>
+    </div>
+    <div id="bars"></div>
+    <div class="note">Tap a bar to open that team. Your team is dark red.</div>
+  </div>
+
+  <div class="card">
+    <h2>Compare all teams</h2>
+    <div class="row">
+      <label for="sx">Across</label><select id="sx"></select>
+      <label for="sy">Up</label><select id="sy"></select>
+    </div>
+    <div id="scatter"></div>
+    <div id="pick"></div>
+    <div class="note">One dot per team. Dashed lines are the middle of all teams, so the top-right is strong at both. Tap a dot for details.</div>
+  </div>
+</div>
+
+<div id="rev">Scouting Charts rev 2.37 &middot; 2026-12-18 &middot; Works offline with saved data. Full history: CHANGELOG.md</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let cfg = store.get('cfg', {});
+const FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+
+let sb = null, myTeam = null, statsView = null, rows = [], cols = [], picked = null;
+let eventKey = store.get('statsEvent', '') || cfg.event || '';
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
+const WORDS = { stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%' };
+const label = c => c.split('_').map(w => WORDS[w.toLowerCase()] || w).join(' ').replace(/^./, ch => ch.toUpperCase());
+const isRate = c => /_freq$/.test(c);
+const val = (c, v) => v == null ? null : +v;
+function fmt(c, v) {
+  if (v == null) return '';
+  if (isRate(c)) return Math.round(v * 100) + '%';
+  const n = +v; return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+// a nice round upper limit and step for an axis
+function niceMax(m) {
+  if (m <= 0) return { max: 1, step: .25 };
+  const pow = Math.pow(10, Math.floor(Math.log10(m))), f = m / pow;
+  const step = (f <= 1 ? .2 : f <= 2 ? .5 : f <= 5 ? 1 : 2) * pow;
+  return { max: Math.ceil(m / step) * step, step };
+}
+function el(name, attrs, text) {
+  const e = document.createElementNS(SVGNS, name);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+const openTeam = t => { location.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + t; };
+const median = a => { const s = a.filter(x => x != null).sort((p, q) => p - q); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link.", true); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", true); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { msg('Sign in on the start page to see charts.', true); return; }
+  $('who').textContent = 'Signed in: ' + data.session.user.email;
+  await loadSetup();
+}
+
+async function loadSetup() {
+  const [{ data: t }, { data: ev }] = await Promise.all([
+    sb.from('team_settings').select('team_number, team_name, stats_view').maybeSingle(),
+    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+  ]);
+  if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
+  myTeam = t.team_number; statsView = t.stats_view;
+  if (t.team_number) $('title').textContent = 'Team ' + t.team_number + (t.team_name ? ' ' + t.team_name : '') + ' Charts';
+  if (!statsView) { msg("No stats view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
+  const sel = $('event'); sel.innerHTML = '';
+  for (const e of ev || []) {
+    const o = document.createElement('option'); o.value = e.event_key;
+    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
+    sel.appendChild(o);
+  }
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || [])[0]?.event_key || '';
+  sel.value = eventKey;
+  $('main').style.display = 'block';
+  await load();
+}
+
+function fillSelect(sel, keep, fallback) {
+  const old = keep || sel.value;
+  sel.innerHTML = '';
+  for (const c of cols) { const o = document.createElement('option'); o.value = c; o.textContent = label(c); sel.appendChild(o); }
+  sel.value = cols.includes(old) ? old : fallback;
+}
+
+async function load() {
+  if (!sb || !statsView) return;
+  const { data, error } = await sb.from(statsView).select('*').eq('event_key', eventKey).range(0, 999);
+  if (error) { msg('Could not load stats: ' + error.message, true); return; }
+  msg('');
+  rows = data || [];
+  const first = cols.length ? cols : [];
+  cols = rows.length ? Object.keys(rows[0]).filter(c => c !== 'event_key' && c !== 'team_number' && c !== 'matches') : cols;
+  const pick = re => cols.find(c => re.test(c));
+  const s = store.get('chartSel', {});
+  fillSelect($('barStat'), s.bar, pick(/median.*teleop/) || cols[0]);
+  fillSelect($('sx'), s.x, pick(/median.*auto/) || cols[0]);
+  fillSelect($('sy'), s.y, pick(/median.*teleop/) || cols[1] || cols[0]);
+  $('sub').textContent = rows.length + ' team' + (rows.length === 1 ? '' : 's') + ' scouted at ' + eventKey +
+    ' · updated ' + (window.dataTime ? window.dataTime() : new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  draw();
+}
+
+function drawBars() {
+  const box = $('bars'); box.innerHTML = '';
+  const c = $('barStat').value;
+  if (!rows.length || !c) { box.textContent = rows.length ? '' : 'No match scans for this event yet.'; return; }
+  let list = rows.filter(r => r[c] != null).sort((a, b) => (+b[c]) - (+a[c]) || a.team_number - b.team_number);
+  const top = +$('barTop').value; if (top) list = list.slice(0, top);
+  const W = 640, rowH = 26, L = 56, R = 70, H = list.length * rowH + 8;
+  const max = Math.max(...list.map(r => +r[c]), isRate(c) ? 1 : 0.0001);
+  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Teams ranked by ' + label(c) });
+  list.forEach((r, i) => {
+    const y = 4 + i * rowH, w = Math.max(2, (W - L - R) * (+r[c]) / max), mine = myTeam && r.team_number === myTeam;
+    const g = el('g', { style: 'cursor:pointer' }); g.addEventListener('click', () => openTeam(r.team_number));
+    g.appendChild(el('text', { x: L - 8, y: y + 17, 'text-anchor': 'end', 'font-size': 14, 'font-weight': mine ? 'bold' : 'normal' }, r.team_number));
+    const bar = el('rect', { x: L, y: y + 2, width: w, height: rowH - 6, rx: 3, class: 'bar' + (mine ? ' mine' : '') });
+    bar.appendChild(el('title', {}, 'Team ' + r.team_number + ': ' + fmt(c, r[c])));
+    g.appendChild(bar);
+    g.appendChild(el('text', { x: L + w + 6, y: y + 17, 'font-size': 13 }, fmt(c, r[c])));
+    svg.appendChild(g);
+  });
+  box.appendChild(svg);
+}
+
+function drawScatter() {
+  const box = $('scatter'); box.innerHTML = ''; $('pick').textContent = '';
+  const cx = $('sx').value, cy = $('sy').value;
+  const pts = rows.filter(r => r[cx] != null && r[cy] != null);
+  if (!pts.length) { box.textContent = rows.length ? 'No teams have both of those stats yet.' : 'No match scans for this event yet.'; return; }
+  const W = 640, H = 440, L = 54, R = 16, T = 14, B = 46, pw = W - L - R, ph = H - T - B;
+  const ax = niceMax(Math.max(...pts.map(r => +r[cx]))), ay = niceMax(Math.max(...pts.map(r => +r[cy])));
+  const X = v => L + pw * v / ax.max, Y = v => T + ph - ph * v / ay.max;
+  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': label(cy) + ' against ' + label(cx) });
+  for (let v = 0; v <= ax.max + 1e-9; v += ax.step) {
+    svg.appendChild(el('line', { x1: X(v), x2: X(v), y1: T, y2: T + ph, class: v ? 'grid' : 'axis' }));
+    svg.appendChild(el('text', { x: X(v), y: T + ph + 16, 'text-anchor': 'middle', 'font-size': 12 }, fmt(cx, v)));
+  }
+  for (let v = 0; v <= ay.max + 1e-9; v += ay.step) {
+    svg.appendChild(el('line', { x1: L, x2: L + pw, y1: Y(v), y2: Y(v), class: v ? 'grid' : 'axis' }));
+    svg.appendChild(el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12 }, fmt(cy, v)));
+  }
+  svg.appendChild(el('text', { x: L + pw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold' }, label(cx)));
+  const yl = el('text', { x: 14, y: T + ph / 2, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', transform: 'rotate(-90 14 ' + (T + ph / 2) + ')' }, label(cy));
+  svg.appendChild(yl);
+  const mx = median(pts.map(r => +r[cx])), my = median(pts.map(r => +r[cy]));
+  svg.appendChild(el('line', { x1: X(mx), x2: X(mx), y1: T, y2: T + ph, class: 'med' }));
+  svg.appendChild(el('line', { x1: L, x2: L + pw, y1: Y(my), y2: Y(my), class: 'med' }));
+  const showNums = pts.length <= 40;
+  for (const r of pts) {
+    const mine = myTeam && r.team_number === myTeam;
+    const d = el('circle', { cx: X(+r[cx]), cy: Y(+r[cy]), r: mine ? 8 : 6.5, class: 'dot' + (mine ? ' mine' : '') });
+    d.appendChild(el('title', {}, 'Team ' + r.team_number));
+    d.addEventListener('click', () => {
+      svg.querySelectorAll('.dot.sel').forEach(n => n.classList.remove('sel')); d.classList.add('sel');
+      const p = $('pick'); p.innerHTML = '';
+      const b = document.createElement('b'); b.textContent = 'Team ' + r.team_number;
+      p.append(b, ' · ' + label(cx) + ' ' + fmt(cx, r[cx]) + ' · ' + label(cy) + ' ' + fmt(cy, r[cy]) + ' · ');
+      const a = document.createElement('a'); a.href = '#'; a.textContent = 'Open team'; a.onclick = e => { e.preventDefault(); openTeam(r.team_number); };
+      p.appendChild(a);
+    });
+    svg.appendChild(d);
+    if (showNums) svg.appendChild(el('text', { x: X(+r[cx]) + 9, y: Y(+r[cy]) + 4, 'font-size': 11, 'pointer-events': 'none' }, r.team_number));
+  }
+  box.appendChild(svg);
+}
+
+function draw() { drawBars(); drawScatter(); }
+function saveSel() { store.set('chartSel', { bar: $('barStat').value, x: $('sx').value, y: $('sy').value }); }
+
+$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('statsEvent', eventKey); load(); });
+$('refresh').addEventListener('click', load);
+$('barStat').addEventListener('change', () => { saveSel(); drawBars(); });
+$('barTop').addEventListener('change', drawBars);
+$('sx').addEventListener('change', () => { saveSel(); drawScatter(); });
+$('sy').addEventListener('change', () => { saveSel(); drawScatter(); });
+setInterval(load, 60000);
+start();
+</script>
+</body>
+</html>
