@@ -19,7 +19,8 @@
   .wrap { max-width: 520px; margin: 0 auto; padding: 0 12px 24px; }
   header { position: sticky; top: 0; z-index: 5; background: #f7f0e6; padding: 8px 0 6px; border-bottom: 1px solid #dcc9bb; }
   .top { display: flex; align-items: center; gap: 8px; }
-  .top h1 { font-size: 20px; margin: 0; flex: 1; }
+  .top h1 { font-size: 20px; margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .homeBtn { flex: none; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 8px; border: 2px solid #7a1f2e; color: #7a1f2e; background: #fffaf2; text-decoration: none; }
   .top h1 small { font-weight: normal; color: #7a5a5f; font-size: 14px; }
   .mode { display: flex; border: 2px solid #7a1f2e; border-radius: 8px; overflow: hidden; }
   .mode button { border: 0; background: #fffaf2; color: #7a1f2e; font-size: 14px; padding: 6px 10px; font-weight: 600; }
@@ -81,6 +82,7 @@
 <div class="wrap">
 <header>
   <div class="top">
+    <a class="homeBtn" href="./">&lsaquo; Home</a>
     <h1>Scout <small id="subTitle"></small></h1>
     <div class="mode"><button id="modeMatch" class="on">Match</button><button id="modePit">Pit</button></div>
   </div>
@@ -181,8 +183,7 @@
 </section>
 </div>
 
-<div id="rev">Scout rev 2.40 &middot; 2026-12-18 &middot; Makes WatchDawg 2026 QR codes on any phone or tablet. Works offline, no login. Full history: CHANGELOG.md
-  &middot; <a class="home" href="./">Start page</a></div>
+<div id="rev">Scout rev 2.40 &middot; 2026-12-18 &middot; Makes WatchDawg 2026 QR codes on any phone or tablet. Works offline, no login. Full history: CHANGELOG.md</div>
 </div>
 
 <div class="dialog" id="dialog"><div class="box">
@@ -317,7 +318,7 @@
     document.querySelectorAll('[data-climb]').forEach(b => b.classList.toggle('on', +b.dataset.climb === M.climb));
     document.querySelectorAll('[data-count]').forEach(box => box.querySelector('.num').textContent = M[box.dataset.count]);
     document.querySelector('[data-tab="start"]').classList.toggle('need', !M.match || !M.team || M.alliance < 0);
-    $('subTitle').textContent = mode === 'pit' ? 'pit' : (M.team ? 'team ' + M.team + (M.match ? ', match ' + M.match : '') : '');
+    $('subTitle').textContent = mode === 'pit' ? 'pit' : (M.team ? M.team + (M.match ? ' · M' + M.match : '') : '');
   }
 
   // ---------------- Pit ----------------
