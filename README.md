@@ -49,6 +49,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/picks.html` | Picklist: shared pick order for alliance selection (strategy and admin edit) |
 | `app/offline.js` | Shared by the data pages: saves what they read so they work offline (amber "showing data saved" line), or "No Data Available (Offline)" if nothing is saved |
 | `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
+| `app/users.html` | User Admin: every login and its roles; admins give or remove roles (admin only) |
 | `app/data.html` | Advanced Settings: database exports, archive, device backup, server details, setup links |
 | `app/roles.js` | Which tabs and pages each role sees (the database still enforces what each login can do) |
 | `app/settings.html` | Old address: forwards to the start page (sign-in lives there now) |
