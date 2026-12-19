@@ -83,7 +83,7 @@
 <header>
   <div class="top">
     <a class="homeBtn" href="./">&lsaquo; Home</a>
-    <h1><span id="titleWord">Scout</span> <small id="subTitle"></small></h1>
+    <h1><small id="subTitle"></small></h1>
     <div class="mode"><button id="modeMatch" class="on">Match</button><button id="modePit">Pit</button></div>
   </div>
   <div class="tabs" id="matchTabs">
@@ -318,9 +318,7 @@
     document.querySelectorAll('[data-climb]').forEach(b => b.classList.toggle('on', +b.dataset.climb === M.climb));
     document.querySelectorAll('[data-count]').forEach(box => box.querySelector('.num').textContent = M[box.dataset.count]);
     document.querySelector('[data-tab="start"]').classList.toggle('need', !M.match || !M.team || M.alliance < 0);
-    const note = mode === 'pit' ? 'pit' : (M.team ? M.team + (M.match ? ' · Match ' + M.match : '') : '');
-    $('subTitle').textContent = note;
-    $('titleWord').style.display = mode === 'match' && M.team ? 'none' : '';  // room for the note on small phones
+    $('subTitle').textContent = mode === 'match' && M.team ? M.team + (M.match ? ' · Match ' + M.match : '') : '';
   }
 
   // ---------------- Pit ----------------
