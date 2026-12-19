@@ -4,7 +4,7 @@ Free, open-source scouting backend for FIRST Robotics Competition teams, from
 Dawgma, FRC Team 1712.
 
 Keep your existing scouting app. Scouts' devices show a QR code after each match; a
-scout lead scans it with a Bluetooth scanner into the **Scan Station**, which uploads it
+scout lead scans it with a QR scanner into the **Scan Station**, which uploads it
 live over cellular to your team's own database.
 
 - **Your data stays yours.** Each team uses its own free [Supabase](https://supabase.com)
