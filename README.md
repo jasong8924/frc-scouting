@@ -38,6 +38,8 @@ Use the hosted app at **APP_URL_TBD**, or host your own copy (below).
 | `sql/install.sql` | Installs or upgrades the database. Safe to re-run. |
 | `sql/presets/` | Ready-made field maps and stats views for known scouting apps |
 | `app/index.html` | Start page: buttons to every page, who's signed in, saving data for offline use |
+| `app/scout.html` | Scout a Match: makes WatchDawg 2026 match and pit QR codes on any phone or tablet (no login, works offline) |
+| `app/qrcode.js` | QR code generator used by the Scout page (Kazuhiko Arase, MIT) |
 | `app/scan.html` | Scan Station page |
 | `app/stats.html` | Statistics: team rankings for an event (any team login, phone-friendly) |
 | `app/charts.html` | Charts: team ranking bars and a scatter plot comparing all teams (any team login) |

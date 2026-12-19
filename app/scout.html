@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a1f2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scout">
+<title>Scout a Match</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: -apple-system, Roboto, sans-serif; margin: 0; background: #f7f0e6; color: #2b1519;
+         touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 12px 24px; }
+  header { position: sticky; top: 0; z-index: 5; background: #f7f0e6; padding: 8px 0 6px; border-bottom: 1px solid #dcc9bb; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .top h1 { font-size: 20px; margin: 0; flex: 1; }
+  .top h1 small { font-weight: normal; color: #7a5a5f; font-size: 14px; }
+  .mode { display: flex; border: 2px solid #7a1f2e; border-radius: 8px; overflow: hidden; }
+  .mode button { border: 0; background: #fffaf2; color: #7a1f2e; font-size: 14px; padding: 6px 10px; font-weight: 600; }
+  .mode button.on { background: #7a1f2e; color: #fff; }
+  .tabs { display: flex; gap: 4px; margin-top: 8px; }
+  .tabs button { flex: 1; border: 0; border-radius: 8px; padding: 9px 2px; font-size: 14px; font-weight: 600;
+                 background: #e8d9cc; color: #5a1822; position: relative; }
+  .tabs button.on { background: #7a1f2e; color: #fff; }
+  .tabs button.need::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #dc2626; }
+  section { display: none; padding-top: 12px; } section.on { display: block; }
+  label.f { display: block; font-size: 14px; color: #6b4a4f; margin: 12px 0 4px; font-weight: 600; }
+  input[type=text], input[type=number], input[inputmode], textarea {
+    width: 100%; font-size: 20px; padding: 10px 12px; border: 2px solid #c9b3a6; border-radius: 10px; background: #fffaf2; color: #2b1519; font-family: inherit; }
+  input:focus, textarea:focus { outline: none; border-color: #7a1f2e; }
+  textarea { font-size: 17px; min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 8px; } .row > * { flex: 1; }
+  .ally button { font-size: 20px; font-weight: 700; padding: 16px; border-radius: 10px; border: 3px solid transparent; }
+  .ally .red { background: #f3c9c9; color: #7f1d1d; } .ally .blue { background: #c9daf3; color: #1e3a8a; }
+  .ally .red.on { background: #dc2626; color: #fff; border-color: #7f1d1d; }
+  .ally .blue.on { background: #2563eb; color: #fff; border-color: #1e3a8a; }
+  .tog { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 8px 0; padding: 16px;
+         font-size: 18px; font-weight: 600; border-radius: 10px; border: 2px solid #c9b3a6; background: #fffaf2; color: #2b1519; text-align: left; }
+  .tog::after { content: ''; width: 26px; height: 26px; border-radius: 6px; border: 2px solid #7a1f2e; flex: none; margin-left: 10px; }
+  .tog.on { background: #7a1f2e; color: #fff; border-color: #7a1f2e; }
+  .tog::after { display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; }
+  .tog.on::after { content: '\2713'; background: #fff; border-color: #fff; color: #7a1f2e; }
+  .counter { background: #fffaf2; border: 2px solid #c9b3a6; border-radius: 12px; padding: 10px; margin: 8px 0; }
+  .counter .name { font-size: 16px; font-weight: 600; color: #6b4a4f; text-align: center; }
+  .counter .num { font-size: 64px; font-weight: 800; text-align: center; line-height: 1.1; color: #7a1f2e; font-variant-numeric: tabular-nums; }
+  .counter .row { margin-top: 6px; }
+  .counter button { font-size: 22px; font-weight: 700; padding: 14px 0; border-radius: 10px; border: 0; background: #7a1f2e; color: #fff; }
+  .counter button.minus { background: #e8d9cc; color: #5a1822; }
+  .counter .big button { font-size: 30px; padding: 20px 0; }
+  .seg { display: flex; gap: 6px; } .seg button { flex: 1; font-size: 18px; font-weight: 700; padding: 16px 0; border-radius: 10px;
+         border: 2px solid #c9b3a6; background: #fffaf2; color: #2b1519; }
+  .seg button.on { background: #7a1f2e; color: #fff; border-color: #7a1f2e; }
+  .next { display: block; width: 100%; margin-top: 18px; font-size: 19px; font-weight: 700; padding: 16px; border: 0; border-radius: 12px; background: #7a1f2e; color: #fff; }
+  .next.alt { background: #fffaf2; color: #7a1f2e; border: 2px solid #7a1f2e; }
+  .missing { background: #fef2f2; border: 2px solid #dc2626; color: #7f1d1d; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+  .missing a { color: #7f1d1d; font-weight: 700; }
+  .qr { background: #fff; border-radius: 12px; padding: 10px; text-align: center; }
+  .qr svg, .qr img { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
+  .qrhead { text-align: center; font-size: 22px; font-weight: 800; margin: 4px 0 8px; }
+  .line { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #6b4a4f; word-break: break-all; margin-top: 8px; }
+  .hint { font-size: 13px; color: #7a5a5f; margin-top: 6px; }
+  details { margin-top: 18px; } summary { font-weight: 700; color: #7a1f2e; font-size: 16px; padding: 6px 0; }
+  .recent button { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; font-size: 15px; border-radius: 8px;
+                   border: 1px solid #c9b3a6; background: #fffaf2; color: #2b1519; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips .tog { width: auto; flex: 1 1 40%; margin: 0; padding: 12px; font-size: 16px; }
+  .dialog { position: fixed; inset: 0; background: rgba(43,21,25,.6); display: none; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
+  .dialog.on { display: flex; } .dialog .box { background: #f7f0e6; border-radius: 14px; padding: 12px; width: 100%; max-width: 480px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dcc9bb; color: #888; font-size: 12px; }
+  a.home { color: #7a1f2e; font-size: 14px; }
+</style>
+<script src="qrcode.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="top">
+    <h1>Scout <small id="subTitle"></small></h1>
+    <div class="mode"><button id="modeMatch" class="on">Match</button><button id="modePit">Pit</button></div>
+  </div>
+  <div class="tabs" id="matchTabs">
+    <button data-tab="start" class="on">Start</button>
+    <button data-tab="auto">Auto</button>
+    <button data-tab="teleop">Teleop</button>
+    <button data-tab="end">Endgame</button>
+    <button data-tab="qr">QR</button>
+  </div>
+</header>
+
+<!-- ============ MATCH ============ -->
+<div id="matchMode">
+<section id="t-start" class="on">
+  <label class="f" for="scoutName">Your name</label>
+  <input type="text" id="scoutName" autocomplete="name" placeholder="First and last">
+  <div class="row">
+    <div><label class="f" for="matchNum">Match #</label><input id="matchNum" inputmode="numeric" pattern="[0-9]*" placeholder="12"></div>
+    <div><label class="f" for="teamNum">Team #</label><input id="teamNum" inputmode="numeric" pattern="[0-9]*" placeholder="1712"></div>
+  </div>
+  <label class="f">Alliance</label>
+  <div class="row ally"><button class="red" data-ally="0">Red</button><button class="blue" data-ally="1">Blue</button></div>
+  <button class="next" data-go="auto">Auto ›</button>
+</section>
+
+<section id="t-auto">
+  <button class="tog" data-flag="autoClimb">Climbed in auto</button>
+  <div class="counter" data-count="autoFuel"></div>
+  <button class="next" data-go="teleop">Teleop ›</button>
+</section>
+
+<section id="t-teleop">
+  <div class="counter" data-count="teleFuel"></div>
+  <button class="tog" data-flag="playedDefense">Played defense</button>
+  <button class="tog" data-flag="defended">Got defended</button>
+  <button class="tog" data-flag="passedFuel">Passed fuel</button>
+  <button class="next" data-go="end">Endgame ›</button>
+</section>
+
+<section id="t-end">
+  <label class="f">Climb</label>
+  <div class="seg" id="climbSeg">
+    <button data-climb="0">None</button><button data-climb="1">L1</button><button data-climb="2">L2</button><button data-climb="3">L3</button>
+  </div>
+  <button class="tog" data-flag="penalty">Penalized</button>
+  <button class="tog" data-flag="deadBot">Dead bot</button>
+  <label class="f" for="notes">Notes (optional)</label>
+  <textarea id="notes" placeholder="Anything the numbers don't show"></textarea>
+  <button class="next" data-go="qr">Make QR code ›</button>
+</section>
+
+<section id="t-qr">
+  <div id="qrMissing" class="missing" style="display:none"></div>
+  <div id="qrShow" style="display:none">
+    <div class="qrhead" id="qrHead"></div>
+    <div class="qr" id="qrBox"></div>
+    <div class="hint">Hold it steady in front of the Scan Station scanner. Turn your screen brightness up if it won't read.</div>
+    <div class="line" id="qrLine"></div>
+    <button class="next" id="newMatch">Next match ›</button>
+  </div>
+  <details class="recent"><summary>Show an earlier QR code</summary><div id="recentList"></div></details>
+</section>
+</div>
+
+<!-- ============ PIT ============ -->
+<div id="pitMode" style="display:none">
+<section class="on">
+  <div class="grid2">
+    <div><label class="f" for="p_team">Team #</label><input id="p_team" inputmode="numeric" pattern="[0-9]*"></div>
+    <div><label class="f" for="p_name">Robot name</label><input type="text" id="p_name"></div>
+    <div><label class="f" for="p_weight">Weight (lb)</label><input id="p_weight" inputmode="decimal"></div>
+    <div><label class="f" for="p_cap">Fuel capacity</label><input id="p_cap" inputmode="numeric" pattern="[0-9]*"></div>
+    <div><label class="f" for="p_len">Frame length (in)</label><input id="p_len" inputmode="decimal"></div>
+    <div><label class="f" for="p_wid">Frame width (in)</label><input id="p_wid" inputmode="decimal"></div>
+    <div><label class="f" for="p_motor">Motor type</label><input type="text" id="p_motor" placeholder="Kraken, Neo..."></div>
+    <div><label class="f" for="p_drive">Drive type</label><input type="text" id="p_drive" placeholder="Swerve, tank..."></div>
+  </div>
+  <label class="f">Climb</label>
+  <div class="chips"><button class="tog" data-pit="L1">L1</button><button class="tog" data-pit="L2">L2</button>
+    <button class="tog" data-pit="L3">L3</button><button class="tog" data-pit="autoClimb">Auto climb</button></div>
+  <label class="f">Goes through</label>
+  <div class="chips"><button class="tog" data-pit="trench">Trench</button><button class="tog" data-pit="bump">Bump</button></div>
+  <label class="f">Intake</label>
+  <div class="chips"><button class="tog" data-pit="ground">Ground</button><button class="tog" data-pit="human">Human player</button></div>
+  <label class="f">Auto start</label>
+  <div class="chips"><button class="tog" data-pit="left">Left</button><button class="tog" data-pit="mid">Mid</button><button class="tog" data-pit="right">Right</button></div>
+  <label class="f" for="p_aim">Where it aims / scores</label><input type="text" id="p_aim" placeholder="hub">
+  <label class="f" for="p_extra">Extra notes</label><textarea id="p_extra"></textarea>
+  <button class="next" id="pitMake">Make QR code</button>
+  <div id="pitMissing" class="missing" style="display:none;margin-top:12px"></div>
+  <div id="pitShow" style="display:none;margin-top:12px">
+    <div class="qrhead" id="pitHead"></div>
+    <div class="qr" id="pitBox"></div>
+    <div class="line" id="pitLine"></div>
+    <button class="next alt" id="pitNew">New pit entry</button>
+  </div>
+</section>
+</div>
+
+<div id="rev">Scout rev 2.37 &middot; 2026-12-18 &middot; Makes WatchDawg 2026 QR codes on any phone or tablet. Works offline, no login. Full history: CHANGELOG.md
+  &middot; <a class="home" href="./">Start page</a></div>
+</div>
+
+<div class="dialog" id="dialog"><div class="box">
+  <div class="qrhead" id="dlgHead"></div><div class="qr" id="dlgBox"></div><div class="line" id="dlgLine"></div>
+  <button class="next alt" id="dlgClose">Close</button>
+</div></div>
+
+<script>
+/* Makes the same QR codes as the WatchDawg Android app, so the Scan Station and the
+   database presets read them unchanged. Field order is fixed: see android/README.md
+   and sql/presets/watchdawg-2026.sql before changing anything below. */
+(function () {
+  const $ = id => document.getElementById(id);
+  const K = { match: 'scout.match', pit: 'scout.pit', name: 'scout.name', recent: 'scout.recent', mode: 'scout.mode' };
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  // Free text: commas would shift every field after them; line breaks and non-ASCII
+  // characters don't come through a Bluetooth scanner reliably.
+  const clean = s => String(s || '').replace(/,/g, ';').replace(/[\r\n\t]+/g, ' ')
+                       .normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/ {2,}/g, ' ').trim();
+  const digits = s => String(s || '').replace(/\D/g, '');
+
+  function qrSvg(text) {
+    const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make();
+    return q.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+  }
+
+  // ---------------- Match ----------------
+  const blank = () => ({ match: '', team: '', alliance: -1, autoClimb: 0, autoFuel: 0, playedDefense: 0, defended: 0,
+                         passedFuel: 0, teleFuel: 0, climb: 0, penalty: 0, deadBot: 0, notes: '' });
+  let M = Object.assign(blank(), load(K.match, {}));
+  const save = () => store(K.match, M);
+
+  $('scoutName').value = load(K.name, '');
+  $('matchNum').value = M.match; $('teamNum').value = M.team; $('notes').value = M.notes;
+  $('scoutName').oninput = e => store(K.name, e.target.value);
+  $('matchNum').oninput = e => { M.match = digits(e.target.value); save(); paint(); };
+  $('teamNum').oninput = e => { M.team = digits(e.target.value); save(); paint(); };
+  $('notes').oninput = e => { M.notes = e.target.value; save(); };
+
+  document.querySelectorAll('[data-ally]').forEach(b => b.onclick = () => { M.alliance = +b.dataset.ally; save(); paint(); });
+  document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const f = b.dataset.flag; M[f] = M[f] ? 0 : 1; save(); paint(); });
+  document.querySelectorAll('[data-climb]').forEach(b => b.onclick = () => { M.climb = +b.dataset.climb; save(); paint(); });
+
+  const NAMES = { autoFuel: 'Fuel scored in auto', teleFuel: 'Fuel scored in teleop' };
+  document.querySelectorAll('[data-count]').forEach(box => {
+    const f = box.dataset.count;
+    box.innerHTML = '<div class="name">' + NAMES[f] + '</div><div class="num"></div>' +
+      '<div class="row big"><button class="minus" data-d="-1">−1</button><button data-d="1">+1</button></div>' +
+      '<div class="row"><button class="minus" data-d="-10">−10</button><button class="minus" data-d="-5">−5</button>' +
+      '<button data-d="5">+5</button><button data-d="10">+10</button></div>';
+    box.querySelectorAll('button').forEach(b => b.onclick = () => {
+      M[f] = Math.max(0, M[f] + +b.dataset.d); save(); paint();
+      if (navigator.vibrate) navigator.vibrate(15);
+    });
+  });
+
+  function missing() {
+    const m = [];
+    if (!clean($('scoutName').value)) m.push(['your name', 'start']);
+    if (!M.match) m.push(['the match #', 'start']);
+    if (!M.team) m.push(['the team #', 'start']);
+    if (M.alliance < 0) m.push(['Red or Blue', 'start']);
+    return m;
+  }
+
+  // 16 fields, format "watchdawg-2026" (same order as the Android app)
+  function matchLine() {
+    return [M.team, M.match, M.autoClimb, M.autoFuel, M.playedDefense, M.defended, M.passedFuel, M.teleFuel,
+            M.climb === 1 ? 1 : 0, M.climb === 2 ? 1 : 0, M.climb === 3 ? 1 : 0,
+            M.penalty, M.deadBot, M.alliance, clean(M.notes), clean($('scoutName').value)].join(',');
+  }
+
+  let tab = 'start';
+  function show(t) {
+    tab = t;
+    document.querySelectorAll('#matchTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    document.querySelectorAll('#matchMode section').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
+    if (t === 'qr') renderQr();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('#matchTabs button').forEach(b => b.onclick = () => show(b.dataset.tab));
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+
+  function renderQr() {
+    const m = missing();
+    $('qrMissing').style.display = m.length ? '' : 'none';
+    $('qrShow').style.display = m.length ? 'none' : '';
+    if (m.length) {
+      $('qrMissing').innerHTML = 'Before the QR code: enter ' + m.map(x => x[0]).join(', ') +
+        '. <a href="#" id="goStart">Go to Start</a>';
+      $('goStart').onclick = e => { e.preventDefault(); show('start'); };
+      return;
+    }
+    const line = matchLine();
+    $('qrHead').textContent = 'Match ' + M.match + ' · Team ' + M.team + ' · ' + (M.alliance ? 'Blue' : 'Red');
+    $('qrBox').innerHTML = qrSvg(line);
+    $('qrLine').textContent = line;
+    // remember it so it can be shown again if the scan was missed
+    let r = load(K.recent, []).filter(x => x.line !== line && !(x.match === M.match && x.team === M.team));
+    r.unshift({ match: M.match, team: M.team, alliance: M.alliance, line, at: Date.now() });
+    store(K.recent, r.slice(0, 30)); paintRecent();
+  }
+
+  $('newMatch').onclick = () => {
+    const next = M.match ? String(+M.match + 1) : '';
+    M = blank(); M.match = next; save();
+    $('matchNum').value = M.match; $('teamNum').value = ''; $('notes').value = '';
+    paint(); show('start'); $('teamNum').focus();
+  };
+
+  function paintRecent() {
+    const r = load(K.recent, []), el = $('recentList');
+    el.innerHTML = r.length ? '' : '<div class="hint">None yet.</div>';
+    r.forEach(x => {
+      const b = document.createElement('button');
+      b.textContent = 'Match ' + x.match + ' · Team ' + x.team + ' · ' + (x.alliance == 1 ? 'Blue' : 'Red');
+      b.onclick = () => openDialog(b.textContent, x.line);
+      el.appendChild(b);
+    });
+  }
+  function openDialog(head, line) {
+    $('dlgHead').textContent = head; $('dlgBox').innerHTML = qrSvg(line); $('dlgLine').textContent = line;
+    $('dialog').classList.add('on');
+  }
+  $('dlgClose').onclick = () => $('dialog').classList.remove('on');
+
+  function paint() {
+    document.querySelectorAll('[data-ally]').forEach(b => b.classList.toggle('on', +b.dataset.ally === M.alliance));
+    document.querySelectorAll('[data-flag]').forEach(b => b.classList.toggle('on', !!M[b.dataset.flag]));
+    document.querySelectorAll('[data-climb]').forEach(b => b.classList.toggle('on', +b.dataset.climb === M.climb));
+    document.querySelectorAll('[data-count]').forEach(box => box.querySelector('.num').textContent = M[box.dataset.count]);
+    document.querySelector('[data-tab="start"]').classList.toggle('need', !M.match || !M.team || M.alliance < 0);
+    $('subTitle').textContent = mode === 'pit' ? 'pit' : (M.team ? 'team ' + M.team + (M.match ? ', match ' + M.match : '') : '');
+  }
+
+  // ---------------- Pit ----------------
+  const PIT_TEXT = ['p_team', 'p_name', 'p_weight', 'p_cap', 'p_len', 'p_wid', 'p_motor', 'p_drive', 'p_aim', 'p_extra'];
+  let P = load(K.pit, {});
+  PIT_TEXT.forEach(id => { $(id).value = P[id] || ''; $(id).oninput = e => { P[id] = e.target.value; store(K.pit, P); }; });
+  document.querySelectorAll('[data-pit]').forEach(b => {
+    b.classList.toggle('on', !!P[b.dataset.pit]);
+    b.onclick = () => { P[b.dataset.pit] = !P[b.dataset.pit]; b.classList.toggle('on', P[b.dataset.pit]); store(K.pit, P); };
+  });
+  const both = (a, b, an, bn) => a && b ? 'both' : a ? an : b ? bn : '';
+
+  // 14 fields, format "watchdawg-2026-pit"; the word choices match what the Android app sends
+  function pitLine() {
+    const t = id => clean(P[id]);
+    const climb = (P.L1 ? 'L1-' : '') + (P.L2 ? 'L2-' : '') + (P.L3 ? 'L3-' : '') + (P.autoClimb ? 'Auto CLimb' : '');
+    const start = (P.left ? 'Left-' : '') + (P.mid ? 'Mid-' : '') + (P.right ? 'Right-' : '');
+    return [digits(P.p_team), t('p_weight'), t('p_cap'), t('p_motor'), t('p_drive'), t('p_len'), t('p_wid'),
+            climb, both(P.trench, P.bump, 'trench', 'bump'), both(P.ground, P.human, 'ground', 'human player'),
+            t('p_aim'), start, t('p_extra'), t('p_name')].join(',');
+  }
+  $('pitMake').onclick = () => {
+    const ok = !!digits(P.p_team);
+    $('pitMissing').style.display = ok ? 'none' : ''; $('pitShow').style.display = ok ? '' : 'none';
+    if (!ok) { $('pitMissing').textContent = 'Enter the team number first.'; return; }
+    const line = pitLine();
+    $('pitHead').textContent = 'Pit · Team ' + digits(P.p_team);
+    $('pitBox').innerHTML = qrSvg(line); $('pitLine').textContent = line;
+    $('pitShow').scrollIntoView({ behavior: 'smooth' });
+  };
+  $('pitNew').onclick = () => {
+    P = {}; store(K.pit, P);
+    PIT_TEXT.forEach(id => $(id).value = '');
+    document.querySelectorAll('[data-pit]').forEach(b => b.classList.remove('on'));
+    $('pitShow').style.display = 'none'; window.scrollTo(0, 0); $('p_team').focus();
+  };
+
+  // ---------------- Mode ----------------
+  let mode = load(K.mode, 'match');
+  function setMode(m) {
+    mode = m; store(K.mode, m);
+    $('modeMatch').classList.toggle('on', m === 'match'); $('modePit').classList.toggle('on', m === 'pit');
+    $('matchMode').style.display = m === 'match' ? '' : 'none'; $('matchTabs').style.display = m === 'match' ? '' : 'none';
+    $('pitMode').style.display = m === 'pit' ? '' : 'none';
+    paint();
+  }
+  $('modeMatch').onclick = () => setMode('match');
+  $('modePit').onclick = () => setMode('pit');
+
+  setMode(mode); paintRecent(); paint();
+
+  // keep the page on the device so it opens with no connection
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
