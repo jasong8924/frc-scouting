@@ -110,19 +110,24 @@ event use the current one automatically; others pick it under **Event & Station*
    It contains no password.
 4. Each person signs in with their own email and password.
 
-### Setting up the scan iPad
+### Setting up the scan tablet
 
-1. Open the setup link in **Safari** (not Chrome). It opens the start page with the server filled in; sign in there with the scanning login.
-2. Tap **Share** > **Add to Home Screen**. Always open the Scan Station from that icon.
-   This keeps scans saved on the iPad if the connection drops, and stops iOS from
-   clearing them.
-3. Pair the Bluetooth QR scanner under **Settings** > **Bluetooth**. Most scanners pair
+Dawgma uses an Android tablet; an iPad works too.
+
+1. Open the setup link on the tablet. It opens the start page with the server filled in;
+   sign in there with the scanning login (the `scanner` role).
+2. Add the app to the Home Screen and always open the Scan Station from that icon. This
+   keeps scans saved on the tablet if the connection drops.
+   - **Android (Chrome):** tap the **⋮** menu > **Add to Home screen** (or **Install app**).
+   - **iPad:** use **Safari** (not Chrome), tap **Share** > **Add to Home Screen**. This also
+     stops iOS from clearing saved scans.
+3. Pair the Bluetooth QR scanner in the tablet's **Bluetooth** settings. Most scanners pair
    as a keyboard and need their "Enter after scan" (CR suffix) setting turned on; see
    the scanner's manual.
 4. Under **Event & Station**, pick the **Event** from the list and fill in **Station name**. The
    event in use always shows at the top of the screen (amber if it isn't set or isn't
    in the list).
-5. A cellular iPad is best: venue Wi-Fi is often unreliable or blocked.
+5. A tablet with cellular data is best: venue Wi-Fi is often unreliable or blocked.
 
 ### Using it at an event
 
@@ -130,14 +135,14 @@ event use the current one automatically; others pick it under **Event & Station*
 - **Green** = match scan saved. **Purple** = pit scan saved. **Orange** = updated an
   earlier scan. **Amber** = already scanned, discarded, or saved as suspect. **Red** = error.
 - Check the top of the screen: green **Signed in: (email)** means scans upload. Red
-  **NOT SIGNED IN** means scans are kept on the iPad and held. At the next sign-in you're
+  **NOT SIGNED IN** means scans are kept on the tablet and held. At the next sign-in you're
   asked whether to upload or discard them (useful if they were test scans).
   A **viewer** login can still scan: the status box turns amber ("Scan allowed: stored on
   this device for review") and each scan is held on the device until a scout lead or admin
-  signs in on it. Scan stations should use a **scout_lead** login.
+  signs in on it. Scan stations should use the **scanner** login.
 - **Pending** counts scans waiting for a connection. They upload on their own.
 - Tap **Online** in the top bar to switch to **Offline (manual)**, e.g. on a weak signal
-  that keeps timing out. Scans stay on the iPad (status box turns blue) until you tap it
+  that keeps timing out. Scans stay on the tablet (status box turns blue) until you tap it
   again, then everything waiting uploads.
 - The two lines under the status bar show what this device has done since the last
   **Start fresh**, and what the database holds for the current event from all devices
@@ -155,17 +160,17 @@ event use the current one automatically; others pick it under **Event & Station*
   number** itself was wrong, the corrected scan is added as new: open **Fix a Scan** (start
   page, or the link above the activity list) and tap **Remove from stats** on the wrong one.
 - **See or edit a scan's fields:** tap any scan in Recent activity to see each value with its
-  name (Team, Match, Auto fuel, Notes...). Signed in as a scout lead, open **Fix a Scan** and tap
+  name (Team, Match, Auto fuel, Notes...). Signed in as the scanner or a scout lead, open **Fix a Scan** and tap
   **Edit values** (admins can also tap **Edit** here), change the values and tap **Save changes**. A scan still waiting to upload is changed before
   it goes; an uploaded scan is saved again as the edited version, and the original stays on
   record, marked replaced (Fix a Scan can restore it). Editing an uploaded scan needs a connection.
 - **A scan that looks wrong** (too few fields, two codes read as one, or extra pieces
   ending in an empty field): a box says why before anything is saved. **Discard** and scan
   the code again, or **Save Anyway** to keep it for the record. Either way it never replaces
-  a good scan, and a saved one is left out of stats until a scout lead accepts it.
+  a good scan, and a saved one is left out of stats until it is accepted in **Fix a Scan**.
 - **View Full Log** (above the activity list) shows everything this device has done, with
   filters and search, and can download it.
-- start page > **Advanced Settings** > **Download Backup** saves every scan made on the iPad as a CSV file.
+- start page > **Advanced Settings** > **Download Backup** saves every scan made on the tablet as a CSV file.
   Do this at the end of each day.
 
 ## 9. Test before your first event
@@ -220,7 +225,7 @@ opened online, and the app opens with no connection at all.
   edits) until the connection is back, and **Fix a Scan** needs a connection. Pages reload with
   fresh data on their own when the connection returns.
 - The Scan Station always works offline: scans wait on the device and upload later.
-- On an iPad, use Safari and the Home Screen icon. Signing out (or signing in as someone else)
+- Open the app from the Home Screen icon (on an iPad, added from Safari). Signing out (or signing in as someone else)
   on the start page clears that device's saved data.
 
 ## After every event
