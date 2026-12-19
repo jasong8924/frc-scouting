@@ -144,7 +144,8 @@
     <div class="line" id="qrLine"></div>
     <button class="next" id="newMatch">Next match ›</button>
   </div>
-  <details class="recent"><summary>Show an earlier QR code</summary><div id="recentList"></div></details>
+  <details class="recent"><summary>Show an earlier QR code</summary><div id="recentList"></div>
+    <button class="next alt" id="clearRecent" style="display:none">Clear earlier QR codes</button></details>
 </section>
 </div>
 
@@ -298,6 +299,7 @@
 
   function paintRecent() {
     const r = load(K.recent, []), el = $('recentList');
+    $('clearRecent').style.display = r.length ? '' : 'none';
     el.innerHTML = r.length ? '' : '<div class="hint">None yet.</div>';
     r.forEach(x => {
       const b = document.createElement('button');
@@ -310,6 +312,10 @@
     $('dlgHead').textContent = head; $('dlgBox').innerHTML = qrSvg(line); $('dlgLine').textContent = line;
     $('dialog').classList.add('on');
   }
+  $('clearRecent').onclick = () => {
+    if (!confirm('Clear the earlier QR codes saved on this phone?\n\nScans already taken by the Scan Station are not affected.')) return;
+    store(K.recent, []); paintRecent();
+  };
   $('dlgClose').onclick = () => $('dialog').classList.remove('on');
 
   function paint() {
