@@ -29,7 +29,8 @@ live over cellular to your team's own database.
 
 Follow [docs/SETUP.md](docs/SETUP.md) (about 20 minutes).
 
-Use the hosted app at **APP_URL_TBD**, or host your own copy (below).
+Use the hosted app at **https://jasong8924.github.io/frc-scouting/**, or host your own copy (below).
+Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on their phones to make QR codes.
 
 ## What's in here
 
