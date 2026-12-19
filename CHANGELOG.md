@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.43 | 2026-12-19 | Start page: Sign Out on the left, signed-in email and role stacked on the right; page height stays steady during the offline save (fixes the iPhone Home Screen app bouncing back instead of scrolling to the bottom). Scout a Match: Clear earlier QR codes button |
 | 2.42 | 2026-12-18 | Docs: SETUP.md describes the scan tablet as Android (Chrome, Add to Home screen) with iPad steps kept as an option; scan stations use the `scanner` login (was scout_lead); the scanner login can fix and accept scans in Fix a Scan. New team docs in the DAWGMA Robotics Team project: Executive Summary and User and Admin Manual. No app code changes |
 | 2.41 | 2026-12-18 | Start page: bulldog logo at the top right. Scout a Match: small Home button at the top left; the top bar shows the team and match in bold, centered (for example "1712 · Match 12") once a team is entered |
 | 2.40 | 2026-12-18 | New User Admin page (`app/users.html`, admin logins only, button on the start page): every login with its roles and last sign-in; tap a role to give or remove it; warns before removing your own admin. Database upgrade: `sql/upgrade-2.40-user-admin.sql` (applied to the live database): `list_users()` for admins, and the last admin can't be removed. Every page uses the WatchDawg bulldog as its browser tab and Home Screen icon |
