@@ -22,7 +22,11 @@
   #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
   #authBox { background: #fffaf2; border: 2px solid #7a1f2e; border-radius: 12px; padding: 12px 14px; margin: 10px 0 6px; }
   #authBox.out { border-color: #dc2626; }
-  #who { font-size: 15px; color: #2b1519; } #authBox.out #who { color: #dc2626; font-weight: bold; }
+  #authRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #authRow #signout { margin: 0; flex: none; }
+  #who { font-size: 15px; color: #2b1519; }
+  #who.in { text-align: right; line-height: 1.35; overflow-wrap: anywhere; }
+  #who .lbl { color: #7a5a5f; font-size: 13px; } #who .em { font-weight: bold; font-size: 14px; } #who .rl { color: #7a5a5f; } #authBox.out #who { color: #dc2626; font-weight: bold; }
   #authBox label { display: block; margin: 8px 0 2px; font-size: 13px; color: #555; }
   #authBox input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px; border: 1px solid #999; border-radius: 6px; }
   #authBox button { font-size: 16px; padding: 9px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
@@ -52,7 +56,7 @@
 </div>
 <div id="appName"></div>
 <div id="authBox">
-  <div id="who">Checking sign-in...</div>
+  <div id="authRow"><button id="signout" class="alt" type="button" style="display:none">Sign Out</button><div id="who">Checking sign-in...</div></div>
   <div id="signinForm" style="display:none">
     <label for="email">Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
     <label for="pass">Password</label><input type="password" id="pass" autocomplete="current-password">
@@ -64,7 +68,6 @@
       <div style="margin-top:6px">A setup link from your team lead fills these in for you.</div>
     </details>
   </div>
-  <button id="signout" class="alt" type="button" style="display:none">Sign Out</button>
   <div id="authMsg"></div>
 </div>
 <div id="saved"></div>
@@ -199,7 +202,20 @@
     $('signinForm').style.display = st.who === 'out' ? '' : 'none';
     $('signout').style.display = st.who === 'out' ? 'none' : '';
     if (st.who === 'out') $('who').textContent = cfg.url ? 'Not signed in. Sign in to use the scouting pages.' : 'No server set up on this device yet. Enter the server below, or open your team\'s setup link.';
-    else $('who').textContent = 'Signed in' + (st.email ? ': ' + st.email : '') + (st.roles && st.roles.length ? ' (' + st.roles.join(', ') + ')' : st.who === 'unknown' ? '' : ' (no role)');
+    else {
+      // Signed in: stacked lines on the right, Sign Out on the left
+      const w = $('who'); w.textContent = '';
+      const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; w.appendChild(d); };
+      line('lbl', 'Signed in:');
+      if (st.email) {  // wrap at the @ on narrow screens, not mid-word
+        line('em', '');
+        const at = st.email.indexOf('@'), em = w.lastChild;
+        if (at > 0) em.append(st.email.slice(0, at), document.createElement('wbr'), st.email.slice(at)); else em.textContent = st.email;
+      }
+      const roles = st.roles && st.roles.length ? st.roles.join(', ') : st.who === 'unknown' ? '' : 'no role';
+      if (roles) line('rl', roles);
+    }
+    $('who').className = st.who === 'out' ? '' : 'in';
   }
   window.onScoutRoles = applyButtons;
   applyButtons();
