@@ -2,10 +2,11 @@
 // with no connection. Pages load from the network when it answers (so updates
 // show up right away) and fall back to the saved copy when it doesn't.
 // Database data is saved separately, by offline.js.
-const SHELL = 'scout-pages-v3';
+const SHELL = 'scout-pages-v4';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 const PAGES = ['./', 'index.html', 'scan.html', 'log.html', 'stats.html', 'charts.html', 'team.html', 'plan.html', 'picks.html',
-  'fix.html', 'data.html', 'scout.html', 'users.html', 'config.js', 'offline.js', 'roles.js', 'qrcode.js'];
+  'fix.html', 'data.html', 'scout.html', 'users.html', 'config.js', 'offline.js', 'roles.js', 'qrcode.js',
+  'manifest.webmanifest', 'icons/favicon.ico', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

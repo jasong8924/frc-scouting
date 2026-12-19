@@ -55,6 +55,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/settings.html` | Old address: forwards to the start page (sign-in lives there now) |
 | `app/fix.html` | Fix a Scan: scout leads remove, restore, count or move scans |
 | `app/log.html` | Full activity log for a Scan Station device (filter, search, download) |
+| `app/icons/`, `app/manifest.webmanifest` | Browser tab and Home Screen icon (WatchDawg bulldog) |
 | `app/config.js` | Optional server details for self-hosted copies |
 | `android/` | WatchDawg, Team 1712's Android scouting app that makes the QR codes (open in Android Studio) |
 | `docs/SETUP.md` | Team setup checklist |
