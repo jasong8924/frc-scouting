@@ -52,6 +52,7 @@ Use the hosted app at **APP_URL_TBD**, or host your own copy (below).
 | `app/fix.html` | Fix a Scan: scout leads remove, restore, count or move scans |
 | `app/log.html` | Full activity log for a Scan Station device (filter, search, download) |
 | `app/config.js` | Optional server details for self-hosted copies |
+| `android/` | WatchDawg, Team 1712's Android scouting app that makes the QR codes (open in Android Studio) |
 | `docs/SETUP.md` | Team setup checklist |
 | `docs/QR-FORMAT.md` | Mapping your QR fields |
 | `CHANGELOG.md` | What changed in each version |
