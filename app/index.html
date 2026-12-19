@@ -36,8 +36,9 @@
   #saved { font-size: 14px; color: #555; margin: 4px 0 0; }
   #saved.off { color: #fde68a; background: #451a03; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
   #saved a { color: #7a1f2e; }
-  #progress { display: none; margin: 8px 0 4px; }
-  #progress.on { display: block; }
+  #progress { display: block; visibility: hidden; margin: 8px 0 4px; }  /* space kept so the page height never jumps (iOS scroll bug) */
+  #progress.on { visibility: visible; }
+  #progress.gone { display: none; }
   #progress .track { height: 10px; background: #e5e5e5; border-radius: 5px; overflow: hidden; }
   #progress .fill { height: 100%; width: 0; background: #16a34a; border-radius: 5px; transition: width .4s linear; }
   #progress .label { font-size: 13px; color: #555; margin-top: 4px; }
@@ -117,7 +118,7 @@
   const NAMES = { 'stats.html': 'Statistics', 'team.html': 'Team Overview', 'plan.html': 'Match Planning', 'picks.html': 'Picklist' };
   function progress(pct, text) {
     const box = document.getElementById('progress');
-    box.className = pct === null ? '' : 'on';
+    box.className = pct === null ? (box.classList.contains('gone') ? 'gone' : '') : 'on';
     if (pct === null) return;
     box.querySelector('.fill').style.width = Math.min(100, pct) + '%';
     box.querySelector('.label').textContent = text;
@@ -148,7 +149,7 @@
       progress((i + 1) / n * 100, label);
     }
     progress(100, 'Saved for offline use');
-    saving = false; showSaved();
+    saving = false; showSaved(); refreshScroll();
     setTimeout(() => { if (!saving) progress(null); }, 1500);
   }
   window.addEventListener('offline', () => showSaved());
@@ -163,6 +164,7 @@
     document.getElementById('teamTitle').textContent = name;
     document.getElementById('appName').textContent = 'FRC Scouting';
     document.title = name + ' Scouting';
+    refreshScroll();
   }
   try { showTeam(JSON.parse(localStorage.getItem('teamInfo'))); } catch {}
   showSaved();
@@ -198,6 +200,7 @@
     // Signed out: only Scout a Match and the sign-in box (no Scan Station button, no saved-data line)
     if (st.who === 'out') $('scanLink').style.display = 'none';
     $('saved').style.display = st.who === 'out' ? 'none' : '';
+    $('progress').classList.toggle('gone', st.who === 'out');
     $('authBox').className = st.who === 'out' ? 'out' : '';
     $('signinForm').style.display = st.who === 'out' ? '' : 'none';
     $('signout').style.display = st.who === 'out' ? 'none' : '';
@@ -217,6 +220,12 @@
     }
     $('who').className = st.who === 'out' ? '' : 'in';
   }
+  // iOS 26 Home Screen apps can keep a stale scroll length after the page grows; nudge it to recheck
+  function refreshScroll() {
+    requestAnimationFrame(() => { const h = document.documentElement; h.style.minHeight = '100.1%'; void h.offsetHeight; h.style.minHeight = ''; window.scrollBy(0, 0); });
+  }
+  const applyButtonsOnly = applyButtons;
+  applyButtons = function () { applyButtonsOnly(); refreshScroll(); };
   window.onScoutRoles = applyButtons;
   applyButtons();
 
