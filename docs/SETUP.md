@@ -110,24 +110,25 @@ event use the current one automatically; others pick it under **Event & Station*
    It contains no password.
 4. Each person signs in with their own email and password.
 
-### Setting up the scan tablet
+### Setting up the scan station
 
-Dawgma uses an Android tablet; an iPad works too.
+The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code reader
+(usually a Bluetooth or USB scanner that types into the page like a keyboard).
 
-1. Open the setup link on the tablet. It opens the start page with the server filled in;
-   sign in there with the scanning login (the `scanner` role).
-2. Add the app to the Home Screen and always open the Scan Station from that icon. This
-   keeps scans saved on the tablet if the connection drops.
-   - **Android (Chrome):** tap the **⋮** menu > **Add to Home screen** (or **Install app**).
-   - **iPad:** use **Safari** (not Chrome), tap **Share** > **Add to Home Screen**. This also
-     stops iOS from clearing saved scans.
-3. Pair the Bluetooth QR scanner in the tablet's **Bluetooth** settings. Most scanners pair
-   as a keyboard and need their "Enter after scan" (CR suffix) setting turned on; see
-   the scanner's manual.
+1. Open the setup link on the scan station. It opens the start page with the server filled
+   in; sign in there with the scanning login (the `scanner` role).
+2. On a phone or tablet, add the app to the Home Screen; on a PC or Mac, bookmark it.
+   Always open the Scan Station from there. This keeps scans saved on the device if the
+   connection drops.
+   - **iPhone or iPad:** use **Safari** (not Chrome), tap **Share** > **Add to Home Screen**.
+     This also stops iOS from clearing saved scans.
+   - **Other phones and tablets:** use the browser menu > **Add to Home screen** (or **Install app**).
+3. Connect the QR scanner by Bluetooth or USB. Most scanners act as a keyboard and need their
+   "Enter after scan" (CR suffix) setting turned on; see the scanner's manual.
 4. Under **Event & Station**, pick the **Event** from the list and fill in **Station name**. The
    event in use always shows at the top of the screen (amber if it isn't set or isn't
    in the list).
-5. A tablet with cellular data is best: venue Wi-Fi is often unreliable or blocked.
+5. Use cellular data or a hotspot if you can: venue Wi-Fi is often unreliable or blocked.
 
 ### Using it at an event
 
@@ -135,14 +136,14 @@ Dawgma uses an Android tablet; an iPad works too.
 - **Green** = match scan saved. **Purple** = pit scan saved. **Orange** = updated an
   earlier scan. **Amber** = already scanned, discarded, or saved as suspect. **Red** = error.
 - Check the top of the screen: green **Signed in: (email)** means scans upload. Red
-  **NOT SIGNED IN** means scans are kept on the tablet and held. At the next sign-in you're
+  **NOT SIGNED IN** means scans are kept on the device and held. At the next sign-in you're
   asked whether to upload or discard them (useful if they were test scans).
   A **viewer** login can still scan: the status box turns amber ("Scan allowed: stored on
   this device for review") and each scan is held on the device until a scout lead or admin
   signs in on it. Scan stations should use the **scanner** login.
 - **Pending** counts scans waiting for a connection. They upload on their own.
 - Tap **Online** in the top bar to switch to **Offline (manual)**, e.g. on a weak signal
-  that keeps timing out. Scans stay on the tablet (status box turns blue) until you tap it
+  that keeps timing out. Scans stay on the device (status box turns blue) until you tap it
   again, then everything waiting uploads.
 - The two lines under the status bar show what this device has done since the last
   **Start fresh**, and what the database holds for the current event from all devices
@@ -170,7 +171,7 @@ Dawgma uses an Android tablet; an iPad works too.
   a good scan, and a saved one is left out of stats until it is accepted in **Fix a Scan**.
 - **View Full Log** (above the activity list) shows everything this device has done, with
   filters and search, and can download it.
-- start page > **Advanced Settings** > **Download Backup** saves every scan made on the tablet as a CSV file.
+- start page > **Advanced Settings** > **Download Backup** saves every scan made on the device as a CSV file.
   Do this at the end of each day.
 
 ## 9. Test before your first event

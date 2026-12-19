@@ -22,8 +22,8 @@ live over cellular to your team's own database.
   device, with an amber "Offline" line so nobody mistakes it for live data.
 - **Strategy tools.** Match Planning lines up both alliances for any match; the Picklist
   is a shared pick order for alliance selection that only strategy and admin logins can change.
-- **Built for tablets.** Add the Scan Station to the Home Screen of an iPad or Android
-  tablet, pair a Bluetooth scanner, and use cellular data so you don't depend on venue Wi-Fi.
+- **Runs on any device.** The Scan Station works on a phone, tablet, PC or Mac with a QR code
+  reader (a Bluetooth or USB scanner). Use cellular data so you don't depend on venue Wi-Fi.
 
 ## Get started
 
