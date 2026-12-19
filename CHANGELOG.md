@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.39 | 2026-12-18 | Start page when signed out shows only Scout a Match and the sign-in box (no Scan Station button, no saved-data line). After sign-in, buttons show by role as before |
 | 2.38 | 2026-12-18 | New Scout a Match page (`app/scout.html`, button on the start page): makes WatchDawg 2026 match and pit QR codes on any phone or tablet, no login, works offline; won't make a code until name, match, team and alliance are entered; keeps the last 30 codes to show again. WatchDawg Android app added in `android/` with fixes (commas in notes, required fields, CSV save, Teleop -5, full reset between matches). Hosted on GitHub Pages at https://jasong8924.github.io/frc-scouting/. Database upgrade: `sql/upgrade-2.38-auto-events.sql` (a scan for a new event creates the event) |
 | 2.37 | 2026-12-18 | New Charts page (tab and start-page button, any team login): team ranking bars for any stat and a scatter plot of every team (for example auto vs teleop fuel). The scanner login can now fix scans as it scans: Fix a Scan tab, editing values (also from the Scan Station), remove, restore, accept and move. It still can't archive an event or delete scans. Database upgrade: `sql/upgrade-2.37-scanner-fix.sql` (applied to the live database) |
 | 2.36 | 2026-12-17 | Advanced Settings is opened from the start page only (no longer a tab on any page). The Advanced Settings page has reversed colors: cream on deep maroon |
