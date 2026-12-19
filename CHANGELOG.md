@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.41 | 2026-12-18 | Start page: bulldog logo at the top right. Scout a Match: small Home button at the top left; the top bar shows the team and match in bold, centered (for example "1712 · Match 12") once a team is entered |
 | 2.40 | 2026-12-18 | New User Admin page (`app/users.html`, admin logins only, button on the start page): every login with its roles and last sign-in; tap a role to give or remove it; warns before removing your own admin. Database upgrade: `sql/upgrade-2.40-user-admin.sql` (applied to the live database): `list_users()` for admins, and the last admin can't be removed. Every page uses the WatchDawg bulldog as its browser tab and Home Screen icon |
 | 2.39 | 2026-12-18 | Start page when signed out shows only Scout a Match and the sign-in box (no Scan Station button, no saved-data line). After sign-in, buttons show by role as before |
 | 2.38 | 2026-12-18 | New Scout a Match page (`app/scout.html`, button on the start page): makes WatchDawg 2026 match and pit QR codes on any phone or tablet, no login, works offline; won't make a code until name, match, team and alliance are entered; keeps the last 30 codes to show again. WatchDawg Android app added in `android/` with fixes (commas in notes, required fields, CSV save, Teleop -5, full reset between matches). Hosted on GitHub Pages at https://jasong8924.github.io/frc-scouting/. Database upgrade: `sql/upgrade-2.38-auto-events.sql` (a scan for a new event creates the event) |
