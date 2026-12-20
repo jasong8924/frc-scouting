@@ -181,6 +181,8 @@
     <div class="line" id="pitLine"></div>
     <button class="next alt" id="pitNew">New pit entry</button>
   </div>
+  <details class="recent"><summary>Show an earlier pit QR code</summary><div id="pitRecentList"></div>
+    <button class="next alt" id="clearPitRecent" style="display:none">Clear earlier pit QR codes</button></details>
 </section>
 </div>
 
@@ -198,7 +200,7 @@
    and sql/presets/watchdawg-2026.sql before changing anything below. */
 (function () {
   const $ = id => document.getElementById(id);
-  const K = { match: 'scout.match', pit: 'scout.pit', name: 'scout.name', recent: 'scout.recent', mode: 'scout.mode' };
+  const K = { match: 'scout.match', pit: 'scout.pit', name: 'scout.name', recent: 'scout.recent', pitRecent: 'scout.pitRecent', mode: 'scout.mode' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -353,7 +355,28 @@
     const line = pitLine();
     $('pitHead').textContent = 'Pit · Team ' + digits(P.p_team);
     $('pitBox').innerHTML = qrSvg(line); $('pitLine').textContent = line;
+    // remember it (newest per team) so it can be shown again if the scan was missed
+    const team = digits(P.p_team);
+    let r = load(K.pitRecent, []).filter(x => x.team !== team);
+    r.unshift({ team, name: clean(P.p_name), line, at: Date.now() });
+    store(K.pitRecent, r.slice(0, 30)); paintPitRecent();
     $('pitShow').scrollIntoView({ behavior: 'smooth' });
+  };
+  function paintPitRecent() {
+    const r = load(K.pitRecent, []), el = $('pitRecentList');
+    $('clearPitRecent').style.display = r.length ? '' : 'none';
+    el.innerHTML = r.length ? '' : '<div class="hint">None yet.</div>';
+    r.forEach(x => {
+      const b = document.createElement('button');
+      b.textContent = 'Team ' + x.team + (x.name ? ' · ' + x.name : '') + ' · ' +
+        new Date(x.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      b.onclick = () => openDialog('Pit · Team ' + x.team + (x.name ? ' · ' + x.name : ''), x.line);
+      el.appendChild(b);
+    });
+  }
+  $('clearPitRecent').onclick = () => {
+    if (!confirm('Clear the earlier pit QR codes saved on this phone?\n\nScans already taken by the Scan Station are not affected.')) return;
+    store(K.pitRecent, []); paintPitRecent();
   };
   $('pitNew').onclick = () => {
     P = {}; store(K.pit, P);
@@ -374,7 +397,7 @@
   $('modeMatch').onclick = () => setMode('match');
   $('modePit').onclick = () => setMode('pit');
 
-  setMode(mode); paintRecent(); paint();
+  setMode(mode); paintRecent(); paintPitRecent(); paint();
 
   // keep the page on the device so it opens with no connection
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
