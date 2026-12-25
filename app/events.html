@@ -52,6 +52,10 @@
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
   .ev { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
   .ev.cur { border: 2px solid #8b2635; }
+  .ev.done { background: #ece4da; border-color: #d3c6b8; color: #6f5a5e; }
+  .ev.done .nm { color: #6f5a5e; }
+  .pill.doneP { background: #9a8a8d; }
+  .ev.done .links a { background: #f4eee7; color: #6f5a5e; }
   .ev .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .ev .nm { font-weight: 600; font-size: 16px; }
   .ev .meta { color: #7a5a5f; font-size: 14px; margin: 2px 0 8px; }
@@ -115,6 +119,8 @@ function dates(e) {
   return fmtDay(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + fmtDay(e.end_date) : '') + ', ' + y;
 }
 const q = k => encodeURIComponent(k);
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const isDone = e => { const last = e.end_date || e.start_date; return !!last && last < todayStr(); };
 
 async function start() {
   if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link.", true); return; }
@@ -150,10 +156,11 @@ function field(form, label, id, type, value, ph) {
 function draw() {
   const list = $('list'); list.innerHTML = '';
   for (const e of events) {
-    const card = document.createElement('div'); card.className = 'ev' + (e.is_active ? ' cur' : '');
+    const done = isDone(e); const card = document.createElement('div'); card.className = 'ev' + (e.is_active ? ' cur' : '') + (done ? ' done' : '');
     const top = document.createElement('div'); top.className = 'top';
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name || e.event_key; top.appendChild(nm);
     if (e.is_active) { const p = document.createElement('span'); p.className = 'pill'; p.textContent = 'Current'; top.appendChild(p); }
+    if (done && !e.is_active) { const p = document.createElement('span'); p.className = 'pill doneP'; p.textContent = 'Completed'; top.appendChild(p); }
     card.appendChild(top);
     const meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = [e.event_key, dates(e), e.location].filter(Boolean).join(' \u00B7 ') + (e.archived_at ? ' \u00B7 archived' : '');
@@ -170,6 +177,7 @@ function draw() {
       if (!e.is_active) {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Make current';
         b.onclick = async () => {
+          if (done && !confirm(e.event_key + ' is already over. Make it the current event anyway?')) return;
           b.disabled = true;
           const { error } = await sb.rpc('set_active_event', { p_event_key: e.event_key });
           if (error) { msg('Could not change the current event: ' + error.message, true); b.disabled = false; return; }
@@ -177,7 +185,7 @@ function draw() {
         };
         adm.appendChild(b);
       }
-      const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = 'Edit'; adm.appendChild(eb);
+      const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = done ? '\uD83D\uDD12 Unlock to edit' : 'Edit'; adm.appendChild(eb);
       card.appendChild(adm);
       const form = document.createElement('div'); form.className = 'form';
       field(form, 'Name', 'name', 'text', e.name);
@@ -185,7 +193,11 @@ function draw() {
       field(form, 'End date', 'end_date', 'date', e.end_date);
       field(form, 'Location', 'location', 'text', e.location);
       const sv = document.createElement('div'); const sb2 = document.createElement('button'); sb2.type = 'button'; sb2.className = 'main'; sb2.textContent = 'Save'; sv.appendChild(sb2); form.appendChild(sv);
-      eb.onclick = () => form.classList.toggle('open');
+      eb.onclick = () => {
+        if (done && !form.classList.contains('open') && !confirm(e.event_key + ' is a completed event. Unlock it to change its name, dates or location?')) return;
+        form.classList.toggle('open');
+        if (done) eb.textContent = form.classList.contains('open') ? '\uD83D\uDD13 Lock' : '\uD83D\uDD12 Unlock to edit';
+      };
       sb2.onclick = async () => {
         const v = k => form.querySelector('[data-f="' + k + '"]').value.trim() || null;
         sb2.disabled = true;
