@@ -68,6 +68,10 @@
   .form.open { display: grid; gap: 6px; }
   .form input { font-size: 16px; padding: 8px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; }
   .form label { font-size: 13px; color: #6b4a4f; }
+  .teamsLine { font-size: 14px; margin-top: 8px; }
+  .teamsLine button { background: none; border: 0; padding: 4px 0; font-size: 14px; color: #7a1f2e; text-decoration: underline; }
+  .tlist { display: none; margin-top: 6px; font-size: 14px; columns: 220px; } .tlist.open { display: block; }
+  .form textarea { font: 16px ui-monospace, monospace; padding: 8px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; min-height: 130px; }
   button.main { background: #8b2635; color: #fff; }
   #addBox { display: none; }
   .isAdmin #addBox { display: block; }
@@ -109,7 +113,7 @@ const store = {
 let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
-let sb = null, events = [], isAdmin = false;
+let sb = null, events = [], isAdmin = false, rosters = {}, rosterErr = false;
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const fmtDay = d => { if (!d) return ''; const [y, m, dd] = d.split('-'); return new Date(+y, m - 1, +dd).toLocaleDateString([], { month: 'short', day: 'numeric' }); };
@@ -138,10 +142,70 @@ async function start() {
   await load();
 }
 
+// Team numbers from pasted text: a plain list (103, 272, 1712), one per line, or FIRST's event page
+// (number, name and town on separate lines). Numbers inside team names are ignored.
+function parseTeams(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const plain = lines.filter(l => /^[\d\s,;]+$/.test(l));
+  const src = plain.length ? plain.flatMap(l => l.match(/\d+/g)) : lines.map(l => (l.match(/^(\d+)(?=[\s,;:.-]|$)/) || [])[1]);
+  return [...new Set(src.filter(Boolean).map(Number))].filter(n => n > 0 && n < 100000).sort((a, b) => a - b);
+}
+async function loadRosters() {
+  const next = {};
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('event_teams').select('event_key, team_number').order('event_key').order('team_number').range(from, from + 999);
+    if (error || !data) { rosterErr = true; return; }
+    for (const r of data) (next[r.event_key] ||= []).push(r.team_number);
+    if (data.length < 1000) break;
+  }
+  rosters = next; rosterErr = false;
+}
+function teamList(e, card, done) {
+  const have = rosters[e.event_key] || [];
+  const line = document.createElement('div'); line.className = 'teamsLine'; card.appendChild(line);
+  if (rosterErr) { line.textContent = 'Team list could not be loaded'; return; }
+  const box = document.createElement('div'); box.className = 'tlist';
+  if (have.length) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Team list: ' + have.length + ' teams';
+    b.onclick = () => box.classList.toggle('open'); line.appendChild(b);
+    for (const t of have) { const d = document.createElement('div'); d.textContent = ScoutTeams.label(t); box.appendChild(d); }
+  } else line.textContent = 'No team list posted, so scans aren\u2019t checked against it';
+  card.appendChild(box);
+  if (!isAdmin) return;
+  const adm = card.querySelector('.adm'), eb = document.createElement('button'); eb.type = 'button';
+  eb.className = 'needs-online'; eb.textContent = have.length ? 'Edit team list' : 'Post team list'; adm.appendChild(eb);
+  const form = document.createElement('div'); form.className = 'form';
+  const l = document.createElement('label'); l.textContent = 'Paste the team numbers, or the whole team list from FIRST\u2019s event page. This replaces the current list.';
+  const ta = document.createElement('textarea'); ta.value = have.join(', ');
+  const note = document.createElement('div'); note.className = 'note';
+  const sv = document.createElement('button'); sv.type = 'button'; sv.className = 'main needs-online'; sv.textContent = 'Save team list';
+  const wrap = document.createElement('div'); wrap.appendChild(sv); form.append(l, ta, note, wrap); card.appendChild(form);
+  const show = () => {
+    const t = parseTeams(ta.value), odd = t.filter(n => !ScoutTeams.name(n));
+    note.textContent = t.length + ' teams found.' + (odd.length ? ' Double-check these, they have no name on file: ' + odd.join(', ') : '');
+  };
+  ta.oninput = show; show();
+  eb.onclick = () => {
+    if (done && !form.classList.contains('open') && !confirm(e.event_key + ' is a completed event. Change its team list anyway? Scans for teams not on the list drop out of its stats.')) return;
+    form.classList.toggle('open');
+  };
+  sv.onclick = async () => {
+    const t = parseTeams(ta.value);
+    if (!t.length && ta.value.trim()) { msg('No team numbers found in that text.', true); return; }
+    if (!t.length && !confirm('Remove the team list for ' + e.event_key + '? Its scans won\u2019t be checked.')) return;
+    sv.disabled = true;
+    const { data, error } = await sb.rpc('set_event_teams', { p_event: e.event_key, p_teams: t });
+    sv.disabled = false;
+    if (error) { msg('Could not save the team list: ' + error.message, true); return; }
+    await load(); msg(data);
+  };
+}
+
 async function load() {
   const { data, error } = await sb.from('events').select('event_key, name, start_date, end_date, location, is_active, archived_at').range(0, 499);
   if (error) { msg('Could not load events: ' + error.message, true); return; }
   msg('');
+  await loadRosters();
   events = (data || []).sort((a, b) => String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')) || a.event_key.localeCompare(b.event_key));
   $('sub').textContent = events.length + ' event' + (events.length === 1 ? '' : 's') + ' \u00B7 the current event is the default on every page';
   draw();
@@ -208,6 +272,7 @@ function draw() {
       };
       card.appendChild(form);
     }
+    teamList(e, card, done);
     list.appendChild(card);
   }
   if (!events.length) { const d = document.createElement('div'); d.className = 'note'; d.textContent = 'No events yet.'; list.appendChild(d); }

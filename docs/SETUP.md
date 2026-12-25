@@ -94,6 +94,12 @@ insert into events (event_key, name, start_date, end_date) values
 select set_active_event('2027paphi');   -- the event you're at now
 ```
 
+**Post each event's team list ahead of time.** On the **Events** page an admin taps **Post team list**
+and pastes the team numbers, or the whole team list from FIRST's event page. The Scan Station then warns when a
+scan's team isn't at the event (for example 986 instead of 9986), so it can be fixed or rescanned
+on the spot. An event with no list isn't checked. In SQL:
+`select set_event_teams('2027paphi', array[103, 272, 1712]);`
+
 Before each event, run `set_active_event` for it. Scan stations that haven't picked an
 event use the current one automatically; others pick it under **Event & Station**.
 

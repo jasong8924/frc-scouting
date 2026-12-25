@@ -105,6 +105,11 @@
   #askBtns { display: flex; gap: 12px; flex-wrap: wrap; }
   #askBtns button { flex: 1; min-width: 150px; margin: 0; padding: 18px 10px; font-size: 20px; border-radius: 10px; border: 0; }
   #askReplace { background: #8b2635; color: #fff; } #askKeep { background: #15803d; color: #fff; } #askDiscard { background: #555; color: #fff; }
+  #askTeam { display: none; margin-bottom: 18px; } #askTeam.show { display: block; }
+  #askSug { display: flex; gap: 10px; flex-wrap: wrap; } #askSug button { flex: 1; min-width: 150px; margin: 0 0 10px; padding: 16px 10px; font-size: 20px; border-radius: 10px; border: 0; background: #15803d; color: #fff; }
+  #askType { display: flex; gap: 10px; } #askTeamIn { flex: 1; min-width: 0; font-size: 20px; padding: 12px; border: 1px solid #b9a595; border-radius: 10px; }
+  #askTeamGo { margin: 0; padding: 12px 14px; border-radius: 10px; border: 0; background: #8b2635; color: #fff; }
+  #askTeamErr { color: #b91c1c; font-size: 15px; margin-top: 8px; }
   #askWait { margin-top: 14px; font-size: 14px; color: #b45309; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -146,6 +151,11 @@
   <div id="askBox">
     <div id="askMsg"></div>
     <div id="askSub"></div>
+    <div id="askTeam">
+      <div id="askSug"></div>
+      <div id="askType"><input type="text" id="askTeamIn" inputmode="numeric" autocomplete="off" placeholder="Team #" aria-label="Correct team number"><button type="button" id="askTeamGo" tabindex="-1">Use This Number</button></div>
+      <div id="askTeamErr"></div>
+    </div>
     <div id="askBtns">
       <button type="button" id="askReplace" tabindex="-1">Replace</button>
       <button type="button" id="askKeep" tabindex="-1">Keep Both</button>
@@ -252,6 +262,51 @@ function suspectReason(raw, kind) {
   for (let i = m.greedy; i < m.greedy + extra; i++) if (/^-?\d+(\.\d+)?$/.test((parts[i] || '').trim())) nums++;
   return (nums >= 4 || extra >= 8) ? 'looks like two codes run together (' + parts.length + ' fields, expected ' + m.count + ')' : null;
 }
+// ---- Team list for each event (posted on the Events page), kept on the device for offline use ----
+let rosters = store.get('rosters', null);        // { event_key: [team numbers] }; null = never loaded
+const rosterOf = ev => (rosters && rosters[ev]) || [];
+async function loadRosters() {
+  if (!sb || !signedInAs || !isOnline()) return;
+  const next = {};
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('event_teams').select('event_key, team_number')
+      .order('event_key').order('team_number').range(from, from + 999);
+    if (error || !data) return;                   // keep the copy we have
+    for (const r of data) (next[r.event_key] ||= []).push(r.team_number);
+    if (data.length < 1000) break;
+  }
+  rosters = next; store.set('rosters', rosters); render(); renderTable();
+}
+// Same check as the database's scan_team_problem()
+function teamProblem(raw, kind, ev) {
+  const m = maps[kind]; if (!m || !m.team) return null;
+  const t = fieldAt(raw.split(','), m, m.team);
+  if (!/^\d+$/.test(t)) return 'has no valid team number';
+  const list = rosterOf(ev);
+  return list.length && !list.includes(+t) ? 'is for team ' + (+t) + ', not on the ' + ev + ' team list' : null;
+}
+// Teams on the list that are one typing slip away (a dropped, extra, wrong or swapped digit)
+function oneSlip(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) ||
+    (x.length > 1 && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+function likelyTeams(text, ev) {
+  const digits = (text || '').replace(/\D/g, '');
+  if (!digits) return [];
+  if (rosterOf(ev).includes(+digits)) return [+digits];      // right number with stray text around it
+  return rosterOf(ev).filter(t => oneSlip(digits, String(t))).slice(0, 4);
+}
+function withTeam(raw, kind, team) {
+  const parts = raw.split(','), m = maps[kind];
+  const extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
+  parts[m.team - 1 + (m.greedy && m.team > m.greedy ? extra : 0)] = String(team);
+  return parts.join(',');
+}
+
 function detectKind(raw) {
   const parts = raw.split(',');
   if (!maps.pit || !maps.match || maps.pit.format === maps.match.format) return 'match';
@@ -373,7 +428,8 @@ function render() {
   if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b> (Event &amp; Station)'; }
   else { ev.className = events.length && !known ? 'warn' : '';
          ev.innerHTML = 'Event: <b></b>' + (events.length && !known ? ' (not in event list)' : '');
-         ev.querySelector('b').textContent = cfg.event; }
+         ev.querySelector('b').textContent = cfg.event;
+         if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' (' + rosterOf(cfg.event).length + ' teams)' : ' (no team list: teams not checked)'); }
   if (!signedInAs) ev.className = 'off';
   $('sumEvent').textContent = (cfg.event || 'no event') + (cfg.station ? ' · ' + cfg.station : '');
   $('sumEvent').className = 'sumv' + (cfg.event ? '' : ' bad');
@@ -447,7 +503,7 @@ function renderTable() {
     const body = tb.createTBody();
     shown.forEach((h, i) => {
       const tr = body.insertRow();
-      const why = suspectReason(h[3], kind);
+      const why = suspectReason(h[3], kind) || teamProblem(h[3], kind, ev);
       if (why) { tr.className = 'sus'; tr.title = 'Looks wrong: ' + why; }
       const t = tr.insertCell(); t.className = 't'; t.textContent = new Date(h[0]).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
       vals[i].forEach((v, j) => { const c = tr.insertCell(); c.textContent = v; if (m && m.fields && m.fields[j] && m.fields[j].type === 'text') c.className = 'n'; });
@@ -529,6 +585,8 @@ async function saveEdit(row, box, list, note, saveBtn) {
   const raw = vals.join(',');
   if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
   if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scanner, scout lead and admin logins can edit scans.'; return; }
+  const tp = teamProblem(raw, scanFields(raw).kind, sc.event);
+  if (tp && !confirm('This scan ' + tp + '. Save it anyway? It stays out of the stats until it is accepted on Fix a Scan.')) return;
   const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
   saveBtn.disabled = true; note.textContent = 'Saving...';
   try {
@@ -664,6 +722,8 @@ async function connect() {
   loadTeam();
   loadMaps().catch(() => {});
   loadEvents().catch(() => {});
+  loadRosters().catch(() => {});
+  ScoutTeams.load(sb);
   flush();
 }
 
@@ -749,8 +809,27 @@ async function alreadyInDb(raw) {
 // Confirm box: resolves to 'replace', 'keep' or 'discard'. Scans keep queuing behind it.
 let waiting = 0;
 // labels: which buttons to show and what they say (null hides one)
-function ask(msg, sub, labels = { replace: 'Replace', keep: 'Keep Both', discard: 'Discard New' }) {
+// fix: { sug, check } also offers likely team numbers and a box to type one; resolves to { team }
+function ask(msg, sub, labels = { replace: 'Replace', keep: 'Keep Both', discard: 'Discard New' }, fix = null) {
   return new Promise(resolve => {
+    const box = $('askTeamIn'), go = $('askTeamGo');
+    $('askTeam').classList.toggle('show', !!fix); $('askSug').innerHTML = ''; $('askTeamErr').textContent = ''; box.value = '';
+    if (fix) {
+      for (const t of fix.sug) {
+        const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.textContent = 'Change to ' + ScoutTeams.label(t);
+        b.onclick = () => done({ team: t }); $('askSug').appendChild(b);
+      }
+      const use = () => {
+        const v = box.value.trim();
+        // the scanner "typed" a whole code in here: treat it as the next scan
+        if (v.includes(',')) { box.value = ''; handleScan(v); return; }
+        const err = !/^\d{1,5}$/.test(v) || +v < 1 ? 'Enter just the team number' : fix.check(+v);
+        if (err) { $('askTeamErr').textContent = err; return; }
+        done({ team: +v });
+      };
+      go.onclick = use;
+      box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); use(); } };
+    }
     $('askMsg').textContent = msg; $('askSub').textContent = sub;
     $('askWait').textContent = waiting > 1 ? (waiting - 1) + ' more scan(s) waiting' : '';
     const btn = { replace: 'askReplace', keep: 'askKeep', discard: 'askDiscard' };
@@ -762,6 +841,7 @@ function ask(msg, sub, labels = { replace: 'Replace', keep: 'Keep Both', discard
     $('ask').classList.add('show');
     function done(choice) {
       $('ask').classList.remove('show');
+      go.onclick = box.onkeydown = null; box.blur();
       Object.values(btn).forEach(id => $(id).onclick = null);
       resolve(choice); refocus();
     }
@@ -819,7 +899,7 @@ function handleScan(raw) {
                .finally(() => { waiting--; });
 }
 
-async function processScan(raw) {
+async function processScan(raw, note) {     // note: set when the team number was just fixed
   if (seen.has(seenKey(raw))) { flash('dup', 'Already scanned at this event'); logScan('DUP', 'dup', raw, 'already scanned on this device'); bump('dup'); return; }
   // Also ask the database: another device (or this one, before its memory was cleared)
   // may have scanned this exact code already. The database would ignore it anyway.
@@ -835,8 +915,22 @@ async function processScan(raw) {
   const k = keyOf(raw, kind);
   let dup_action = null, updated = false;
 
-  const sus = suspectReason(raw, kind);
-  if (sus) {
+  let sus = suspectReason(raw, kind);
+  const ev = cfg.event || '', wrongTeam = sus ? null : teamProblem(raw, kind, ev);
+  if (wrongTeam) {
+    const list = rosterOf(ev), sug = likelyTeams(k.team, ev);
+    const c = await ask(
+      (kind === 'pit' ? 'Pit scan' : 'Match ' + (k.match || '?')) + (k.scoutName ? ' from ' + k.scoutName : '') +
+        (wrongTeam.startsWith('is for') ? ': team ' + k.team + ' isn\'t on the ' + ev + ' team list.'
+                                        : ': "' + (k.team || 'blank') + '" isn\'t a team number.'),
+      'It has NOT been saved. Rescan the code, or fix the team number (check it with the scout). ' +
+      'Save Anyway keeps it out of the stats until it is accepted on the Fix a Scan page.',
+      { replace: 'Save Anyway', keep: null, discard: 'Rescan' },
+      { sug, check: t => list.length && !list.includes(t) ? 'Team ' + t + ' isn\'t on the ' + ev + ' list either' : '' });
+    if (c && c.team) return processScan(withTeam(raw, kind, c.team), 'team fixed: was ' + (k.team || 'blank'));
+    if (c !== 'replace') { flash('dup', 'Not saved: scan the code again'); logScan('DISCARDED', 'disc', raw, wrongTeam); bump('discarded'); return; }
+    sus = wrongTeam;
+  } else if (sus) {
     const why = sus.startsWith('is short') ? 'It may have been cut off.'
               : sus.startsWith('looks like two') ? 'Two QR codes may have been read as one.'
               : 'It may be garbled or badly copied.';
@@ -884,13 +978,13 @@ async function processScan(raw) {
     logScan('SUSPECT', 'sus', raw, sus + ', left out of stats');
   } else if (updated) {
     flash('upd', 'Updated: ' + d.text + ' (replaced earlier scan)');
-    logScan('UPDATED', 'upd', raw, 'replaced earlier scan');
+    logScan('UPDATED', 'upd', raw, 'replaced earlier scan' + (note ? ', ' + note : ''));
   } else {
     if (canUpload()) flash(kind === 'pit' ? 'okpit' : 'ok', 'Got it: ' + d.text + (dup_action === 'keep' ? ' (kept both)' : ''));
     else flash('held', 'Stored for review: ' + d.text + (dup_action === 'keep' ? ' (kept both)' : '') +
                (signedInAs ? '' : ' (not signed in)'));
     logScan(kind === 'pit' ? 'PIT' : 'OK', kind === 'pit' ? 'pit' : 'ok', raw,
-            (dup_action === 'keep' ? 'kept both' : '') + (canUpload() ? '' : (dup_action === 'keep' ? ', ' : '') +
+            [note, dup_action === 'keep' ? 'kept both' : ''].filter(Boolean).join(', ') + (canUpload() ? '' : (note || dup_action === 'keep' ? ', ' : '') +
             'held: ' + (signedInAs ? 'this login can\'t upload' : 'not signed in')));
   }
   render(); flush();
@@ -916,6 +1010,7 @@ $('scan').addEventListener('paste', e => {
 // unless someone has clicked into a settings field to type in it.
 function refocus() {
   const a = document.activeElement;
+  if ($('ask').classList.contains('show') && a === $('askTeamIn')) return;   // typing a corrected team number
   if (!$('ask').classList.contains('show') && a && a !== $('scan') && a.matches('input, select, textarea')) return;
   $('scan').focus();
 }
@@ -937,6 +1032,7 @@ window.addEventListener('online', () => { render(); if (!flash.t) idle(); flush(
 window.addEventListener('offline', () => { render(); if (!flash.t) idle(); });
 setInterval(flush, 10000);
 setInterval(loadDbStats, 60000);
+setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 idle(); render(); connect(); refocus(); renderTable();
