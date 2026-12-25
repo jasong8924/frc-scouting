@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.45 | 2026-12-25 | Team names now load (the teams table was missing read access, fixed). Added the 10 FMA 2027 district events to the events list (with a location column) and set 2027PAHAT as the current event. Database only; no page changes beyond the footer |
 | 2.44 | 2026-12-25 | Team names from the new `teams` table (143 FIRST Mid-Atlantic teams, admin-editable) show on Statistics, Charts, Team Overview, Match Plan and Picklist, and Statistics search matches names. Database: `sql/upgrade-teams-table.sql` (applied to the live database) |
 | 2.43 | 2026-12-19 | Start page: Sign Out on the left, signed-in email and role stacked on the right; page height stays steady during the offline save (fixes the iPhone Home Screen app bouncing back instead of scrolling to the bottom). Scout a Match: Clear earlier QR codes button |
 | 2.42 | 2026-12-18 | Docs: SETUP.md describes the scan tablet as Android (Chrome, Add to Home screen) with iPad steps kept as an option; scan stations use the `scanner` login (was scout_lead); the scanner login can fix and accept scans in Fix a Scan. New team docs in the DAWGMA Robotics Team project: Executive Summary and User and Admin Manual. No app code changes |
