@@ -308,8 +308,8 @@ async function show() {
       else if (c === 'alliance' && (v === 'red' || v === 'blue')) { td.innerHTML = '<span class="dot ' + v + '"></span>'; td.append(v); }
       else if (c === 'climb_level') { td.textContent = v ? 'L' + v : '–'; td.className = v ? 'yes' : 'no'; }
       else if (c === 'match_number' && v != null && window.ScoutRoles && ScoutRoles.can('plan')) {
-        const a = document.createElement('a'); a.className = 'mlink'; a.textContent = v; a.title = 'Open match ' + v + ': all six robots side by side';
-        a.href = 'plan.html?event=' + encodeURIComponent(eventKey) + '&match=' + encodeURIComponent(v); a.style.fontWeight = 'bold'; td.appendChild(a);
+        const a = document.createElement('a'); a.className = 'mlink'; a.textContent = v; a.title = 'Open match ' + v + ': what happened, all six robots';
+        a.href = 'match.html?event=' + encodeURIComponent(eventKey) + '&match=' + encodeURIComponent(v); a.style.fontWeight = 'bold'; td.appendChild(a);
       }
       else { td.textContent = fmt(c, v); if (typeof v === 'string' && !/_at$/.test(c) && c !== 'alliance') td.className = 'txt'; }
       tr.appendChild(td);

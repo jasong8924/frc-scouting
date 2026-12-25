@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Match Results">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Match Results</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<script src="roles.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
+  a { color: #7a1f2e; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 22px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  #event { flex: 1 1 220px; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
+  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .row label { font-size: 14px; color: #6b4a4f; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: -apple-system, sans-serif; fill: #4a2a2f; }
+  .bar { fill: #9aa5b8; cursor: pointer; } .bar:hover { fill: #7a1f2e; }
+  .bar.mine, .dot.mine { fill: #7a1f2e; }
+  .dot { fill: #6f86ad; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
+  .dot:hover, .dot.sel { fill: #7a1f2e; stroke: #2b1519; }
+  .grid { stroke: #e6d6c8; } .axis { stroke: #b9a595; } .med { stroke: #b9a595; stroke-dasharray: 4 4; }
+  #pick { min-height: 22px; font-size: 15px; margin-top: 6px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #7a1f2e; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+  .ev { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .ev.cur { border: 2px solid #8b2635; }
+  .ev.done { background: #ece4da; border-color: #d3c6b8; color: #6f5a5e; }
+  .ev.done .nm { color: #6f5a5e; }
+  .pill.doneP { background: #9a8a8d; }
+  .ev.done .links a { background: #f4eee7; color: #6f5a5e; }
+  .ev .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .ev .nm { font-weight: 600; font-size: 16px; }
+  .ev .meta { color: #7a5a5f; font-size: 14px; margin: 2px 0 8px; }
+  .pill { background: #8b2635; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links a { padding: 6px 12px; border-radius: 999px; border: 1px solid #dccdbf; background: #fff; font-size: 14px; }
+  .adm { display: none; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+  .isAdmin .adm { display: flex; }
+  .form { display: none; margin-top: 8px; }
+  .form.open { display: grid; gap: 6px; }
+  .form input { font-size: 16px; padding: 8px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; }
+  .form label { font-size: 13px; color: #6b4a4f; }
+  button.main { background: #8b2635; color: #fff; }
+  #addBox { display: none; }
+  .isAdmin #addBox { display: block; }
+  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; background: #fffaf2; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #efe3d6; vertical-align: top; }
+  th { font-size: 14px; }
+  th.red { background: #f3cfcb; } th.blue { background: #cddcf4; }
+  th small { display: block; font-weight: normal; color: #6b4a4f; font-size: 12px; max-width: 110px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.lbl, th.lbl { text-align: left; position: sticky; left: 0; background: #f3eadf; font-weight: 600; z-index: 1; white-space: nowrap; }
+  td.yes { color: #15803d; font-weight: bold; } td.no { color: #888; } td.bad { color: #b91c1c; font-weight: bold; }
+  td.txt { text-align: left; font-size: 13px; min-width: 90px; white-space: normal; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+  .side { border-radius: 12px; padding: 10px; text-align: center; }
+  .side.r { background: #f8e1df; } .side.b { background: #dfe8f8; }
+  .side b { font-size: 26px; display: block; }
+  .side span { font-size: 13px; color: #6b4a4f; }
+  .pn { display: flex; gap: 8px; align-items: center; }
+  .pn select { flex: 1 1 auto; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+  .dot.red { background: #ef4444; } .dot.blue { background: #3b82f6; }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="plan"></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1 id="title">Match</h1>
+<div class="sub" id="sub"></div>
+
+<div id="msg"></div>
+<div id="main" style="display:none">
+  <div id="controls">
+    <select id="event"></select>
+  </div>
+  <div class="pn"><button id="prev" type="button">&lsaquo;</button><select id="match"></select><button id="next" type="button">&rsaquo;</button></div>
+  <div class="note" id="info"></div>
+  <div class="sides" id="sides"></div>
+  <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  <div class="note" id="foot"></div>
+</div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Results rev 2.45 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full history</a></div>
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let cfg = store.get('cfg', {});
+const FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+const qs = new URLSearchParams(location.search);
+let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || store.get('planEvent', '') || cfg.event || '', matchNo = qs.get('match') || '', matchList = [];
+
+function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
+const q = k => encodeURIComponent(k);
+const FIELDS = [
+  ['auto_climb', 'Auto climb'], ['auto_fuel', 'Auto fuel'], ['played_defense', 'Played defense'], ['was_defended', 'Was defended'],
+  ['passed_fuel', 'Passed fuel'], ['teleop_fuel', 'Teleop fuel'], ['climb_level', 'Climb level'], ['penalized', 'Penalized'], ['dead_bot', 'Dead bot']
+];
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link.", true); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", true); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { msg('Sign in on the start page to see match results.', true); return; }
+  $('who').textContent = 'Signed in: ' + data.session.user.email;
+  const [{ data: t }, { data: ev }] = await Promise.all([
+    sb.from('team_settings').select('team_number, matches_view').maybeSingle(),
+    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })
+  ]);
+  if (!t || !t.matches_view) { msg("No matches view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
+  views = t; myTeam = t.team_number;
+  await ScoutTeams.load(sb);
+  const sel = $('event'); sel.innerHTML = '';
+  for (const e of ev || []) { const o = document.createElement('option'); o.value = e.event_key; o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : ''); sel.appendChild(o); }
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
+  sel.value = eventKey;
+  $('main').style.display = 'block';
+  await loadMatches();
+}
+
+async function loadMatches() {
+  const { data, error } = await sb.from(views.matches_view).select('match_number').eq('event_key', eventKey).range(0, 4999);
+  if (error) { msg('Could not load matches: ' + error.message, true); return; }
+  msg('');
+  matchList = [...new Set((data || []).map(r => r.match_number).filter(n => n != null))].sort((a, b) => a - b);
+  const ms = $('match'); ms.innerHTML = '';
+  for (const n of matchList) ms.add(new Option('Match ' + n, n));
+  if (!matchList.includes(+matchNo)) matchNo = matchList[0] != null ? String(matchList[0]) : '';
+  ms.value = matchNo;
+  await showMatch();
+}
+
+async function showMatch() {
+  const th = $('th'), tb = $('tb'), sides = $('sides'); th.innerHTML = ''; tb.innerHTML = ''; sides.innerHTML = '';
+  $('title').textContent = matchNo ? 'Match ' + matchNo : 'Match results';
+  $('sub').textContent = eventKey + ' \u00B7 what the scouts recorded in this match only';
+  $('foot').textContent = ''; $('info').textContent = '';
+  const i = matchList.indexOf(+matchNo); $('prev').disabled = i <= 0; $('next').disabled = i < 0 || i >= matchList.length - 1;
+  if (!matchNo) { $('info').textContent = 'No match scans for this event yet.'; return; }
+  store.set('planEvent', eventKey);
+  const { data, error } = await sb.from(views.matches_view).select('*').eq('event_key', eventKey).eq('match_number', +matchNo).range(0, 99);
+  if (error) { msg('Could not load match: ' + error.message, true); return; }
+  // one column per team, using its newest scan if it was scanned twice
+  const byTeam = {};
+  for (const r of data || []) {
+    const t = byTeam[r.team_number] ||= { rows: [] }; t.rows.push(r);
+  }
+  const cols = Object.entries(byTeam).map(([team, v]) => {
+    v.rows.sort((a, b) => String(b.scanned_at || '').localeCompare(String(a.scanned_at || '')));
+    return { team: +team, r: v.rows[0], n: v.rows.length, side: v.rows[0].alliance === 'blue' ? 'blue' : 'red' };
+  }).sort((a, b) => (a.side === b.side ? a.team - b.team : a.side === 'red' ? -1 : 1));
+  const total = (side, f) => cols.filter(c => c.side === side).reduce((s, c) => s + (+c.r[f] || 0), 0);
+  for (const [side, cls] of [['red', 'r'], ['blue', 'b']]) {
+    const n = cols.filter(c => c.side === side).length;
+    const d = document.createElement('div'); d.className = 'side ' + cls;
+    d.innerHTML = '<b></b><span></span>'; d.querySelector('b').textContent = total(side, 'auto_fuel') + total(side, 'teleop_fuel');
+    d.querySelector('span').textContent = (side === 'red' ? 'Red' : 'Blue') + ' fuel (auto ' + total(side, 'auto_fuel') + ' + teleop ' + total(side, 'teleop_fuel') + ') \u00B7 ' + n + ' of 3 robots scanned';
+    sides.appendChild(d);
+  }
+  const hr = document.createElement('tr'); const h0 = document.createElement('th'); h0.className = 'lbl'; hr.appendChild(h0);
+  for (const c of cols) {
+    const h = document.createElement('th'); h.className = c.side;
+    const a = document.createElement('a'); a.href = 'team.html?event=' + q(eventKey) + '&team=' + c.team; a.textContent = c.team + (c.team === myTeam ? ' (us)' : ''); h.appendChild(a);
+    const nm = ScoutTeams.name(c.team); if (nm) { const s = document.createElement('small'); s.textContent = nm; h.appendChild(s); }
+    if (c.n > 1) { const s = document.createElement('small'); s.textContent = c.n + ' scans (newest shown)'; h.appendChild(s); }
+    hr.appendChild(h);
+  }
+  th.appendChild(hr);
+  const have = FIELDS.filter(([f]) => cols.some(c => f in c.r));
+  const extra = [['notes', 'Notes'], ['scout_name', 'Scout']].filter(([f]) => cols.some(c => c.r[f]));
+  for (const [f, lab] of [...have, ...extra]) {
+    const tr = document.createElement('tr'); const l = document.createElement('td'); l.className = 'lbl'; l.textContent = lab; tr.appendChild(l);
+    for (const c of cols) {
+      const td = document.createElement('td'), v = c.r[f];
+      if (typeof v === 'boolean') { td.className = v ? (f === 'dead_bot' || f === 'penalized' ? 'bad' : 'yes') : 'no'; td.textContent = v ? '\u2713' : '\u2013'; }
+      else if (f === 'climb_level') { td.textContent = v ? 'L' + v : '\u2013'; td.className = v ? 'yes' : 'no'; }
+      else if (f === 'notes' || f === 'scout_name') { td.className = 'txt'; td.textContent = v || ''; }
+      else td.textContent = v == null ? '\u2013' : v;
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+  if (!cols.length) { $('info').textContent = 'No scans for this match.'; return; }
+  $('info').textContent = cols.length + ' of 6 robots scanned.';
+  const p = document.createElement('a'); p.href = 'plan.html?event=' + q(eventKey) + '&match=' + q(matchNo); p.textContent = 'Compare these teams\u2019 event averages (Match Plan) \u203A';
+  $('foot').appendChild(p);
+}
+
+$('event').addEventListener('change', () => { eventKey = $('event').value; matchNo = ''; loadMatches(); });
+$('match').addEventListener('change', () => { matchNo = $('match').value; showMatch(); });
+$('prev').addEventListener('click', () => { const i = matchList.indexOf(+matchNo); if (i > 0) { matchNo = String(matchList[i - 1]); $('match').value = matchNo; showMatch(); } });
+$('next').addEventListener('click', () => { const i = matchList.indexOf(+matchNo); if (i >= 0 && i < matchList.length - 1) { matchNo = String(matchList[i + 1]); $('match').value = matchNo; showMatch(); } });
+start();
+</script>
+</body>
+</html>
