@@ -74,8 +74,11 @@
   .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; background: #fffaf2; }
   table { border-collapse: collapse; width: 100%; min-width: 680px; table-layout: fixed; font-size: 15px; }
   th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #efe3d6; vertical-align: top; }
+  th.tot.red { border-right: 2px solid #fffaf2; }
   th { font-size: 14px; }
   th.red { background: #f3cfcb; } th.blue { background: #cddcf4; }
+  th.tot { padding: 10px 6px; } th.tot b { display: block; font-size: 22px; } th.tot span { font-weight: normal; font-size: 12px; color: #6b4a4f; }
+  th.tot.red { background: #f3cfcb; } th.tot.blue { background: #cddcf4; }
   th small { display: block; font-weight: normal; color: #6b4a4f; font-size: 12px; max-width: 110px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   td.lbl, th.lbl { text-align: left; position: sticky; left: 0; background: #f3eadf; font-weight: 600; z-index: 1; white-space: nowrap; }
   td.yes { color: #15803d; font-weight: bold; } td.no { color: #888; } td.bad { color: #b91c1c; font-weight: bold; }
@@ -107,8 +110,7 @@
   </div>
   <div class="pn"><button id="prev" type="button">&lsaquo;</button><select id="match"></select><button id="next" type="button">&rsaquo;</button></div>
   <div class="note" id="info"></div>
-  <div class="sides" id="sides"></div>
-  <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <div class="note" id="foot"></div>
 </div>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Results rev 2.45 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full history</a></div>
@@ -166,7 +168,7 @@ async function loadMatches() {
 }
 
 async function showMatch() {
-  const th = $('th'), tb = $('tb'), sides = $('sides'); th.innerHTML = ''; tb.innerHTML = ''; sides.innerHTML = '';
+  const th = $('th'), tb = $('tb'); th.innerHTML = ''; tb.innerHTML = '';
   $('title').textContent = matchNo ? 'Match ' + matchNo : 'Match results';
   $('sub').textContent = eventKey + ' \u00B7 what the scouts recorded in this match only';
   $('foot').textContent = ''; $('info').textContent = '';
@@ -184,17 +186,27 @@ async function showMatch() {
     v.rows.sort((a, b) => String(b.scanned_at || '').localeCompare(String(a.scanned_at || '')));
     return { team: +team, r: v.rows[0], n: v.rows.length, side: v.rows[0].alliance === 'blue' ? 'blue' : 'red' };
   }).sort((a, b) => (a.side === b.side ? a.team - b.team : a.side === 'red' ? -1 : 1));
-  const total = (side, f) => cols.filter(c => c.side === side).reduce((s, c) => s + (+c.r[f] || 0), 0);
-  for (const [side, cls] of [['red', 'r'], ['blue', 'b']]) {
-    const n = cols.filter(c => c.side === side).length;
-    const d = document.createElement('div'); d.className = 'side ' + cls;
-    d.innerHTML = '<b></b><span></span>'; d.querySelector('b').textContent = total(side, 'auto_fuel') + total(side, 'teleop_fuel');
-    d.querySelector('span').textContent = (side === 'red' ? 'Red' : 'Blue') + ' fuel (auto ' + total(side, 'auto_fuel') + ' + teleop ' + total(side, 'teleop_fuel') + ') \u00B7 ' + n + ' of 3 robots scanned';
-    sides.appendChild(d);
+  // always three slots per alliance, so red and blue are the same width and sit above their own columns
+  const slots = [];
+  for (const side of ['red', 'blue']) {
+    const mine = cols.filter(c => c.side === side);
+    for (let k = 0; k < Math.max(3, mine.length); k++) slots.push(mine[k] || { empty: true, side });
   }
+  const total = (side, f) => cols.filter(c => c.side === side).reduce((s, c) => s + (+c.r[f] || 0), 0);
+  const tr0 = document.createElement('tr'); const z = document.createElement('th'); z.className = 'lbl'; tr0.appendChild(z);
+  for (const side of ['red', 'blue']) {
+    const span = slots.filter(c => c.side === side).length, got = cols.filter(c => c.side === side).length;
+    const h = document.createElement('th'); h.colSpan = span; h.className = 'tot ' + side;
+    h.innerHTML = '<b></b><span></span>';
+    h.querySelector('b').textContent = (side === 'red' ? 'Red ' : 'Blue ') + (total(side, 'auto_fuel') + total(side, 'teleop_fuel'));
+    h.querySelector('span').textContent = 'auto ' + total(side, 'auto_fuel') + ' + teleop ' + total(side, 'teleop_fuel') + ' \u00B7 ' + got + ' of 3 scanned';
+    tr0.appendChild(h);
+  }
+  th.appendChild(tr0);
   const hr = document.createElement('tr'); const h0 = document.createElement('th'); h0.className = 'lbl'; hr.appendChild(h0);
-  for (const c of cols) {
+  for (const c of slots) {
     const h = document.createElement('th'); h.className = c.side;
+    if (c.empty) { h.textContent = 'not scanned'; h.style.fontWeight = 'normal'; h.style.color = '#8a6a6f'; hr.appendChild(h); continue; }
     const a = document.createElement('a'); a.href = 'team.html?event=' + q(eventKey) + '&team=' + c.team; a.textContent = c.team + (c.team === myTeam ? ' (us)' : ''); h.appendChild(a);
     const nm = ScoutTeams.name(c.team); if (nm) { const s = document.createElement('small'); s.textContent = nm; h.appendChild(s); }
     if (c.n > 1) { const s = document.createElement('small'); s.textContent = c.n + ' scans (newest shown)'; h.appendChild(s); }
@@ -205,13 +217,13 @@ async function showMatch() {
   const extra = [['notes', 'Notes'], ['scout_name', 'Scout']].filter(([f]) => cols.some(c => c.r[f]));
   for (const [f, lab] of [...have, ...extra]) {
     const tr = document.createElement('tr'); const l = document.createElement('td'); l.className = 'lbl'; l.textContent = lab; tr.appendChild(l);
-    for (const c of cols) {
-      const td = document.createElement('td'), v = c.r[f];
+    for (const c of slots) {
+      const td = document.createElement('td'), v = c.empty ? null : c.r[f];
       if (typeof v === 'boolean') { td.className = v ? (f === 'dead_bot' || f === 'penalized' ? 'bad' : 'yes') : 'no'; td.textContent = v ? '\u2713' : '\u2013'; }
       else if (f === 'climb_level') { td.textContent = v ? 'L' + v : '\u2013'; td.className = v ? 'yes' : 'no'; }
       else if (f === 'scout_name') { td.className = 'ctr'; td.textContent = v || ''; }
       else if (f === 'notes') { td.className = 'txt'; td.textContent = v || ''; }
-      else td.textContent = v == null ? '\u2013' : v;
+      else { td.textContent = v == null ? '\u2013' : v; if (v == null) td.className = 'no'; }
       tr.appendChild(td);
     }
     tb.appendChild(tr);
