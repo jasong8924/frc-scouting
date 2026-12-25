@@ -241,7 +241,7 @@ function draw() {
       if (!e.is_active) {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Make current';
         b.onclick = async () => {
-          if (done && !confirm(e.event_key + ' is already over. Make it the current event anyway?')) return;
+          if (!confirm((done ? e.event_key + ' is already over. ' : '') + 'Make ' + e.event_key + ' the current event? Every Scan Station switches to it, and new scans are saved under it.')) return;
           b.disabled = true;
           const { error } = await sb.rpc('set_active_event', { p_event_key: e.event_key });
           if (error) { msg('Could not change the current event: ' + error.message, true); b.disabled = false; return; }

@@ -100,8 +100,9 @@ scan's team isn't at the event (for example 986 instead of 9986), so it can be f
 on the spot. An event with no list isn't checked. In SQL:
 `select set_event_teams('2027paphi', array[103, 272, 1712]);`
 
-Before each event, run `set_active_event` for it. Scan stations that haven't picked an
-event use the current one automatically; others pick it under **Event & Station**.
+Before each event, an admin taps **Make current** on the **Events** page (or runs `set_active_event`).
+Every Scan Station follows it, within about 30 seconds when online; the event can't be changed on the
+Scan Station itself. A station that is offline keeps the last event it knew.
 
 ## 8. Connect your devices
 
@@ -131,9 +132,8 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
    - **Other phones and tablets:** use the browser menu > **Add to Home screen** (or **Install app**).
 3. Connect the QR scanner by Bluetooth or USB. Most scanners act as a keyboard and need their
    "Enter after scan" (CR suffix) setting turned on; see the scanner's manual.
-4. Under **Event & Station**, pick the **Event** from the list and fill in **Station name**. The
-   event in use always shows at the top of the screen (amber if it isn't set or isn't
-   in the list).
+4. Under **Station**, fill in **Station name**. The current event always shows at the top of the
+   screen (amber if none is set). An admin sets it on the **Events** page.
 5. Use cellular data or a hotspot if you can: venue Wi-Fi is often unreliable or blocked.
 
 ### Using it at an event

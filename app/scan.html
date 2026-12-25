@@ -135,13 +135,9 @@
   <span id="evt"></span>
 </div>
 <details id="secEvent" class="sec" style="margin-top:0">
-  <summary>Event &amp; Station <span id="sumEvent" class="sumv"></span></summary>
+  <summary>Station <span id="sumEvent" class="sumv"></span></summary>
   <label>Station name</label><input type="text" id="cfgStation" placeholder="e.g. pit-ipad">
-  <label>Event</label>
-  <select id="cfgEventSel" style="display:none"></select>
-  <input type="text" id="cfgEvent" placeholder="e.g. 2027paphi">
-  <div class="hint" id="evtHint"></div>
-  <div class="hint">Changes here apply right away. Station name labels this device's scans (e.g. "Scan Station iPad").</div>
+  <div class="hint">The event is set by an admin on the Events page; every Scan Station follows it. Station name labels this device's scans (e.g. "Scan Station iPad").</div>
 </details>
 <div id="stats">
   <div><span class="lbl">This device:</span><span id="statDev"></span></div>
@@ -425,14 +421,13 @@ function render() {
                              : 'Not signed in: tap to sign in on the start page';
   const known = events.some(e => e.event_key === cfg.event);
   const ev = $('evt');
-  if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b> (Event &amp; Station)'; }
+  if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b> (an admin sets it on the Events page)'; }
   else { ev.className = events.length && !known ? 'warn' : '';
          ev.innerHTML = 'Event: <b></b>' + (events.length && !known ? ' (not in event list)' : '');
          ev.querySelector('b').textContent = cfg.event;
          if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' (' + rosterOf(cfg.event).length + ' teams)' : ' (no team list: teams not checked)'); }
   if (!signedInAs) ev.className = 'off';
-  $('sumEvent').textContent = (cfg.event || 'no event') + (cfg.station ? ' · ' + cfg.station : '');
-  $('sumEvent').className = 'sumv' + (cfg.event ? '' : ' bad');
+  $('sumEvent').textContent = cfg.station || 'no station name';
 }
 function flash(cls, msg) {
   const s = $('status'); s.className = cls; s.textContent = msg;
@@ -644,47 +639,41 @@ function showWho(email) {
   if (signedInAs) { loadDbStats(); if (myRoles === null) loadRoles(); else if (canUpload()) { reviewHeld(); flush(); } }
 }
 
-// ---- Events: pick from the database's events table (cached for offline use) ----
+// ---- Current event: set by an admin on the Events page. This page only follows it (last known one is kept for offline use) ----
 let events = store.get('events', []);
+{ const a = events.find(e => e.is_active); if (a) cfg.event = a.event_key; }
 function setEvent(key) {
   cfg.event = key || ''; store.set('cfg', cfg);
-  $('cfgEvent').value = cfg.event; render(); loadDbStats();
-}
-function buildEventPicker() {
-  const sel = $('cfgEventSel');
-  if (!events.length) { sel.style.display = 'none'; $('cfgEvent').style.display = ''; $('evtHint').textContent = ''; return; }
-  sel.innerHTML = '';
-  for (const e of events) {
-    const o = document.createElement('option');
-    o.value = e.event_key;
-    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? '  (current)' : '');
-    sel.appendChild(o);
+  if (cfg.event) {      // scans made before this device knew the event: give them one now
+    const orphans = queue.filter(q => !q.event_key);
+    for (const q of orphans) {
+      q.event_key = cfg.event; seen.add(seenKey(q.raw));
+      const h = history.find(x => x[0] === q.client_ts && x[3] === q.raw && !x[2]); if (h) h[2] = cfg.event;
+    }
+    if (orphans.length) { store.set('queue', queue); store.set('history', history); store.set('seen', [...seen].slice(-2000)); }
   }
-  const other = document.createElement('option'); other.value = '__other'; other.textContent = 'Other (type a key)...';
-  sel.appendChild(other);
-  const known = events.some(e => e.event_key === cfg.event);
-  sel.value = known ? cfg.event : (cfg.event ? '__other' : (events.find(e => e.is_active) || events[events.length - 1]).event_key);
-  sel.style.display = '';
-  $('cfgEvent').style.display = sel.value === '__other' ? '' : 'none';
-  $('evtHint').textContent = 'Events come from the database. An admin adds them in Supabase (see setup guide).';
+  render(); renderTable(); loadDbStats(); flush();
 }
-$('cfgEventSel').addEventListener('change', () => {
-  const v = $('cfgEventSel').value;
-  $('cfgEvent').style.display = v === '__other' ? '' : 'none';
-  if (v !== '__other') { setEvent(v); log('Event set to ' + v); }
-});
-$('cfgEvent').addEventListener('change', () => setEvent($('cfgEvent').value.trim()));
 $('cfgStation').addEventListener('change', () => {
   cfg.station = $('cfgStation').value.trim(); store.set('cfg', cfg); render(); log('Station name set to ' + (cfg.station || '(none)'));
 });
-async function loadEvents() {
+// first = page just opened: scans wait for this, so nothing is saved under an old event.
+// Later changes wait their turn behind scans already made, which stay with the event they were scanned at.
+async function loadEvents(first) {
+  if (!sb || !signedInAs || !isOnline()) return;
   const { data, error } = await sb.from('events').select('event_key, name, start_date, is_active')
     .order('start_date', { ascending: true }).order('event_key', { ascending: true });
   if (error || !data) return;
   events = data; store.set('events', events);
-  // No event chosen yet: use the one marked current in the database
-  if (!cfg.event) { const a = events.find(e => e.is_active); if (a) { setEvent(a.event_key); log('Event set to current event ' + a.event_key); } }
-  buildEventPicker(); render();
+  const follow = () => {
+    const key = events.find(e => e.is_active)?.event_key || '';
+    if (key === (cfg.event || '')) return;
+    setEvent(key);
+    log(key ? 'Event is now ' + key + ' (set on the Events page)' : 'No current event: an admin sets it on the Events page');
+    if (!first && key) flash('upd', 'Event changed by an admin: now ' + key);
+  };
+  if (first) follow(); else chain = chain.then(follow).catch(() => {});
+  render();
 }
 
 // ---- Export everything in the database as CSV, one column per field ----
@@ -721,7 +710,8 @@ async function connect() {
   log('Connected as ' + data.session.user.email);
   loadTeam();
   loadMaps().catch(() => {});
-  loadEvents().catch(() => {});
+  const ready = loadEvents(true).catch(() => {});
+  chain = chain.then(() => Promise.race([ready, new Promise(r => setTimeout(r, 4000))]));
   loadRosters().catch(() => {});
   ScoutTeams.load(sb);
   flush();
@@ -732,7 +722,7 @@ async function flush() {
   flushing = true;
   let ok = false;
   try {
-    const batch = queue.filter(q => !q.held).slice(0, 50);
+    const batch = queue.filter(q => !q.held && q.event_key).slice(0, 50)   // no event yet: wait for one;
     if (!batch.length) { flushing = false; return; }
     const { data: added, error } = await sb.from('scans_raw')
       .upsert(batch.map(({ held, ...row }) => row), { onConflict: 'raw_hash', ignoreDuplicates: true })
@@ -757,7 +747,7 @@ async function flush() {
     flush.lastErr = 'net';
   }
   flushing = false; render();
-  if (ok && queue.some(q => !q.held) && isOnline()) setTimeout(flush, 500);
+  if (ok && queue.some(q => !q.held && q.event_key) && isOnline()) setTimeout(flush, 500);
 }
 
 // Who/what a scan is about, read with this device's copy of the field map
@@ -1022,16 +1012,17 @@ $('conn').addEventListener('click', () => {
   cfg.offline = !cfg.offline; store.set('cfg', cfg);
   log(cfg.offline ? 'Switched to offline mode: scans stay on this device' : 'Back online: uploading waiting scans');
   render(); if (!flash.t) idle();
-  if (!cfg.offline) { flush(); loadDbStats(); }
+  if (!cfg.offline) { flush(); loadDbStats(); loadEvents().catch(() => {}); }
   refocus();
 });
-['Event', 'Station'].forEach(k => { $('cfg' + k).value = cfg[k.toLowerCase()] || ''; });
-buildEventPicker();
+$('cfgStation').value = cfg.station || '';
 
-window.addEventListener('online', () => { render(); if (!flash.t) idle(); flush(); });
+window.addEventListener('online', () => { render(); if (!flash.t) idle(); flush(); loadEvents().catch(() => {}); });
 window.addEventListener('offline', () => { render(); if (!flash.t) idle(); });
 setInterval(flush, 10000);
 setInterval(loadDbStats, 60000);
+setInterval(() => loadEvents().catch(() => {}), 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadEvents().catch(() => {}); });
 setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
