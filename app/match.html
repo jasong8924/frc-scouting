@@ -124,7 +124,7 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const qs = new URLSearchParams(location.search);
-let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || '', matchNo = qs.get('match') || '', matchList = [], activeEvent = '';
+let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || '', matchNo = qs.get('match') || '', matchList = [], rows = [], activeEvent = '';
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const q = k => encodeURIComponent(k);
@@ -157,25 +157,22 @@ async function start() {
 }
 
 // The match scanned most recently at the current event; for any other event, its last match
-async function latestMatch() {
+function latestMatch() {
   const last = matchList[matchList.length - 1];
   if (eventKey !== activeEvent) return last;
-  try {
-    const { data } = await sb.from('scans').select('match_number').eq('event_key', eventKey).eq('kind', 'match')
-      .is('replaced_by', null).is('suspect', null).not('match_number', 'is', null).order('client_ts', { ascending: false }).limit(1);
-    const n = data && data[0] && data[0].match_number;
-    return matchList.includes(n) ? n : last;
-  } catch { return last; }
+  const r = rows.filter(r => r.match_number != null && r.scanned_at).sort((a, b) => String(b.scanned_at).localeCompare(String(a.scanned_at)))[0];
+  return r ? r.match_number : last;
 }
 
 async function loadMatches() {
-  const { data, error } = await sb.from(views.matches_view).select('match_number').eq('event_key', eventKey).range(0, 4999);
+  const { data, error } = await sb.from(views.matches_view).select('*').eq('event_key', eventKey).order('match_number').range(0, 4999);
   if (error) { msg('Could not load matches: ' + error.message, true); return; }
   msg('');
-  matchList = [...new Set((data || []).map(r => r.match_number).filter(n => n != null))].sort((a, b) => a - b);
+  rows = data || [];      // the whole event, so every match works offline
+  matchList = [...new Set(rows.map(r => r.match_number).filter(n => n != null))].sort((a, b) => a - b);
   const ms = $('match'); ms.innerHTML = '';
   for (const n of matchList) ms.add(new Option('Match ' + n, n));
-  if (!matchList.includes(+matchNo)) matchNo = String(await latestMatch() ?? '');
+  if (!matchList.includes(+matchNo)) matchNo = String(latestMatch() ?? '');
   ms.value = matchNo;
   await showMatch();
 }
@@ -187,11 +184,10 @@ async function showMatch() {
   $('foot').textContent = ''; $('info').textContent = '';
   const i = matchList.indexOf(+matchNo); $('prev').disabled = i <= 0; $('next').disabled = i < 0 || i >= matchList.length - 1;
   if (!matchNo) { $('info').textContent = 'No match scans for this event yet.'; return; }
-  const { data, error } = await sb.from(views.matches_view).select('*').eq('event_key', eventKey).eq('match_number', +matchNo).range(0, 99);
-  if (error) { msg('Could not load match: ' + error.message, true); return; }
+  const data = rows.filter(r => r.match_number === +matchNo);
   // one column per team, using its newest scan if it was scanned twice
   const byTeam = {};
-  for (const r of data || []) {
+  for (const r of data) {
     const t = byTeam[r.team_number] ||= { rows: [] }; t.rows.push(r);
   }
   const cols = Object.entries(byTeam).map(([team, v]) => {

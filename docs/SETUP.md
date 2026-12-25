@@ -230,7 +230,9 @@ opened online, and the app opens with no connection at all.
   **Save now**. A progress bar shows each page being saved; it takes about 20 seconds.
   After that, the start page saves again in the background at most every 10 minutes while
   online, and shows **Saved for offline: (time)**.
-- **When offline:** Statistics, Team Overview, Match Planning and Picklist show the saved copy
+- **Before an event:** on each device, sign in, open the start page and tap **Save now**. Wait for
+  "Saved for offline use".
+- **When offline:** Events, Statistics, Charts, Team Overview, Match Results, Match Planning and Picklist show the saved copy
   under an amber line, **Offline: showing data saved (time)**. Nothing can be changed (no Picklist
   edits) until the connection is back, and **Fix a Scan** needs a connection. Pages reload with
   fresh data on their own when the connection returns.

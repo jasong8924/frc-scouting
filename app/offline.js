@@ -16,6 +16,17 @@
   const LIVE_ONLY = !!(document.currentScript && document.currentScript.hasAttribute('data-live'));
   const DATA = 'scout-data-v2';
 
+  // Opened in the background by the start page just to save its data: don't let it change
+  // what the person last picked on this device (event, team, lineup)
+  if (window.name === 'offlineSave') {
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (/^sb-|^(teamNames|myRoles|teamInfo)$/.test(k)) real.call(this, k, v);
+    };
+  }
+  // How many database reads are under way (the start page waits for them to finish)
+  const busy = window.offlineBusy = { open: 0, done: 0, last: Date.now() };
+
   // copies saved by rev 2.28 could be unreadable in Safari
   if (window.caches) caches.delete('scout-data-v1').catch(() => {});
 
@@ -62,7 +73,15 @@
   }
 
   // Back online: reload so the page signs in and loads fresh data
-  function back() { if (wasOffline) location.reload(); }
+  // (once it has held for a second, and never while the person is already going to another page)
+  let leaving = false, backTimer = null;
+  window.addEventListener('beforeunload', () => { leaving = true; setTimeout(() => { leaving = false; }, 8000); });
+  window.addEventListener('pagehide', () => { leaving = true; });
+  window.addEventListener('pageshow', () => { leaving = false; });
+  function back() {
+    if (!wasOffline || backTimer) return;
+    backTimer = setTimeout(() => { backTimer = null; if (!leaving && !offline()) location.reload(); }, 1000);
+  }
 
   // Database reads (GET/HEAD to /rest/v1/) are the ones worth keeping
   function readKey(input, init) {
@@ -101,15 +120,30 @@
   const realFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
     const key = readKey(args[0], args[1]);
+    if (!key) return answer(null, args);
+    busy.open++;
+    try { return await answer(key, args); }
+    finally { busy.open--; busy.done++; busy.last = Date.now(); }
+  };
+  // Connected, but nothing comes back (venue Wi-Fi): after 8 seconds use the saved copy if there is one
+  function reach(key, args) {
+    const req = realFetch(...args);
+    if (!key || LIVE_ONLY || window.name === 'offlineSave') return req;
+    return new Promise((ok, no) => {
+      const t = setTimeout(async () => { if (await saved(key)) no(new TypeError('No answer from the server')); }, 8000);
+      req.then(r => { clearTimeout(t); ok(r); }, e => { clearTimeout(t); no(e); });
+    });
+  }
+  async function answer(key, args) {
     // Already known to be offline: answer from the saved copy without waiting
     if (key && offline()) {
       const hit = await saved(key);
       if (hit) { usedSaved(); return hit; }
     }
     try {
-      const res = await realFetch(...args);
+      const res = await reach(key, args);
       if (failed) { failed = false; back(); }
-      if (key && res.ok) keep(key, res);
+      if (key && res.ok) { const k = keep(key, res); if (window.name === 'offlineSave') await k; }
       return res;
     } catch (e) {
       const aborted = args[1] && args[1].signal && args[1].signal.aborted;
@@ -121,7 +155,7 @@
       }
       throw e;
     }
-  };
+  }
 
   // Used by the start page to refresh this device's saved copy
   window.offlineSavedAt = async function () {

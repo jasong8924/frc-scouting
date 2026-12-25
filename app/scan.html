@@ -263,14 +263,8 @@ let rosters = store.get('rosters', null);        // { event_key: [team numbers] 
 const rosterOf = ev => (rosters && rosters[ev]) || [];
 async function loadRosters() {
   if (!sb || !signedInAs || !isOnline()) return;
-  const next = {};
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from('event_teams').select('event_key, team_number')
-      .order('event_key').order('team_number').range(from, from + 999);
-    if (error || !data) return;                   // keep the copy we have
-    for (const r of data) (next[r.event_key] ||= []).push(r.team_number);
-    if (data.length < 1000) break;
-  }
+  const next = await ScoutScan.rosters(sb);
+  if (!next) return;                              // keep the copy we have
   rosters = next; store.set('rosters', rosters); render(); renderTable();
 }
 // Same check as the database's scan_team_problem()
@@ -326,28 +320,8 @@ function describe(raw, kind) {
 
 // Learn each format's layout from the database, so confirmations show team and match
 async function loadMaps() {
-  const { data: t } = await sb.from('team_settings').select('active_format, pit_format').maybeSingle();
-  if (!t) return;
-  const want = { match: t.active_format, pit: t.pit_format || t.active_format };
-  const { data: f } = await sb.from('scan_fields').select('format, position, name, greedy, data_type, label')
-    .in('format', [...new Set(Object.values(want))]);
-  if (!f) return;
-  const next = {};
-  for (const [kind, fmt] of Object.entries(want)) {
-    const rows = f.filter(r => r.format === fmt);
-    if (!rows.length) continue;
-    next[kind] = {
-      format: fmt,
-      count: Math.max(...rows.map(r => r.position)),
-      team: rows.find(r => r.name === 'team_number')?.position,
-      match: rows.find(r => r.name === 'match_number')?.position,
-      scout: rows.find(r => ['scout_name', 'scouter', 'scout'].includes(r.name))?.position,
-      greedy: rows.find(r => r.greedy)?.position,
-      types: Object.fromEntries(rows.map(r => [r.position, r.data_type])),
-      fields: rows.slice().sort((a, b) => a.position - b.position)
-        .map(r => ({ pos: r.position, name: r.name, label: r.label || r.name, type: r.data_type }))
-    };
-  }
+  const next = await ScoutScan.maps(sb);
+  if (!next) return;
   maps = next; store.set('maps', maps); renderTable();
 }
 
@@ -661,9 +635,8 @@ $('cfgStation').addEventListener('change', () => {
 // Later changes wait their turn behind scans already made, which stay with the event they were scanned at.
 async function loadEvents(first) {
   if (!sb || !signedInAs || !isOnline()) return;
-  const { data, error } = await sb.from('events').select('event_key, name, start_date, is_active')
-    .order('start_date', { ascending: true }).order('event_key', { ascending: true });
-  if (error || !data) return;
+  const data = await ScoutScan.events(sb);
+  if (!data) return;
   events = data; store.set('events', events);
   const follow = () => {
     const key = events.find(e => e.is_active)?.event_key || '';

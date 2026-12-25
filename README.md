@@ -18,7 +18,7 @@ live over cellular to your team's own database.
   apart on its own), and free-text notes with commas in them don't break anything.
 - **Ready-made presets.** Using WatchDawg (Team 1712's app)? One paste and you're done.
 - **Works offline.** Every page opens with no connection once it has been loaded online.
-  Statistics, Team Overview, Match Planning and Picklist show the data last saved on the
+  Events, Statistics, Charts, Team Overview, Match Results, Match Planning and Picklist show the data last saved on the
   device, with an amber "Offline" line so nobody mistakes it for live data.
 - **Strategy tools.** Match Planning lines up both alliances for any match; the Picklist
   is a shared pick order for alliance selection that only strategy and admin logins can change.

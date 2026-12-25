@@ -1,6 +1,99 @@
 // Who sees what. Shared by every page.
 // This only decides which tabs and pages are SHOWN. The database enforces what each login can really
 // read or change, so hiding a tab is a convenience, not the security.
+
+// ---- Stay signed in while offline ----
+// A sign-in is good for about an hour, then has to be renewed online. With no connection the library
+// can't renew it and acts signed out. This keeps using the sign-in saved on this device until the
+// connection is back. It only affects what is shown: the database still checks every login itself.
+(function () {
+  const lib = window.supabase; if (!lib || !lib.createClient) return;
+  const make = lib.createClient;
+  function savedLogin() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!/^sb-.*-auth-token$/.test(k)) continue;
+        let v = JSON.parse(localStorage.getItem(k) || 'null'); v = v && v.currentSession || v;
+        if (v && v.access_token && v.user) return v;
+      }
+    } catch (e) {}
+    return null;
+  }
+  const expired = s => !s.expires_at || s.expires_at * 1000 - Date.now() < 90000;
+  const noNet = () => !navigator.onLine || (document.body && document.body.classList.contains('is-offline'));
+  function wrapped(...args) {
+    const c = make.apply(lib, args), auth = c.auth;
+    const get = auth.getSession.bind(auth), on = auth.onAuthStateChange.bind(auth);
+    auth.getSession = async function () {
+      const s = savedLogin();
+      if (!s || !expired(s)) return get();
+      const keep = () => { const now = savedLogin(); return { data: { session: now }, error: null }; };
+      if (noNet()) return keep();
+      const r = await Promise.race([get().catch(() => null), new Promise(ok => setTimeout(() => ok(null), 6000))]);
+      return r && r.data && r.data.session ? r : keep();     // really signed out: the library removed the saved login
+    };
+    auth.onAuthStateChange = cb => on((ev, session) => cb(ev, session || (ev === 'SIGNED_OUT' ? null : savedLogin())));
+    return c;
+  }
+  try { lib.createClient = wrapped; } catch (e) {}
+  if (lib.createClient !== wrapped) window.supabase = Object.assign({}, lib, { createClient: wrapped });
+})();
+
+// ---- What the Scan Station needs to check scans, read from the database ----
+// Used by the Scan Station itself, and by the start page so a device is ready before it goes offline.
+window.ScoutScan = {
+  // Each QR format's layout: { match: {...}, pit: {...} }, or null if it couldn't be read
+  async maps(sb) {
+    const { data: t } = await sb.from('team_settings').select('active_format, pit_format').maybeSingle();
+    if (!t) return null;
+    const want = { match: t.active_format, pit: t.pit_format || t.active_format };
+    const { data: f } = await sb.from('scan_fields').select('format, position, name, greedy, data_type, label')
+      .in('format', [...new Set(Object.values(want))]);
+    if (!f) return null;
+    const next = {};
+    for (const [kind, fmt] of Object.entries(want)) {
+      const rows = f.filter(r => r.format === fmt);
+      if (!rows.length) continue;
+      next[kind] = {
+        format: fmt,
+        count: Math.max(...rows.map(r => r.position)),
+        team: rows.find(r => r.name === 'team_number')?.position,
+        match: rows.find(r => r.name === 'match_number')?.position,
+        scout: rows.find(r => ['scout_name', 'scouter', 'scout'].includes(r.name))?.position,
+        greedy: rows.find(r => r.greedy)?.position,
+        types: Object.fromEntries(rows.map(r => [r.position, r.data_type])),
+        fields: rows.slice().sort((a, b) => a.position - b.position)
+          .map(r => ({ pos: r.position, name: r.name, label: r.label || r.name, type: r.data_type }))
+      };
+    }
+    return next;
+  },
+  // Team list for each event: { event_key: [team numbers] }
+  async rosters(sb) {
+    const next = {};
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('event_teams').select('event_key, team_number')
+        .order('event_key').order('team_number').range(from, from + 999);
+      if (error || !data) return null;
+      for (const r of data) (next[r.event_key] ||= []).push(r.team_number);
+      if (data.length < 1000) return next;
+    }
+  },
+  async events(sb) {
+    const { data, error } = await sb.from('events').select('event_key, name, start_date, is_active')
+      .order('start_date', { ascending: true }).order('event_key', { ascending: true });
+    return error ? null : data;
+  },
+  // Keep all three on this device
+  async save(sb) {
+    const [m, r, e] = await Promise.all([this.maps(sb), this.rosters(sb), this.events(sb)]);
+    const put = (k, v) => { if (v) try { localStorage.setItem(k, JSON.stringify(v)); } catch (err) {} };
+    put('maps', m); put('rosters', r); put('events', e);
+    return e || [];
+  }
+};
+
 (function () {
   const ANY = ['scanner', 'scout_lead', 'strategy', 'viewer', 'admin'];
   const PAGES = {            // page key -> [label, file, roles that may use it]
