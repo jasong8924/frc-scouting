@@ -605,7 +605,7 @@ function buildEventPicker() {
   const other = document.createElement('option'); other.value = '__other'; other.textContent = 'Other (type a key)...';
   sel.appendChild(other);
   const known = events.some(e => e.event_key === cfg.event);
-  sel.value = known ? cfg.event : (cfg.event ? '__other' : events[0].event_key);
+  sel.value = known ? cfg.event : (cfg.event ? '__other' : (events.find(e => e.is_active) || events[events.length - 1]).event_key);
   sel.style.display = '';
   $('cfgEvent').style.display = sel.value === '__other' ? '' : 'none';
   $('evtHint').textContent = 'Events come from the database. An admin adds them in Supabase (see setup guide).';
