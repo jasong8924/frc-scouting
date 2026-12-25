@@ -621,7 +621,7 @@ $('cfgStation').addEventListener('change', () => {
 });
 async function loadEvents() {
   const { data, error } = await sb.from('events').select('event_key, name, start_date, is_active')
-    .order('is_active', { ascending: false }).order('start_date', { ascending: false, nullsFirst: false });
+    .order('start_date', { ascending: true }).order('event_key', { ascending: true });
   if (error || !data) return;
   events = data; store.set('events', events);
   // No event chosen yet: use the one marked current in the database

@@ -139,7 +139,7 @@ async function start() {
 async function loadSetup() {
   const [{ data: t }, { data: ev }] = await Promise.all([
     sb.from('team_settings').select('team_number, team_name, stats_view').maybeSingle(),
-    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   myTeam = t.team_number; statsView = t.stats_view;
@@ -153,7 +153,7 @@ async function loadSetup() {
     o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
     sel.appendChild(o);
   }
-  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || [])[0]?.event_key || '';
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
   sel.value = eventKey;
   $('main').style.display = 'block';
   await load();

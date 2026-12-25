@@ -137,7 +137,7 @@ async function start() {
   const uid = data.session.user.id;
   const [{ data: roles }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', uid),
-    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   const r = (roles || []).map(x => x.role);
   canFix = r.includes('scanner') || r.includes('scout_lead') || r.includes('admin');
@@ -150,7 +150,7 @@ async function start() {
     o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
     sel.appendChild(o);
   }
-  if (eventKey !== '*' && !events.some(e => e.event_key === eventKey)) eventKey = events.find(e => e.is_active)?.event_key || events[0]?.event_key || '';
+  if (eventKey !== '*' && !events.some(e => e.event_key === eventKey)) eventKey = events.find(e => e.is_active)?.event_key || events[events.length - 1]?.event_key || '';
   sel.value = eventKey;
   $('main').style.display = 'block';
   await loadMaps();

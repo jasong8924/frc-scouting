@@ -129,7 +129,7 @@ async function start() {
   const [{ data: roles }, { data: t }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
     sb.from('team_settings').select('team_number, stats_view, pit_view').maybeSingle(),
-    sb.from('events').select('event_key, name, is_active').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   const r = (roles || []).map(x => x.role);
   $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + (r.join(', ') || 'no role') + ')';
@@ -147,7 +147,7 @@ async function start() {
     o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
     sel.appendChild(o);
   }
-  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || [])[0]?.event_key || '';
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
   sel.value = eventKey;
   $('main').style.display = 'block';
   await load();

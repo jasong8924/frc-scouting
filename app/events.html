@@ -136,7 +136,7 @@ async function load() {
   const { data, error } = await sb.from('events').select('event_key, name, start_date, end_date, location, is_active, archived_at').range(0, 499);
   if (error) { msg('Could not load events: ' + error.message, true); return; }
   msg('');
-  events = (data || []).sort((a, b) => (b.is_active - a.is_active) || String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')) || a.event_key.localeCompare(b.event_key));
+  events = (data || []).sort((a, b) => String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')) || a.event_key.localeCompare(b.event_key));
   $('sub').textContent = events.length + ' event' + (events.length === 1 ? '' : 's') + ' \u00B7 the current event is the default on every page';
   draw();
 }

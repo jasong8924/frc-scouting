@@ -286,7 +286,7 @@ async function start() {
   if (!data.session) { sb = null; $('who').className = 'out'; $('who').textContent = 'Not signed in'; exportsOff('Sign in on the start page to export.'); return; }
   const [{ data: roles }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
-    sb.from('events').select('event_key, name, is_active, archived_at, archived_count').order('is_active', { ascending: false }).order('start_date', { ascending: false })
+    sb.from('events').select('event_key, name, is_active, archived_at, archived_count').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + ((roles || []).map(x => x.role).join(', ') || 'no role') + ')';
   if (ev && ev.length) fill(ev);
