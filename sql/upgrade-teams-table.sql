@@ -9,6 +9,7 @@ create table if not exists public.teams (
   updated_by  uuid default auth.uid()
 );
 alter table public.teams enable row level security;
+grant select, insert, update, delete on public.teams to authenticated;
 drop policy if exists read on public.teams;
 drop policy if exists admin on public.teams;
 create policy read  on public.teams for select using (public.has_any_role());
