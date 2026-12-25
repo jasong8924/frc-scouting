@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| next | 2026-12-25 | Fixed: the scanner login couldn't open Match Results from Team Overview. Any team login can open it now |
 | 2.47 | 2026-12-25 | Team list for each event: admins post it on the Events page (paste numbers, or FIRST's team list). The Scan Station warns when a scan's team isn't on the event's list or isn't a number, and offers Rescan, the likely correct team, or a box to type it; Save Anyway keeps the scan out of the stats until accepted. The database makes the same check. Database: `sql/upgrade-event-teams.sql` (applied to the live database) |
 | 2.47 | 2026-12-25 | The current event is set only on the Events page, by an admin (with a confirmation). The event picker is gone from the Scan Station: every station follows the current event within about 30 seconds. Scans keep the event they were made at |
 | 2.46 | 2026-12-25 | New Events page (chronological, completed events greyed and locked, links to Teams/Scoring/Charts) and Match Results page (strictly one match's scans, reached from the match numbers on Team Overview). Tabs reordered: Events, Teams, Statistics, Charts, Scan Station, Fix a Scan. Statistics team picker is now a dropdown of numbers and names. Bensalem 2026 data cleaned up: 19 valid scans restored, 5 hidden test scans fixed, a blank-match scan corrected. |

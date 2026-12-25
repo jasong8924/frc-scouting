@@ -9,6 +9,7 @@
     charts: ['Charts', 'charts.html', ANY],
     team:  ['Team Overview', 'team.html', ANY],
     events: ['Events', 'events.html', ANY],
+    match: ['Match Results', 'match.html', ANY],     // not a tab: opened from the match numbers on Team Overview
     plan:  ['Match Plan', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
