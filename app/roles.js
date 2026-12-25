@@ -16,7 +16,7 @@
     data:  ['Advanced Settings', 'data.html', ['scanner', 'scout_lead', 'admin'], ['scout_lead', 'admin']],
     users: ['User Admin', 'users.html', ['admin']]
   };
-  const ORDER = ['scan', 'stats', 'charts', 'team', 'events', 'plan', 'picks', 'fix', 'data', 'users'];
+  const ORDER = ['events', 'team', 'stats', 'charts', 'plan', 'picks', 'scan', 'fix', 'data', 'users'];
   const KEY = 'myRoles';
 
   function hasSavedLogin() {
