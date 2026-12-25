@@ -136,6 +136,7 @@ async function start() {
   canEdit = r.includes('strategy') || r.includes('admin');
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   myTeam = t.team_number; views = t;
+  await ScoutTeams.load(sb);
   document.querySelectorAll('.edit').forEach(e => e.style.display = canEdit ? '' : 'none');
   $('mode').textContent = canEdit
     ? 'Use the arrows to move a team, or tap its rank number to type a new spot. Changes save right away and show on every device within 20 seconds.'
@@ -214,6 +215,7 @@ function draw() {
     const team = document.createElement('a'); team.className = 'team';
     team.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + x.team_number;
     team.textContent = x.team_number;
+    if (ScoutTeams.name(x.team_number)) { const nn = document.createElement('span'); nn.textContent = ' ' + ScoutTeams.name(x.team_number); nn.style.fontWeight = 'normal'; team.appendChild(nn); }
     const p = pit[x.team_number]; if (p && (p.robot_name || p.drive_type)) team.insertAdjacentHTML('beforeend', '<small></small>'), team.lastChild.textContent = [p.robot_name, p.drive_type].filter(Boolean).join(' · ');
     row.appendChild(team);
     const f = document.createElement('div'); f.className = 'facts'; f.innerHTML = facts(x.team_number); row.appendChild(f);

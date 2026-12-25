@@ -158,6 +158,7 @@ async function start() {
   ]);
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   ts = t;
+  await ScoutTeams.load(sb);
   if (t.team_number) try { localStorage.setItem('teamInfo', JSON.stringify({ number: t.team_number, name: t.team_name || '' })); } catch {}
   if (!t.matches_view && !t.stats_view) { msg("No team views are set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
   const sel = $('event'); sel.innerHTML = '';
@@ -196,7 +197,7 @@ async function loadTeams() {
     for (const [n, text] of items) { const o = document.createElement('option'); o.value = n; o.textContent = text; g.appendChild(o); }
     sel.appendChild(g);
   };
-  const us = n => ts.team_number === +n ? ' (us)' : '';
+  const us = n => (ScoutTeams.name(n) ? ' ' + ScoutTeams.name(n) : '') + (ts.team_number === +n ? ' (us)' : '');
   group('At ' + eventKey, Object.keys(here).map(Number).sort((a, b) => a - b).map(n =>
     [n, n + us(n) + ' \u00B7 ' + here[n].m + ' match' + (here[n].m === 1 ? '' : 'es') + (here[n].pit ? ' \u00B7 pit' : '')]));
   group('Other events only', [...elsewhere].filter(n => !here[n]).sort((a, b) => a - b).map(n => [n, n + us(n)]));
@@ -239,7 +240,7 @@ async function show() {
 
   const rowsAll = all.data || [];
   const mine = rowsAll.find(r => r.team_number === n);
-  $('title').textContent = 'Team ' + n + (ts.team_number === n ? ' (us)' : '');
+  $('title').textContent = 'Team ' + ScoutTeams.label(n) + (ts.team_number === n ? ' (us)' : '');
   $('sub').textContent = eventKey + ' · ' + (matches.data || []).length + ' match scan' + ((matches.data || []).length === 1 ? '' : 's') +
     ' · updated ' + (window.dataTime ? window.dataTime() : new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 

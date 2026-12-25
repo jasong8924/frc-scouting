@@ -148,6 +148,7 @@ async function loadSetup() {
   ]);
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   myTeam = t.team_number; statsView = t.stats_view;
+  await ScoutTeams.load(sb);
   if (t.team_number) $('title').textContent = 'Team ' + t.team_number + (t.team_name ? ' ' + t.team_name : '') + ' Charts';
   if (!statsView) { msg("No stats view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
   const sel = $('event'); sel.innerHTML = '';
@@ -201,7 +202,7 @@ function drawBars() {
     const g = el('g', { style: 'cursor:pointer' }); g.addEventListener('click', () => openTeam(r.team_number));
     g.appendChild(el('text', { x: L - 8, y: y + 17, 'text-anchor': 'end', 'font-size': 14, 'font-weight': mine ? 'bold' : 'normal' }, r.team_number));
     const bar = el('rect', { x: L, y: y + 2, width: w, height: rowH - 6, rx: 3, class: 'bar' + (mine ? ' mine' : '') });
-    bar.appendChild(el('title', {}, 'Team ' + r.team_number + ': ' + fmt(c, r[c])));
+    bar.appendChild(el('title', {}, 'Team ' + ScoutTeams.label(r.team_number) + ': ' + fmt(c, r[c])));
     g.appendChild(bar);
     g.appendChild(el('text', { x: L + w + 6, y: y + 17, 'font-size': 13 }, fmt(c, r[c])));
     svg.appendChild(g);
@@ -236,11 +237,11 @@ function drawScatter() {
   for (const r of pts) {
     const mine = myTeam && r.team_number === myTeam;
     const d = el('circle', { cx: X(+r[cx]), cy: Y(+r[cy]), r: mine ? 8 : 6.5, class: 'dot' + (mine ? ' mine' : '') });
-    d.appendChild(el('title', {}, 'Team ' + r.team_number));
+    d.appendChild(el('title', {}, 'Team ' + ScoutTeams.label(r.team_number)));
     d.addEventListener('click', () => {
       svg.querySelectorAll('.dot.sel').forEach(n => n.classList.remove('sel')); d.classList.add('sel');
       const p = $('pick'); p.innerHTML = '';
-      const b = document.createElement('b'); b.textContent = 'Team ' + r.team_number;
+      const b = document.createElement('b'); b.textContent = 'Team ' + ScoutTeams.label(r.team_number);
       p.append(b, ' · ' + label(cx) + ' ' + fmt(cx, r[cx]) + ' · ' + label(cy) + ' ' + fmt(cy, r[cy]) + ' · ');
       const a = document.createElement('a'); a.href = '#'; a.textContent = 'Open team'; a.onclick = e => { e.preventDefault(); openTeam(r.team_number); };
       p.appendChild(a);

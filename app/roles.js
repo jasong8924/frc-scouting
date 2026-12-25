@@ -112,6 +112,28 @@
     } catch (e) {}
   }
 
+  // Team names (the teams table). Read once per page, kept on the device for offline use.
+  const TK = 'teamNames';
+  let names = {}; try { names = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) {}
+  const ScoutTeams = {
+    name: n => names[n] || '',
+    label: n => names[n] ? n + ' ' + names[n] : String(n),
+    async load(sb) {
+      try {
+        const out = {};
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await sb.from('teams').select('team_number, nickname').order('team_number').range(from, from + 999);
+          if (error || !data) return names;
+          for (const r of data) out[r.team_number] = r.nickname;
+          if (data.length < 1000) break;
+        }
+        names = out; try { localStorage.setItem(TK, JSON.stringify(out)); } catch (e) {}
+      } catch (e) {}
+      return names;
+    }
+  };
+  window.ScoutTeams = ScoutTeams;
+
   window.ScoutRoles = { can, canTab, limited, state, apply, refresh, save, clear, hasSavedLogin, PAGES, ORDER };
   const start = () => { apply(); refresh(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

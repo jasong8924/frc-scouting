@@ -143,6 +143,7 @@ async function loadSetup() {
   ]);
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   myTeam = t.team_number; statsView = t.stats_view;
+  await ScoutTeams.load(sb);
   if (t.team_number) try { localStorage.setItem('teamInfo', JSON.stringify({ number: t.team_number, name: t.team_name || '' })); } catch {}
   if (t.team_number) $('title').textContent = 'Team ' + t.team_number + (t.team_name ? ' ' + t.team_name : '') + ' Rankings';
   if (!statsView) { msg('No stats view is set up yet. Run your scouting app\'s preset (see docs/SETUP.md).', true); return; }
@@ -194,13 +195,13 @@ function draw() {
   const find = $('find').value.trim();
   const body = $('rows'); body.innerHTML = '';
   sorted.forEach((r, i) => {
-    if (find && !String(r.team_number).includes(find)) return;
+    if (find && !String(r.team_number).includes(find) && !ScoutTeams.name(r.team_number).toLowerCase().includes(find.toLowerCase())) return;
     const row = document.createElement('tr');
     if (myTeam && r.team_number === myTeam) row.className = 'mine';
-    row.style.cursor = 'pointer'; row.title = 'Open team ' + r.team_number;
+    row.style.cursor = 'pointer'; row.title = 'Open team ' + ScoutTeams.label(r.team_number);
     row.onclick = () => { location.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + r.team_number; };
     const cell = text => { const td = document.createElement('td'); td.textContent = text; row.appendChild(td); return td; };
-    cell(i + 1); cell(r.team_number);
+    cell(i + 1); { const td = cell(r.team_number); const nm = ScoutTeams.name(r.team_number); if (nm) { const s = document.createElement('small'); s.textContent = ' ' + nm; s.style.color = '#8a6a6f'; td.appendChild(s); } }
     for (const c of cols) {
       const td = cell(fmt(c, r[c]));
       if (c === sort.col && max[c] > 0 && r[c] != null) {   // small bar for the sorted column
