@@ -111,6 +111,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 const SLOTS = ['r0', 'r1', 'r2', 'b0', 'b1', 'b2'];
 const qs = new URLSearchParams(location.search);
+let wantMatch = qs.get('match');
 let sb = null, myTeam = null, views = {}, eventKey = qs.get('event') || store.get('planEvent', '') || cfg.event || '';
 let stats = {}, pit = {}, lineups = {}, cols = [], initial = null;
 
@@ -203,6 +204,8 @@ async function load() {
     ms.appendChild(o);
   }
   if (saved && saved.event === eventKey && saved.match && lineups[saved.match]) ms.value = saved.match;
+  if (wantMatch && lineups[wantMatch]) { ms.value = wantMatch; pick(wantMatch); }
+  wantMatch = null;
   $('sub').textContent = Object.keys(stats).length + ' teams scouted at ' + eventKey + '. Numbers are this event only.';
   draw();
 }

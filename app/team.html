@@ -49,6 +49,8 @@
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
   th, td { padding: 9px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid #efe3d6; }
   th { background: #f3eadf; color: #6b4a4f; font-weight: 600; font-size: 13px; }
+  td a.mlink { display: block; margin: -9px -10px; padding: 9px 10px; color: #7a1f2e; text-decoration: underline; text-underline-offset: 3px; }
+  td a.mlink:hover { background: #ead9cb; }
   th:first-child, td:first-child { position: sticky; left: 0; background: #f3eadf; font-weight: bold; z-index: 1; }
   td.txt { text-align: left; white-space: normal; min-width: 180px; color: #5a3a3f; }
   td.yes { color: #15803d; font-weight: bold; } td.no { color: #555; }
@@ -305,6 +307,10 @@ async function show() {
       if (typeof v === 'boolean') { td.className = v ? 'yes' : 'no'; td.textContent = v ? '✓' : '–'; }
       else if (c === 'alliance' && (v === 'red' || v === 'blue')) { td.innerHTML = '<span class="dot ' + v + '"></span>'; td.append(v); }
       else if (c === 'climb_level') { td.textContent = v ? 'L' + v : '–'; td.className = v ? 'yes' : 'no'; }
+      else if (c === 'match_number' && v != null && window.ScoutRoles && ScoutRoles.can('plan')) {
+        const a = document.createElement('a'); a.className = 'mlink'; a.textContent = v; a.title = 'Open match ' + v + ': all six robots side by side';
+        a.href = 'plan.html?event=' + encodeURIComponent(eventKey) + '&match=' + encodeURIComponent(v); a.style.fontWeight = 'bold'; td.appendChild(a);
+      }
       else { td.textContent = fmt(c, v); if (typeof v === 'string' && !/_at$/.test(c) && c !== 'alliance') td.className = 'txt'; }
       tr.appendChild(td);
     }
