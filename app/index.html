@@ -78,6 +78,7 @@
 <a class="btn" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for the current event. Any team login.</div></a>
 <a class="btn" id="chartsLink" href="charts.html">Charts<div class="sub">Team ranking bars and a compare-all-teams scatter plot. Any team login.</div></a>
 <a class="btn" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
+<a class="btn" id="eventsLink" href="events.html">Events<div class="sub">The season's events with dates, plus links to each event's teams and scoring. Admins can edit.</div></a>
 <a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
 <a class="btn" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">Remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
@@ -193,7 +194,7 @@
   if (!cfg.url || !cfg.key) $('serverBox').open = true;
 
   // Buttons: only what this login may use (the database still decides what it can really do)
-  const LINKS = { scanLink: 'scan', statsLink: 'stats', chartsLink: 'charts', teamLink: 'team', planLink: 'plan', picksLink: 'picks', fixLink: 'fix', dataLink: 'data', usersLink: 'users' };
+  const LINKS = { scanLink: 'scan', statsLink: 'stats', chartsLink: 'charts', teamLink: 'team', eventsLink: 'events', planLink: 'plan', picksLink: 'picks', fixLink: 'fix', dataLink: 'data', usersLink: 'users' };
   function applyButtons() {
     for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';
     const st = window.ScoutRoles.state();

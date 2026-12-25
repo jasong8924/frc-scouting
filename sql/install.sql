@@ -433,6 +433,7 @@ create table if not exists public.events (
   start_date date,
   end_date   date,
   is_active  boolean not null default false,
+  location   text,
   created_by uuid, updated_by uuid, updated_at timestamptz
 );
 

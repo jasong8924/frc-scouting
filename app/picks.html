@@ -108,7 +108,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 const STATUS = [['', 'Available'], ['picked', 'Picked'], ['declined', 'Declined'], ['dnp', 'Do Not Pick']];
 let sb = null, myTeam = null, views = {}, canEdit = false, busy = 0;
-let eventKey = store.get('picksEvent', '') || cfg.event || '';
+let eventKey = new URLSearchParams(location.search).get('event') || store.get('picksEvent', '') || cfg.event || '';
 let list = [], stats = {}, pit = {}, cols = [], sortCol = null;
 $('hide').checked = store.get('picksHide', false);
 

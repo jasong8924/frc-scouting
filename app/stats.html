@@ -108,7 +108,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 let sb = null, myTeam = null, statsView = null, rows = [], cols = [];
 let sort = store.get('statsSort', { col: null, asc: false });
-let eventKey = store.get('statsEvent', '') || cfg.event || '';
+let eventKey = new URLSearchParams(location.search).get('event') || store.get('statsEvent', '') || cfg.event || '';
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const WORDS = { stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%' };

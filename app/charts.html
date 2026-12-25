@@ -102,7 +102,7 @@ const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 let sb = null, myTeam = null, statsView = null, rows = [], cols = [], picked = null;
-let eventKey = store.get('statsEvent', '') || cfg.event || '';
+let eventKey = new URLSearchParams(location.search).get('event') || store.get('statsEvent', '') || cfg.event || '';
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }

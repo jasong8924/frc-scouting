@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scouting Events">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Scouting Events</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<script src="roles.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
+  a { color: #7a1f2e; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 22px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  #event { flex: 1 1 220px; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
+  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .row label { font-size: 14px; color: #6b4a4f; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: -apple-system, sans-serif; fill: #4a2a2f; }
+  .bar { fill: #9aa5b8; cursor: pointer; } .bar:hover { fill: #7a1f2e; }
+  .bar.mine, .dot.mine { fill: #7a1f2e; }
+  .dot { fill: #6f86ad; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
+  .dot:hover, .dot.sel { fill: #7a1f2e; stroke: #2b1519; }
+  .grid { stroke: #e6d6c8; } .axis { stroke: #b9a595; } .med { stroke: #b9a595; stroke-dasharray: 4 4; }
+  #pick { min-height: 22px; font-size: 15px; margin-top: 6px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #7a1f2e; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+  .ev { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .ev.cur { border: 2px solid #8b2635; }
+  .ev .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .ev .nm { font-weight: 600; font-size: 16px; }
+  .ev .meta { color: #7a5a5f; font-size: 14px; margin: 2px 0 8px; }
+  .pill { background: #8b2635; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links a { padding: 6px 12px; border-radius: 999px; border: 1px solid #dccdbf; background: #fff; font-size: 14px; }
+  .adm { display: none; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+  .isAdmin .adm { display: flex; }
+  .form { display: none; margin-top: 8px; }
+  .form.open { display: grid; gap: 6px; }
+  .form input { font-size: 16px; padding: 8px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; }
+  .form label { font-size: 13px; color: #6b4a4f; }
+  button.main { background: #8b2635; color: #fff; }
+  #addBox { display: none; }
+  .isAdmin #addBox { display: block; }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="events"></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1 id="title">Events</h1>
+<div class="sub" id="sub"></div>
+
+<div id="msg"></div>
+
+<div id="main" style="display:none">
+  <div class="note" id="roleNote"></div>
+  <div id="list"></div>
+  <div class="card" id="addBox">
+    <h2>Add an event</h2>
+    <div class="note">Use FIRST's event key (year + code, like 2027PAHAT). Scan stations also create an event automatically the first time they send scans for it.</div>
+    <div class="form open" id="addForm">
+      <label>Event key</label><input id="a_key" autocapitalize="characters" placeholder="2027PAHAT">
+      <label>Name</label><input id="a_name" placeholder="FMA District Hatboro-Horsham Event">
+      <label>Start date</label><input id="a_start" type="date">
+      <label>End date</label><input id="a_end" type="date">
+      <label>Location</label><input id="a_loc" placeholder="Horsham, PA">
+      <div><button id="a_save" class="main" type="button">Add event</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Events rev 2.45 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full history</a></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let cfg = store.get('cfg', {});
+const FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+let sb = null, events = [], isAdmin = false;
+
+function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
+const fmtDay = d => { if (!d) return ''; const [y, m, dd] = d.split('-'); return new Date(+y, m - 1, +dd).toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+function dates(e) {
+  if (!e.start_date) return 'Dates not set';
+  const y = e.start_date.slice(0, 4);
+  return fmtDay(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + fmtDay(e.end_date) : '') + ', ' + y;
+}
+const q = k => encodeURIComponent(k);
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link.", true); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", true); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { msg('Sign in on the start page to see events.', true); return; }
+  $('who').textContent = 'Signed in: ' + data.session.user.email;
+  const { data: roles } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
+  isAdmin = (roles || []).some(r => r.role === 'admin');
+  document.body.classList.toggle('isAdmin', isAdmin);
+  $('roleNote').textContent = isAdmin ? 'Admins can set the current event and edit this list.' : 'Only admins can change this list.';
+  $('main').style.display = 'block';
+  await ScoutTeams.load(sb);
+  await load();
+}
+
+async function load() {
+  const { data, error } = await sb.from('events').select('event_key, name, start_date, end_date, location, is_active, archived_at').range(0, 499);
+  if (error) { msg('Could not load events: ' + error.message, true); return; }
+  msg('');
+  events = (data || []).sort((a, b) => (b.is_active - a.is_active) || String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')) || a.event_key.localeCompare(b.event_key));
+  $('sub').textContent = events.length + ' event' + (events.length === 1 ? '' : 's') + ' \u00B7 the current event is the default on every page';
+  draw();
+}
+
+function field(form, label, id, type, value, ph) {
+  const l = document.createElement('label'); l.textContent = label;
+  const i = document.createElement('input'); i.type = type; i.value = value || ''; if (ph) i.placeholder = ph; i.dataset.f = id;
+  form.append(l, i); return i;
+}
+
+function draw() {
+  const list = $('list'); list.innerHTML = '';
+  for (const e of events) {
+    const card = document.createElement('div'); card.className = 'ev' + (e.is_active ? ' cur' : '');
+    const top = document.createElement('div'); top.className = 'top';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name || e.event_key; top.appendChild(nm);
+    if (e.is_active) { const p = document.createElement('span'); p.className = 'pill'; p.textContent = 'Current'; top.appendChild(p); }
+    card.appendChild(top);
+    const meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = [e.event_key, dates(e), e.location].filter(Boolean).join(' \u00B7 ') + (e.archived_at ? ' \u00B7 archived' : '');
+    card.appendChild(meta);
+    const links = document.createElement('div'); links.className = 'links';
+    for (const [t, f] of [['Teams', 'team.html'], ['Scoring', 'stats.html'], ['Charts', 'charts.html']]) {
+      const a = document.createElement('a'); a.textContent = t; a.href = f + '?event=' + q(e.event_key); links.appendChild(a);
+    }
+    if (ScoutRoles.can('plan')) { const a = document.createElement('a'); a.textContent = 'Match plan'; a.href = 'plan.html?event=' + q(e.event_key); links.appendChild(a); }
+    if (ScoutRoles.can('picks')) { const a = document.createElement('a'); a.textContent = 'Picklist'; a.href = 'picks.html?event=' + q(e.event_key); links.appendChild(a); }
+    card.appendChild(links);
+    if (isAdmin) {
+      const adm = document.createElement('div'); adm.className = 'adm';
+      if (!e.is_active) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Make current';
+        b.onclick = async () => {
+          b.disabled = true;
+          const { error } = await sb.rpc('set_active_event', { p_event_key: e.event_key });
+          if (error) { msg('Could not change the current event: ' + error.message, true); b.disabled = false; return; }
+          await load();
+        };
+        adm.appendChild(b);
+      }
+      const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = 'Edit'; adm.appendChild(eb);
+      card.appendChild(adm);
+      const form = document.createElement('div'); form.className = 'form';
+      field(form, 'Name', 'name', 'text', e.name);
+      field(form, 'Start date', 'start_date', 'date', e.start_date);
+      field(form, 'End date', 'end_date', 'date', e.end_date);
+      field(form, 'Location', 'location', 'text', e.location);
+      const sv = document.createElement('div'); const sb2 = document.createElement('button'); sb2.type = 'button'; sb2.className = 'main'; sb2.textContent = 'Save'; sv.appendChild(sb2); form.appendChild(sv);
+      eb.onclick = () => form.classList.toggle('open');
+      sb2.onclick = async () => {
+        const v = k => form.querySelector('[data-f="' + k + '"]').value.trim() || null;
+        sb2.disabled = true;
+        const { error } = await sb.from('events').update({ name: v('name'), start_date: v('start_date'), end_date: v('end_date'), location: v('location') }).eq('event_key', e.event_key);
+        sb2.disabled = false;
+        if (error) { msg('Could not save: ' + error.message, true); return; }
+        await load();
+      };
+      card.appendChild(form);
+    }
+    list.appendChild(card);
+  }
+  if (!events.length) { const d = document.createElement('div'); d.className = 'note'; d.textContent = 'No events yet.'; list.appendChild(d); }
+}
+
+$('a_save').addEventListener('click', async () => {
+  const key = $('a_key').value.trim().toUpperCase();
+  if (!/^\d{4}[A-Z0-9]+$/.test(key)) { msg('Event key should be the year plus FIRST\u2019s code, like 2027PAHAT.', true); return; }
+  const row = { event_key: key, name: $('a_name').value.trim() || key, start_date: $('a_start').value || null, end_date: $('a_end').value || null, location: $('a_loc').value.trim() || null };
+  $('a_save').disabled = true;
+  const { error } = await sb.from('events').insert(row);
+  $('a_save').disabled = false;
+  if (error) { msg('Could not add: ' + (/duplicate/i.test(error.message) ? key + ' is already in the list.' : error.message), true); return; }
+  for (const id of ['a_key', 'a_name', 'a_start', 'a_end', 'a_loc']) $(id).value = '';
+  await load();
+});
+
+start();
+</script>
+</body>
+</html>

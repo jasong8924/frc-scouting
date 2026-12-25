@@ -44,6 +44,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/scan.html` | Scan Station page |
 | `app/stats.html` | Statistics: team rankings for an event (any team login, phone-friendly) |
 | `app/charts.html` | Charts: team ranking bars and a scatter plot comparing all teams (any team login) |
+| events.html | Events list with dates and location; links to each event's teams and scoring. Admins set the current event |
 | `app/team.html` | Team Overview: one team's summary, pit scouting and every match |
 | `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts |
 | `app/picks.html` | Picklist: shared pick order for alliance selection (strategy and admin edit) |

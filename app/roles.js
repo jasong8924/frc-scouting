@@ -8,6 +8,7 @@
     stats: ['Statistics', 'stats.html', ANY],
     charts: ['Charts', 'charts.html', ANY],
     team:  ['Team Overview', 'team.html', ANY],
+    events: ['Events', 'events.html', ANY],
     plan:  ['Match Plan', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
@@ -15,7 +16,7 @@
     data:  ['Advanced Settings', 'data.html', ['scanner', 'scout_lead', 'admin'], ['scout_lead', 'admin']],
     users: ['User Admin', 'users.html', ['admin']]
   };
-  const ORDER = ['scan', 'stats', 'charts', 'team', 'plan', 'picks', 'fix', 'data', 'users'];
+  const ORDER = ['scan', 'stats', 'charts', 'team', 'events', 'plan', 'picks', 'fix', 'data', 'users'];
   const KEY = 'myRoles';
 
   function hasSavedLogin() {
