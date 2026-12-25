@@ -72,14 +72,17 @@
   #addBox { display: none; }
   .isAdmin #addBox { display: block; }
   .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; background: #fffaf2; }
-  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  table { border-collapse: collapse; width: 100%; min-width: 680px; table-layout: fixed; font-size: 15px; }
   th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #efe3d6; vertical-align: top; }
   th { font-size: 14px; }
   th.red { background: #f3cfcb; } th.blue { background: #cddcf4; }
   th small { display: block; font-weight: normal; color: #6b4a4f; font-size: 12px; max-width: 110px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   td.lbl, th.lbl { text-align: left; position: sticky; left: 0; background: #f3eadf; font-weight: 600; z-index: 1; white-space: nowrap; }
   td.yes { color: #15803d; font-weight: bold; } td.no { color: #888; } td.bad { color: #b91c1c; font-weight: bold; }
-  td.txt { text-align: left; font-size: 13px; min-width: 90px; white-space: normal; }
+  td.txt { text-align: left; font-size: 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  td.ctr { text-align: center; }
+  th.lbl, td.lbl { width: 120px; }
+  th small { max-width: 100%; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
   .side { border-radius: 12px; padding: 10px; text-align: center; }
   .side.r { background: #f8e1df; } .side.b { background: #dfe8f8; }
@@ -206,7 +209,8 @@ async function showMatch() {
       const td = document.createElement('td'), v = c.r[f];
       if (typeof v === 'boolean') { td.className = v ? (f === 'dead_bot' || f === 'penalized' ? 'bad' : 'yes') : 'no'; td.textContent = v ? '\u2713' : '\u2013'; }
       else if (f === 'climb_level') { td.textContent = v ? 'L' + v : '\u2013'; td.className = v ? 'yes' : 'no'; }
-      else if (f === 'notes' || f === 'scout_name') { td.className = 'txt'; td.textContent = v || ''; }
+      else if (f === 'scout_name') { td.className = 'ctr'; td.textContent = v || ''; }
+      else if (f === 'notes') { td.className = 'txt'; td.textContent = v || ''; }
       else td.textContent = v == null ? '\u2013' : v;
       tr.appendChild(td);
     }
