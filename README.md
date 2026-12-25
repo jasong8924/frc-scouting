@@ -46,6 +46,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/charts.html` | Charts: team ranking bars and a scatter plot comparing all teams (any team login) |
 | `app/events.html` | Events: dates, location and links to each event's teams and scoring (any login; admins edit and set the current event) |
 | `app/team.html` | Team Overview: one team's summary, pit scouting and every match |
+| `app/match.html` | Match Results: what the scouts recorded in one match, six robots (any login) |
 | `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts |
 | `app/picks.html` | Picklist: shared pick order for alliance selection (strategy and admin edit) |
 | `app/offline.js` | Shared by the data pages: saves what they read so they work offline (amber "showing data saved" line), or "No Data Available (Offline)" if nothing is saved |

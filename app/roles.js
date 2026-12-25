@@ -9,7 +9,7 @@
     charts: ['Charts', 'charts.html', ANY],
     team:  ['Team Overview', 'team.html', ANY],
     events: ['Events', 'events.html', ANY],
-    match: ['Match Results', 'match.html', ANY],     // not a tab: opened from the match numbers on Team Overview
+    match: ['Match Results', 'match.html', ANY],
     plan:  ['Match Plan', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
@@ -17,7 +17,7 @@
     data:  ['Advanced Settings', 'data.html', ['scanner', 'scout_lead', 'admin'], ['scout_lead', 'admin']],
     users: ['User Admin', 'users.html', ['admin']]
   };
-  const ORDER = ['events', 'team', 'stats', 'charts', 'plan', 'picks', 'scan', 'fix', 'data', 'users'];
+  const ORDER = ['events', 'team', 'stats', 'charts', 'match', 'plan', 'picks', 'scan', 'fix', 'data', 'users'];
   const KEY = 'myRoles';
 
   function hasSavedLogin() {

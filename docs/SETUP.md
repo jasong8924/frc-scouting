@@ -205,6 +205,9 @@ The table shows the view your preset names in `team_settings.stats_view` (WatchD
 `event_key` and `team_number` columns (the matches view also needs `match_number`):
 `update team_settings set stats_view = 'my_summary', matches_view = 'my_matches', pit_view = 'my_pit';`
 
+**Match Results** (start page or tab, any team login) shows what the scouts recorded in one match, all
+six robots. It opens on the match scanned most recently at the current event.
+
 **Match Planning** (start page) puts both alliances side by side. Pick a scanned match to fill
 in the six teams, or choose them from the drop-down lists (every team scouted at the event) for
 an upcoming match. It shows an expected total for each alliance (each robot's medians added up),

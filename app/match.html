@@ -113,7 +113,7 @@
     <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <div class="note" id="foot"></div>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Results rev 2.47 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Results rev 2.48 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const store = {
@@ -124,7 +124,7 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const qs = new URLSearchParams(location.search);
-let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || store.get('planEvent', '') || cfg.event || '', matchNo = qs.get('match') || '', matchList = [];
+let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || '', matchNo = qs.get('match') || '', matchList = [], activeEvent = '';
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const q = k => encodeURIComponent(k);
@@ -149,10 +149,23 @@ async function start() {
   await ScoutTeams.load(sb);
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) { const o = document.createElement('option'); o.value = e.event_key; o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : ''); sel.appendChild(o); }
+  activeEvent = (ev || []).find(e => e.is_active)?.event_key || '';
   if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
   sel.value = eventKey;
   $('main').style.display = 'block';
   await loadMatches();
+}
+
+// The match scanned most recently at the current event; for any other event, its last match
+async function latestMatch() {
+  const last = matchList[matchList.length - 1];
+  if (eventKey !== activeEvent) return last;
+  try {
+    const { data } = await sb.from('scans').select('match_number').eq('event_key', eventKey).eq('kind', 'match')
+      .is('replaced_by', null).is('suspect', null).not('match_number', 'is', null).order('client_ts', { ascending: false }).limit(1);
+    const n = data && data[0] && data[0].match_number;
+    return matchList.includes(n) ? n : last;
+  } catch { return last; }
 }
 
 async function loadMatches() {
@@ -162,7 +175,7 @@ async function loadMatches() {
   matchList = [...new Set((data || []).map(r => r.match_number).filter(n => n != null))].sort((a, b) => a - b);
   const ms = $('match'); ms.innerHTML = '';
   for (const n of matchList) ms.add(new Option('Match ' + n, n));
-  if (!matchList.includes(+matchNo)) matchNo = matchList[0] != null ? String(matchList[0]) : '';
+  if (!matchList.includes(+matchNo)) matchNo = String(await latestMatch() ?? '');
   ms.value = matchNo;
   await showMatch();
 }
@@ -174,7 +187,6 @@ async function showMatch() {
   $('foot').textContent = ''; $('info').textContent = '';
   const i = matchList.indexOf(+matchNo); $('prev').disabled = i <= 0; $('next').disabled = i < 0 || i >= matchList.length - 1;
   if (!matchNo) { $('info').textContent = 'No match scans for this event yet.'; return; }
-  store.set('planEvent', eventKey);
   const { data, error } = await sb.from(views.matches_view).select('*').eq('event_key', eventKey).eq('match_number', +matchNo).range(0, 99);
   if (error) { msg('Could not load match: ' + error.message, true); return; }
   // one column per team, using its newest scan if it was scanned twice

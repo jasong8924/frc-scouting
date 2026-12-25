@@ -79,12 +79,13 @@
 <a class="btn" id="chartsLink" href="charts.html">Charts<div class="sub">Team ranking bars and a compare-all-teams scatter plot. Any team login.</div></a>
 <a class="btn" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
 <a class="btn" id="eventsLink" href="events.html">Events<div class="sub">The season's events with dates, plus links to each event's teams and scoring. Admins can edit.</div></a>
+<a class="btn" id="matchLink" href="match.html">Match Results<div class="sub">What the scouts recorded in one match, all six robots. Any team login.</div></a>
 <a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
 <a class="btn" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">Remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<div class="sub">Who can sign in and what each login can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.47 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.48 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {
@@ -194,7 +195,7 @@
   if (!cfg.url || !cfg.key) $('serverBox').open = true;
 
   // Buttons: only what this login may use (the database still decides what it can really do)
-  const LINKS = { scanLink: 'scan', statsLink: 'stats', chartsLink: 'charts', teamLink: 'team', eventsLink: 'events', planLink: 'plan', picksLink: 'picks', fixLink: 'fix', dataLink: 'data', usersLink: 'users' };
+  const LINKS = { scanLink: 'scan', statsLink: 'stats', chartsLink: 'charts', teamLink: 'team', eventsLink: 'events', matchLink: 'match', planLink: 'plan', picksLink: 'picks', fixLink: 'fix', dataLink: 'data', usersLink: 'users' };
   function applyButtons() {
     for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';
     const st = window.ScoutRoles.state();
