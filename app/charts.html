@@ -31,6 +31,12 @@
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
+  /* The two charts sit side by side; phones held upright are too narrow, so they stack there */
+  .charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; max-width: 1120px; }
+  #controls { max-width: 1120px; }
+  .charts .card { margin: 0; min-width: 0; }
+  .charts select { max-width: 100%; min-width: 0; font-size: 14px; padding: 6px; }
+  @media (max-width: 699px) { .charts { grid-template-columns: minmax(0, 1fr); } .charts select { font-size: 16px; } }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
   .row label { font-size: 14px; color: #6b4a4f; }
   svg { width: 100%; height: auto; display: block; }
@@ -66,6 +72,7 @@
     <button id="refresh" type="button">Refresh</button>
   </div>
 
+  <div class="charts">
   <div class="card">
     <h2>Team ranking</h2>
     <div class="row">
@@ -86,6 +93,7 @@
     <div id="scatter"></div>
     <div id="pick"></div>
     <div class="note">One dot per team. Dashed lines are the middle of all teams, so the top-right is strong at both. Tap a dot for details.</div>
+  </div>
   </div>
 </div>
 
@@ -194,17 +202,17 @@ function drawBars() {
   if (!rows.length || !c) { box.textContent = rows.length ? '' : 'No match scans for this event yet.'; return; }
   let list = rows.filter(r => r[c] != null).sort((a, b) => (+b[c]) - (+a[c]) || a.team_number - b.team_number);
   const top = +$('barTop').value; if (top) list = list.slice(0, top);
-  const W = 640, rowH = 26, L = 56, R = 70, H = list.length * rowH + 8;
+  const W = 500, rowH = 21, L = 52, R = 50, H = list.length * rowH + 8;
   const max = Math.max(...list.map(r => +r[c]), isRate(c) ? 1 : 0.0001);
   const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Teams ranked by ' + label(c) });
   list.forEach((r, i) => {
     const y = 4 + i * rowH, w = Math.max(2, (W - L - R) * (+r[c]) / max), mine = myTeam && r.team_number === myTeam;
     const g = el('g', { style: 'cursor:pointer' }); g.addEventListener('click', () => openTeam(r.team_number));
-    g.appendChild(el('text', { x: L - 8, y: y + 17, 'text-anchor': 'end', 'font-size': 14, 'font-weight': mine ? 'bold' : 'normal' }, r.team_number));
-    const bar = el('rect', { x: L, y: y + 2, width: w, height: rowH - 6, rx: 3, class: 'bar' + (mine ? ' mine' : '') });
+    g.appendChild(el('text', { x: L - 8, y: y + 15, 'text-anchor': 'end', 'font-size': 14, 'font-weight': mine ? 'bold' : 'normal' }, r.team_number));
+    const bar = el('rect', { x: L, y: y + 2, width: w, height: rowH - 5, rx: 3, class: 'bar' + (mine ? ' mine' : '') });
     bar.appendChild(el('title', {}, 'Team ' + ScoutTeams.label(r.team_number) + ': ' + fmt(c, r[c])));
     g.appendChild(bar);
-    g.appendChild(el('text', { x: L + w + 6, y: y + 17, 'font-size': 13 }, fmt(c, r[c])));
+    g.appendChild(el('text', { x: L + w + 6, y: y + 15, 'font-size': 13 }, fmt(c, r[c])));
     svg.appendChild(g);
   });
   box.appendChild(svg);
@@ -215,7 +223,7 @@ function drawScatter() {
   const cx = $('sx').value, cy = $('sy').value;
   const pts = rows.filter(r => r[cx] != null && r[cy] != null);
   if (!pts.length) { box.textContent = rows.length ? 'No teams have both of those stats yet.' : 'No match scans for this event yet.'; return; }
-  const W = 640, H = 440, L = 54, R = 16, T = 14, B = 46, pw = W - L - R, ph = H - T - B;
+  const W = 500, H = 400, L = 54, R = 16, T = 14, B = 46, pw = W - L - R, ph = H - T - B;
   const ax = niceMax(Math.max(...pts.map(r => +r[cx]))), ay = niceMax(Math.max(...pts.map(r => +r[cy])));
   const X = v => L + pw * v / ax.max, Y = v => T + ph - ph * v / ay.max;
   const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': label(cy) + ' against ' + label(cx) });
@@ -236,7 +244,7 @@ function drawScatter() {
   const showNums = pts.length <= 40;
   for (const r of pts) {
     const mine = myTeam && r.team_number === myTeam;
-    const d = el('circle', { cx: X(+r[cx]), cy: Y(+r[cy]), r: mine ? 8 : 6.5, class: 'dot' + (mine ? ' mine' : '') });
+    const d = el('circle', { cx: X(+r[cx]), cy: Y(+r[cy]), r: mine ? 7 : 5.5, class: 'dot' + (mine ? ' mine' : '') });
     d.appendChild(el('title', {}, 'Team ' + ScoutTeams.label(r.team_number)));
     d.addEventListener('click', () => {
       svg.querySelectorAll('.dot.sel').forEach(n => n.classList.remove('sel')); d.classList.add('sel');
@@ -247,7 +255,10 @@ function drawScatter() {
       p.appendChild(a);
     });
     svg.appendChild(d);
-    if (showNums) svg.appendChild(el('text', { x: X(+r[cx]) + 9, y: Y(+r[cy]) + 4, 'font-size': 11, 'pointer-events': 'none' }, r.team_number));
+    if (showNums) {      // near the right edge the number goes on the left of the dot, so it isn't cut off
+      const px = X(+r[cx]), left = px > W - 44;
+      svg.appendChild(el('text', { x: px + (left ? -9 : 9), y: Y(+r[cy]) + 4, 'text-anchor': left ? 'end' : 'start', 'font-size': 11, 'pointer-events': 'none' }, r.team_number));
+    }
   }
   box.appendChild(svg);
 }
