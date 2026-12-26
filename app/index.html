@@ -38,6 +38,7 @@
   .req { color: #b91c1c; font-weight: bold; } .reqNote { font-size: 13px; margin-top: 6px; }
   #authBox label.tick { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 2px; padding: 4px 0; font-size: 15px; color: #2b1519; cursor: pointer; }
   #authBox label.tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #7a1f2e; }
+  .pwLink { color: #7a1f2e; font-size: 14px; }
   #suWebsite { position: absolute; left: -9999px; }
   .count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: #b45309; color: #fff; font-size: 14px; }
   #authMsg { font-size: 14px; margin-top: 8px; } #authMsg.bad { color: #b91c1c; } #authMsg.ok { color: #15803d; }
@@ -70,6 +71,7 @@
     <label for="email">Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
     <label for="pass">Password</label><div class="pw"><input type="password" id="pass" autocomplete="current-password"><button type="button" class="eye" data-for="pass" aria-label="Show password">Show</button></div>
     <button id="signin" type="button">Sign In</button><button id="showSignup" class="alt" type="button">Sign Up</button>
+    <div style="margin-top:10px"><a class="pwLink" href="password.html">Forgot password?</a></div>
     <details id="serverBox"><summary>Server</summary>
       <label for="url">Supabase URL</label><input type="text" id="url" autocapitalize="off" placeholder="https://xxxx.supabase.co">
       <label for="key">Supabase Publishable Key</label><input type="text" id="key" autocapitalize="off" placeholder="sb_publishable_...">
@@ -106,7 +108,7 @@
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">Remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.58 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.59 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {
@@ -267,6 +269,8 @@
       }
       const roles = st.roles && st.roles.length ? st.roles.join(', ') : st.who === 'unknown' ? '' : 'no role';
       if (roles) line('rl', roles);
+      const p = document.createElement('a'); p.className = 'pwLink'; p.href = 'password.html'; p.textContent = 'Change Password';
+      line('', ''); w.lastChild.appendChild(p);
     }
     $('who').className = st.who === 'out' ? '' : 'in';
   }

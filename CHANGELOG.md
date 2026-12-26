@@ -9,7 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
-| (not yet numbered) | 2026-12-26 | Picklist: **Download Picklist** saves the event's teams (order, status, notes, overall numbers) and every saved typed list as one CSV file. Strategy and admin logins |
+| 2.59 | 2026-12-26 | New Password page (`app/password.html`): choose a password from an invite email, reset a forgotten one by email (**Forgot password?** on the sign-in box), or change your own (**Change Password** on the start page). Changing a password signs that login out on every other device. Needs email set up in Supabase (setup guide, step 4b) |
+| 2.59 | 2026-12-26 | Picklist: **Download Picklist** saves the event's teams (order, status, notes, overall numbers) and every saved typed list as one CSV file. Strategy and admin logins |
 | 2.58 | 2026-12-26 | Picklist: smaller team rows showing only total fuel and matches scouted. A checkbox adds or removes the team on the list open in Our Lists. **Hide Not Selected** shows only the checked teams. Status is now stacked buttons: Avail, Taken, Rejected (Do Not Pick is gone; any older ones show as Rejected) |
 | 2.57 | 2026-12-26 | No more single "current event", since two or more can be on the same weekend. The Scan Station asks which event it is at (first open each day, or a new login) with this weekend's events first, and **Change** switches it; a login tied to one event on the User Admin page still always uses that one. Events are marked **This weekend** by their dates, and pages open to the event last viewed or one that is on now. "Make current" is gone from the Events page. Approving a sign-up now asks which event it scans at |
 | 2.57 | 2026-12-26 | Charts: team numbers show on the dots chart with more than 40 teams too (before, all were hidden). Every dot with clear space gets its number, and zooming in shows more; teams on exactly the same spot share one number, and tapping the dot lists them all |

@@ -52,6 +52,22 @@ Create:
   Don't give the strategy role to the shared login, or everyone with that password can
   change the Picklist.
 
+## 4b. Email (optional): invites and password resets
+
+Skip this if admins will set everyone's password on **User Admin**. Signed-in people can change their
+own password (start page > **Change Password**) without it.
+
+1. **Authentication** > **Emails** > **SMTP Settings**: enter your mail server.
+2. **Authentication** > **URL Configuration**: set **Site URL** to your app's address, ending in `/app/`.
+3. **Authentication** > **Emails** > **Templates**: in **Invite user** and **Reset password**, replace the
+   link `{{ .ConfirmationURL }}` with the ones below. Use your app's address, and for `CODE` the text after
+   `connect=` in your sign-up link (**User Admin** > **Sign-up link for other teams**).
+
+   - Invite user: `https://YOUR-APP/app/password.html#type=invite&connect=CODE&token_hash={{ .TokenHash }}`
+   - Reset password: `https://YOUR-APP/app/password.html#type=recovery&connect=CODE&token_hash={{ .TokenHash }}`
+
+Someone invited from Supabase has no role, so they see no data until an admin gives them one on **User Admin**.
+
 ## 5. Give everyone roles
 
 | Role | Who | Can |
@@ -127,7 +143,7 @@ which events are marked **This weekend**, and each scanning login has its own ev
    (`scanner` for a partner team) and which event they scan at, and tap **Approve**. Their page
    opens up on its own within about 20 seconds.
 
-The app doesn't send email, so nobody is notified and email addresses aren't checked: approve only
+Sign-ups don't send any email, so nobody is notified and email addresses aren't checked: approve only
 people you recognize. **Decline** deletes the login.
 
 ### Two events on the same weekend, or partner teams scanning for you
