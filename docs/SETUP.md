@@ -26,11 +26,23 @@ Re-running it later is safe. That's also how you install updates.
 **Authentication** > **Sign In / Providers** > turn off **Allow new users to sign up** > **Save**.
 
 Do not skip this. Your app's publishable key is public, so with sign-ups on, anyone
-could create an account.
+could create an account. (The app's own **Sign Up** button still works: those logins can't see
+anything until an admin approves them.)
 
 ## 4. Create your users
 
-**Authentication** > **Users** > **Add user** > **Create new user**. Tick **Auto Confirm User**.
+**Install the login service** (lets admins add logins, and other teams sign up, inside the app):
+
+1. **Edge Functions** > **Deploy a new function** > **Via Editor**. Name it exactly `accounts`.
+2. Replace the sample code with all of
+   [`supabase/functions/accounts/index.ts`](../supabase/functions/accounts/index.ts) and deploy.
+3. In the function's settings, turn **Verify JWT** off. (People signing up have no login yet; the
+   function checks admins itself.)
+
+**Create your own login:** **Authentication** > **Users** > **Add user** > **Create new user**.
+Tick **Auto Confirm User**. This is the only login you make in Supabase. After step 6 makes it an
+admin, add the rest in the app: start page > **User Admin** > **Add a login**. New passwords are
+set there too.
 
 Create:
 - **Yourself** (and a second mentor). Your Supabase dashboard login is not an app user.
@@ -58,13 +70,11 @@ In a new SQL Editor query (change the values):
 
 ```sql
 select setup_team(1712, 'Dawgma', 'mentor@yourteam.org');      -- makes this user admin
-select grant_role('scanning@yourteam.org', 'scanner');   -- the scanning device's login
-select grant_role('lead.student@yourteam.org', 'scout_lead');
-select grant_role('strategy@yourteam.org', 'strategy');
 select * from list_roles();                                       -- check
 ```
 
-To remove a role: `select revoke_role('email', 'scout_lead');`
+Then sign in to the app and add everyone else under **User Admin**. In SQL, roles can also be
+changed with `select grant_role('email', 'scout_lead');` and `select revoke_role('email', 'scout_lead');`
 
 ## 7. Describe your QR format
 
@@ -103,6 +113,18 @@ on the spot. An event with no list isn't checked. In SQL:
 Before each event, an admin taps **Make current** on the **Events** page (or runs `set_active_event`).
 Every Scan Station follows it, within about 30 seconds when online; the event can't be changed on the
 Scan Station itself. A station that is offline keeps the last event it knew.
+
+### Letting other teams sign up
+
+1. **User Admin** > **Sign-up link for other teams** > **Copy Link**, and send it to the team.
+2. They enter their team number, name, email and a password. Until you approve them they can't see
+   or change anything.
+3. The **User Admin** button on the start page shows how many are waiting. Open it, pick a role
+   (`scanner` for a partner team) and which event they scan at, and tap **Approve**. Their page
+   opens up on its own within about 20 seconds.
+
+The app doesn't send email, so nobody is notified and email addresses aren't checked: approve only
+people you recognize. **Decline** deletes the login.
 
 ### Two events on the same weekend, or partner teams scanning for you
 

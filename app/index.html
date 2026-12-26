@@ -32,6 +32,9 @@
   #authBox button { font-size: 16px; padding: 9px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
   #authBox button.alt { background: #e8d9cc; color: #5a1822; }
   #authBox details { margin-top: 10px; font-size: 14px; color: #555; } #authBox summary { cursor: pointer; }
+  #signupForm { font-size: 14px; color: #555; } #signupForm b { font-size: 16px; color: #2b1519; }
+  #suWebsite { position: absolute; left: -9999px; }
+  .count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: #b45309; color: #fff; font-size: 14px; }
   #authMsg { font-size: 14px; margin-top: 8px; } #authMsg.bad { color: #b91c1c; } #authMsg.ok { color: #15803d; }
   #saved { font-size: 14px; color: #555; margin: 4px 0 0; }
   #saved.off { color: #fde68a; background: #451a03; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
@@ -61,7 +64,7 @@
   <div id="signinForm" style="display:none">
     <label for="email">Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
     <label for="pass">Password</label><input type="password" id="pass" autocomplete="current-password">
-    <button id="signin" type="button">Sign In</button>
+    <button id="signin" type="button">Sign In</button><button id="showSignup" class="alt" type="button">Sign Up</button>
     <details id="serverBox"><summary>Server</summary>
       <label for="url">Supabase URL</label><input type="text" id="url" autocapitalize="off" placeholder="https://xxxx.supabase.co">
       <label for="key">Supabase Publishable Key</label><input type="text" id="key" autocapitalize="off" placeholder="sb_publishable_...">
@@ -69,6 +72,17 @@
       <div style="margin-top:6px">A setup link from your team lead fills these in for you.</div>
     </details>
   </div>
+  <form id="signupForm" style="display:none">
+    <b>Ask for a login</b>
+    <div>For FRC teams helping us scout. You choose a password now, and it works once one of our mentors approves you.</div>
+    <label for="suTeam">Team Number</label><input type="text" id="suTeam" inputmode="numeric" maxlength="5">
+    <label for="suName">Your Name</label><input type="text" id="suName" maxlength="80" autocomplete="name">
+    <label for="suEmail">Email</label><input type="email" id="suEmail" autocapitalize="off" autocomplete="username">
+    <label for="suPass">Choose a Password (8 or more characters)</label><input type="password" id="suPass" autocomplete="new-password">
+    <label for="suNote">Note for the Mentors (optional)</label><input type="text" id="suNote" maxlength="300" placeholder="Which events will you be at?">
+    <input type="text" id="suWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button id="signup" type="submit">Send Request</button><button id="hideSignup" class="alt" type="button">Back to Sign In</button>
+  </form>
   <div id="authMsg"></div>
 </div>
 <div id="saved"></div>
@@ -83,7 +97,7 @@
 <a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
 <a class="btn" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">Remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
-<a class="btn settings" id="usersLink" href="users.html">User Admin<div class="sub">Who can sign in and what each login can do. Admins only.</div></a>
+<a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.51 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
@@ -202,15 +216,15 @@
   };
   const FILE = window.SCOUT_CONFIG || {};
   let cfg = store.get('cfg', {}); delete cfg.pass;
-  let sb = null;
+  let sb = null, wantSignup = false;      // wantSignup: the sign-up form is showing instead of sign-in
   const authMsg = (t, c) => { $('authMsg').textContent = t || ''; $('authMsg').className = c || ''; };
 
   // A setup link (?connect=...) fills in the server
   (function readSetupLink() {
-    const p = new URLSearchParams(location.search).get('connect'); if (!p) return;
+    const q = new URLSearchParams(location.search), p = q.get('connect'); if (!p) return;
     try {
       const s = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));
-      if (s.u && s.k) { cfg.url = s.u; cfg.key = s.k; store.set('cfg', cfg); setTimeout(() => authMsg('Server filled in from the setup link. Now sign in.', 'ok'), 0); }
+      if (s.u && s.k) { cfg.url = s.u; cfg.key = s.k; store.set('cfg', cfg); if (q.has('signup')) wantSignup = true; else setTimeout(() => authMsg('Server filled in from the setup link. Now sign in.', 'ok'), 0); }
     } catch { setTimeout(() => authMsg("That setup link didn't work. Ask for a new one.", 'bad'), 0); }
     window.history.replaceState(null, '', location.pathname);
   })();
@@ -228,7 +242,9 @@
     $('saved').style.display = st.who === 'out' ? 'none' : '';
     $('progress').classList.toggle('gone', st.who === 'out');
     $('authBox').className = st.who === 'out' ? 'out' : '';
-    $('signinForm').style.display = st.who === 'out' ? '' : 'none';
+    $('signinForm').style.display = st.who === 'out' && !wantSignup ? '' : 'none';
+    $('signupForm').style.display = st.who === 'out' && wantSignup ? '' : 'none';
+    $('who').style.display = st.who === 'out' && wantSignup ? 'none' : '';
     $('signout').style.display = st.who === 'out' ? 'none' : '';
     if (st.who === 'out') $('who').textContent = cfg.url ? 'Not signed in. Sign in to use the scouting pages.' : 'No server set up on this device yet. Enter the server below, or open your team\'s setup link.';
     else {
@@ -252,7 +268,22 @@
   }
   const applyButtonsOnly = applyButtons;
   applyButtons = function () { applyButtonsOnly(); refreshScroll(); };
-  window.onScoutRoles = applyButtons;
+  // Signed up but not approved yet: say so, and open up by itself once a mentor approves
+  let waitTimer = null, told = false;
+  window.onScoutRoles = () => {
+    applyButtons();
+    const st = window.ScoutRoles.state(), none = st.who === 'in' && !st.roles.length;
+    if (none && !waitTimer) waitTimer = setInterval(() => window.ScoutRoles.refresh(), 20000);
+    if (!none && waitTimer) { clearInterval(waitTimer); waitTimer = null; location.reload(); return; }
+    if (none) { $('saved').style.display = 'none'; $('progress').classList.add('gone'); }
+    if (none && !told && sb) {
+      told = true;
+      sb.from('signups').select('status').eq('status', 'pending').limit(1).then(({ data }) => {
+        if (data && data.length) authMsg('Waiting for approval. A mentor has your request; this page opens up once they approve it.', 'ok');
+        else authMsg("This login has no role yet, so it can't see any team data. Ask an admin to give it one.", 'bad');
+      });
+    }
+  };
   applyButtons();
 
   function connect() {
@@ -266,6 +297,32 @@
     const u = $('url').value.trim().replace(/\/+$/, ''), k = $('key').value.trim();
     if (!/^https:\/\/.+/.test(u) || !k) { authMsg('Enter the full Supabase URL (starting https://) and the publishable key.', 'bad'); return; }
     cfg.url = u; cfg.key = k; store.set('cfg', cfg); authMsg('Server saved. Now sign in.', 'ok'); applyButtons();
+  });
+  const flip = on => { wantSignup = on; authMsg(''); applyButtons(); };
+  $('hideSignup').addEventListener('click', () => flip(false));
+  $('showSignup').addEventListener('click', () => {
+    if (!cfg.url || !cfg.key) { authMsg('To sign up, open the sign-up link from the team you are scouting with. It tells this app which team to ask.', 'bad'); return; }
+    flip(true);
+  });
+  $('signupForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const team = $('suTeam').value.trim(), person = $('suName').value.trim(), email = $('suEmail').value.trim(), password = $('suPass').value;
+    if (!/^[1-9]\d{0,4}$/.test(team)) { authMsg('Enter your team number.', 'bad'); return; }
+    if (!person) { authMsg('Enter your name.', 'bad'); return; }
+    if (password.length < 8) { authMsg('The password needs at least 8 characters.', 'bad'); return; }
+    if (!connect()) return;
+    $('signup').disabled = true; authMsg('Sending...', 'ok');
+    try {
+      await window.ScoutAccounts(sb, { action: 'signup', team_number: +team, person, email, password, note: $('suNote').value, website: $('suWebsite').value });
+    } catch (err) { authMsg(err.message, 'bad'); $('signup').disabled = false; return; }
+    $('suPass').value = '';
+    // Sign in right away: this device then shows "waiting" and opens up when approved
+    window.ScoutRoles.clear();
+    const res = await sb.auth.signInWithPassword({ email, password });
+    $('signup').disabled = false;
+    cfg.email = email; store.set('cfg', cfg); $('email').value = email;
+    if (res.error) { flip(false); authMsg('Request sent. Sign in here once a mentor approves it.', 'ok'); return; }
+    location.reload();
   });
   $('signin').addEventListener('click', async () => {
     const email = $('email').value.trim(), password = $('pass').value; $('pass').value = '';
@@ -304,6 +361,12 @@
       const { data } = await sb.auth.getSession();
       if (!data.session) { window.ScoutRoles.clear(); applyButtons(); return; }
       if (!navigator.onLine) return;
+      const { data: mine } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
+      if (mine && !mine.length) return;                      // not approved yet: nothing to save
+      if (mine && mine.some(r => r.role === 'admin')) {
+        const { count } = await sb.from('signups').select('user_id', { count: 'exact', head: true }).eq('status', 'pending');
+        if (count) { $('waiting').textContent = count + ' waiting'; $('waiting').style.display = ''; }
+      }
       const last = +localStorage.getItem('savedRun') || 0;
       if (Date.now() - last > 10 * 60000) setTimeout(() => saveForOffline(), 1500);   // at most every 10 minutes; Save now any time
       const { data: t } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();

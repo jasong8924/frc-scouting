@@ -52,13 +52,21 @@
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
   .evPick { display: block; margin-top: 10px; font-size: 14px; }
   .evPick select { font-size: 16px; padding: 6px; max-width: 100%; }
+  h2 { font-size: 18px; margin: 18px 0 6px; }
+  .box { background: #fffaf2; border: 1px solid #e8dccf; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; max-width: 820px; box-sizing: border-box; }
+  .box.wait { border: 2px solid #b45309; }
+  .box label { display: inline-block; font-size: 13px; color: #7a5a5f; margin: 8px 10px 0 0; vertical-align: top; }
+  .box input, .box select { display: block; font-size: 16px; padding: 8px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; box-sizing: border-box; max-width: 100%; margin-top: 2px; }
+  .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
+  .act.alt { background: #e8d9cc; color: #5a1822; } .act:disabled { opacity: .5; }
+  .small { font-size: 13px; background: none; border: 0; padding: 0; color: #7a1f2e; text-decoration: underline; cursor: pointer; margin-top: 10px; }
 </style>
 </head>
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="users"></nav></div>
 <div id="who" class="note whoLine"></div>
 <h1>User Admin</h1>
-<div class="sub">Every login and what it can do. Tap a role to give it or take it away. Admins only.</div>
+<div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div>
 <details>
   <summary>What each role can do</summary>
   <table class="legend">
@@ -71,9 +79,26 @@
 </details>
 <div id="msg"></div>
 <div id="main" style="display:none">
+  <div id="waitBox" style="display:none"><h2>Waiting for approval</h2><div id="waitList"></div></div>
+  <details id="addBox"><summary>Add a login</summary>
+    <form id="addForm" class="box" style="margin-top:8px">
+      <label>Email<input id="nEmail" type="email" autocapitalize="off" autocomplete="off" required></label>
+      <label>Password (8 or more)<input id="nPass" type="text" autocapitalize="off" autocomplete="off" minlength="8" required></label>
+      <label>Name (optional)<input id="nName" type="text" maxlength="80" placeholder="Team 1712 Scouts" autocomplete="off"></label>
+      <label>Role<select id="nRole"></select></label>
+      <label id="nEventL">Scans at<select id="nEvent"></select></label>
+      <div class="note">It works right away. Give the email and password to whoever will use it.</div>
+      <button class="act" id="nGo" type="submit">Add Login</button>
+    </form>
+  </details>
+  <details><summary>Sign-up link for other teams</summary>
+    <div class="box" style="margin-top:8px"><div class="note" style="margin-top:0">Send this to a team that wants to help scout. It opens the sign-up form; you approve them here. It contains no password.</div>
+      <input id="suLink" type="text" readonly style="width:100%"><button class="act" id="suCopy" type="button">Copy Link</button></div>
+  </details>
+  <h2>Logins</h2>
+  <div class="note">Tap a role to give it or take it away.</div>
   <input id="filter" type="text" placeholder="Find a login" autocapitalize="off">
   <div id="list"></div>
-  <p class="note" id="addNote"></p>
 </div>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.51 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
@@ -82,7 +107,7 @@ const ROLES = ['scanner', 'viewer', 'scout_lead', 'strategy', 'admin'];
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
-let sb = null, me = '', users = [], events = [];
+let sb = null, me = '', users = [], events = [], signups = [];
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 function when(t) {
@@ -98,26 +123,100 @@ async function start() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { msg('Sign in on the start page first.', true); return; }
   me = (data.session.user.email || '').toLowerCase();
-  const ref = (cfg.url.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1];
-  $('addNote').innerHTML = 'To add a new login: create it in Supabase under ' +
-    (ref ? '<a target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/' + ref + '/auth/users">Authentication &rsaquo; Users</a>' : 'Authentication &rsaquo; Users') +
-    ' (Add user, with "Auto Confirm User" checked), then reload this page and give it a role. Password resets are done there too.';
-  await load();
+  const code = btoa(JSON.stringify({ u: cfg.url, k: cfg.key })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  $('suLink').value = location.href.replace(/[^/]*$/, '') + 'index.html?signup=1&connect=' + code;
+  await window.ScoutTeams.load(sb);
+  await load(); setupAdd();
 }
 
 async function load() {
-  const [{ data, error }, ev] = await Promise.all([sb.rpc('list_users'),
-    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })]);
+  const [{ data, error }, ev, su] = await Promise.all([sb.rpc('list_users'),
+    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
+    sb.from('signups').select('user_id, email, person, team_number, note, status, requested_at').order('requested_at', { ascending: true })]);
+  signups = su.data || [];
   events = ev.data || [];
   if (error) { msg("Couldn't load users: " + error.message, true); return; }
   if (!data || !data.length) { msg('Only admin logins can see the user list.', true); return; }
-  users = data; $('main').style.display = ''; render();
+  users = data; $('main').style.display = ''; renderWaiting(); render();
+}
+
+// ---- Sign-ups waiting for an answer ----
+const waiting = () => signups.filter(s => s.status !== 'approved');
+const field = (label, el) => { const l = document.createElement('label'); l.append(label, el); return l; };
+function eventOptions(s) {
+  const cur = events.find(e => e.is_active)?.event_key;
+  s.add(new Option('Current event' + (cur ? ' (now ' + cur + ')' : ''), ''));
+  for (const e of events) s.add(new Option('Only ' + e.event_key + (e.name && e.name !== e.event_key ? ' - ' + e.name : ''), e.event_key));
+}
+const scans = role => role === 'scanner' || role === 'scout_lead';
+function renderWaiting() {
+  const list = $('waitList'), rows = waiting(); list.textContent = '';
+  $('waitBox').style.display = rows.length ? '' : 'none';
+  for (const s of rows) {
+    const box = document.createElement('div'); box.className = 'box wait';
+    const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; box.appendChild(d); };
+    const nick = window.ScoutTeams.name(s.team_number);
+    add('email', 'Team ' + s.team_number + (nick ? ' ' + nick : ''));
+    add('', s.person + ' · ' + s.email);
+    if (s.note) add('note', '"' + s.note + '"');
+    add('seen', 'Asked ' + new Date(s.requested_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }));
+    const role = document.createElement('select'); for (const r of ROLES) if (r !== 'admin') role.add(new Option(r, r));
+    const ev = document.createElement('select'); eventOptions(ev);
+    const evL = field('Scans at', ev); role.onchange = () => { evL.style.display = scans(role.value) ? '' : 'none'; };
+    const ok = document.createElement('button'), no = document.createElement('button'), row = document.createElement('div');
+    ok.className = 'act'; ok.textContent = 'Approve'; no.className = 'act alt'; no.textContent = 'Decline';
+    ok.onclick = () => run([ok, no], async () => {
+      const { data, error } = await sb.rpc('approve_login', { p_user: s.user_id, p_role: role.value,
+        p_event: scans(role.value) && ev.value || null, p_name: 'Team ' + s.team_number + (nick ? ' ' + nick : '') });
+      if (error) throw error; return data;
+    });
+    no.onclick = () => { if (confirm('Decline ' + s.email + ' (team ' + s.team_number + ')?\n\nIts login is deleted. They can sign up again later.'))
+      run([ok, no], async () => (await window.ScoutAccounts(sb, { action: 'decline', user_id: s.user_id })).message); };
+    row.append(ok, no); box.append(field('Role', role), evL, row); list.appendChild(box);
+  }
+}
+async function run(buttons, work) {
+  for (const b of buttons) b.disabled = true;
+  try { const text = await work(); await load(); msg(text); return true; }
+  catch (e) { msg(e.message, true); return false; }
+  finally { for (const b of buttons) b.disabled = false; }
+}
+
+function setupAdd() {
+  for (const r of ROLES) $('nRole').add(new Option(r, r));
+  eventOptions($('nEvent'));
+  $('nRole').onchange = () => { $('nEventL').style.display = scans($('nRole').value) ? '' : 'none'; };
+}
+$('addForm').onsubmit = async e => {
+  e.preventDefault();
+  const role = $('nRole').value, email = $('nEmail').value.trim();
+  if (role === 'admin' && !confirm('Make ' + email + ' an admin?\n\nAdmins can change everything, including other logins.')) return;
+  if (await run([$('nGo')], async () => (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
+    name: $('nName').value, role, event: scans(role) && $('nEvent').value || null })).message)) {
+    for (const k of ['nEmail', 'nPass', 'nName']) $(k).value = '';
+    $('addBox').open = false;
+  }
+};
+$('suCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('suLink').value); msg('Sign-up link copied'); }
+  catch { $('suLink').select(); msg('Copy the selected link', true); }
+};
+// New password for a login: opens a small box under it
+function passwordBox(u) {
+  const f = document.createElement('form'), i = document.createElement('input'), b = document.createElement('button');
+  f.className = 'box'; f.style.marginTop = '8px'; i.type = 'text'; i.minLength = 8; i.required = true; i.autocomplete = 'off'; i.autocapitalize = 'off';
+  b.className = 'act'; b.textContent = 'Set Password';
+  f.append(field('New password (8 or more)', i), document.createElement('br'), b);
+  f.onsubmit = e => { e.preventDefault(); run([b], async () => (await window.ScoutAccounts(sb, { action: 'set_password', email: u.email, password: i.value })).message); };
+  return f;
 }
 
 function render() {
   const q = $('filter').value.trim().toLowerCase(), list = $('list');
   list.textContent = '';
+  const hold = new Set(waiting().map(s => (s.email || '').toLowerCase()));
   for (const u of users) {
+    if (hold.has((u.email || '').toLowerCase())) continue;      // listed above
     if (q && !(u.email || '').toLowerCase().includes(q) && !(u.display_name || '').toLowerCase().includes(q)) continue;
     const box = document.createElement('div'); box.className = 'user' + ((u.email || '').toLowerCase() === me ? ' me' : '');
     const top = document.createElement('div'); top.className = 'top';
@@ -136,6 +235,11 @@ function render() {
     box.append(top, roles);
     if (canScan(u) || u.event_key) box.appendChild(eventPicker(u));
     if (!(u.roles || []).length) { const n = document.createElement('div'); n.className = 'none'; n.textContent = 'No role: this login can sign in but can\'t see any team data.'; box.appendChild(n); }
+    const who = signups.find(s => (s.email || '').toLowerCase() === (u.email || '').toLowerCase());
+    if (who) { const n = document.createElement('div'); n.className = 'seen'; n.textContent = 'Signed up by ' + who.person + ', team ' + who.team_number; top.after(n); }
+    const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'small'; pw.textContent = 'Set a new password';
+    pw.onclick = () => { pw.replaceWith(passwordBox(u)); };
+    box.appendChild(pw);
     list.appendChild(box);
   }
 }
@@ -144,9 +248,7 @@ function render() {
 const canScan = u => !(u.roles || []).includes('admin') && (u.roles || []).some(r => r === 'scanner' || r === 'scout_lead');
 function eventPicker(u) {
   const l = document.createElement('label'); l.className = 'evPick'; l.append('Scans at ');
-  const s = document.createElement('select'), cur = events.find(e => e.is_active)?.event_key;
-  s.add(new Option('Current event' + (cur ? ' (now ' + cur + ')' : ''), ''));
-  for (const e of events) s.add(new Option('Only ' + e.event_key + (e.name && e.name !== e.event_key ? ' - ' + e.name : ''), e.event_key));
+  const s = document.createElement('select'); eventOptions(s);
   s.value = u.event_key || '';
   s.onchange = async () => {
     s.disabled = true;

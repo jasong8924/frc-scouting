@@ -1,0 +1,102 @@
+// Makes logins for the scouting app, so nobody needs the Supabase dashboard for it.
+//   signup        anyone: ask for a login (no role, so no access, until an admin approves it)
+//   create        admin: make a login that works right away
+//   set_password  admin: give a login a new password
+//   decline       admin: turn down a sign-up and delete its login
+// Deploy with "Verify JWT" OFF: people signing up have no login yet. Every admin action below is
+// checked by the database using the caller's own sign-in.
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+class Refused extends Error {}
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+const URL_ = Deno.env.get('SUPABASE_URL')!;
+const SECRET = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ||
+  JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default;
+const OPTS = { auth: { persistSession: false, autoRefreshToken: false } };
+
+function email(v: unknown) {
+  const e = text(v, 200).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Refused('Enter a full email address.');
+  return e;
+}
+function password(v: unknown) {
+  const p = typeof v === 'string' ? v : '';
+  if (p.length < 8) throw new Refused('The password needs at least 8 characters.');
+  if (new TextEncoder().encode(p).length > 72) throw new Refused('That password is too long (72 characters at most).');
+  return p;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return reply({ error: 'POST only' }, 405);
+  try {
+    const b = await req.json().catch(() => ({})) || {};
+    const root = createClient(URL_, SECRET, OPTS);                      // full access: use with care
+    const newLogin = async () => {
+      const { data, error } = await root.auth.admin.createUser({
+        email: email(b.email), password: password(b.password), email_confirm: true });
+      if (error) {
+        throw new Refused(error.code === 'email_exists' || /already/i.test(error.message)
+          ? 'There is already a login with that email.' : error.message);
+      }
+      return data.user!.id;
+    };
+
+    if (b.action === 'signup') {
+      if (b.website) return reply({ ok: true });                         // hidden box: only bots fill it in
+      const person = text(b.person, 80), team = Number(b.team_number);
+      if (!person) throw new Refused('Enter your name.');
+      if (!Number.isInteger(team) || team < 1 || team > 99999) throw new Refused('Enter your team number.');
+      email(b.email); password(b.password);
+      const { data: closed, error } = await root.rpc('signup_open');
+      if (error) throw error;
+      if (closed) throw new Refused(closed);
+      const id = await newLogin();
+      const saved = await root.rpc('record_signup', { p_user: id, p_person: person, p_team: team, p_note: text(b.note, 300) });
+      if (saved.error) { await root.auth.admin.deleteUser(id); throw new Refused(saved.error.message); }
+      return reply({ ok: true });
+    }
+
+    // Everything else is for admins. "me" acts as the caller, so the database checks and records who it is.
+    const auth = req.headers.get('Authorization') || '', apikey = req.headers.get('apikey') || '';
+    if (!auth || !apikey) return reply({ error: 'Sign in first.' }, 401);
+    const me = createClient(URL_, apikey, { ...OPTS, global: { headers: { Authorization: auth } } });
+    const { data: admin } = await me.rpc('has_role', { r: 'admin' });
+    if (admin !== true) return reply({ error: 'Only admins can do this.' }, 403);
+
+    if (b.action === 'create') {
+      const id = await newLogin();
+      const done = await me.rpc('approve_login', { p_user: id, p_role: b.role, p_event: b.event || null, p_name: text(b.name, 80) || null });
+      if (done.error) { await root.auth.admin.deleteUser(id); throw new Refused(done.error.message); }
+      return reply({ ok: true, message: done.data });
+    }
+    if (b.action === 'set_password') {
+      const p = password(b.password), who = email(b.email);
+      const { data: id, error } = await me.rpc('password_reset_user', { p_email: who });
+      if (error) throw new Refused(error.message);
+      const r = await root.auth.admin.updateUserById(id, { password: p });
+      if (r.error) throw new Refused(r.error.message);
+      return reply({ ok: true, message: 'New password set for ' + who });
+    }
+    if (b.action === 'decline') {
+      const { error } = await me.rpc('decline_signup', { p_user: b.user_id });
+      if (error) throw new Refused(error.message);
+      const r = await root.auth.admin.deleteUser(b.user_id);
+      if (r.error) throw new Refused("Declined, but the login couldn't be deleted: " + r.error.message);
+      return reply({ ok: true, message: 'Sign-up declined and its login deleted' });
+    }
+    return reply({ error: 'Unknown action' }, 400);
+  } catch (e) {
+    if (e instanceof Refused) return reply({ error: e.message }, 400);
+    console.error(e);
+    return reply({ error: 'Something went wrong. Please try again.' }, 500);
+  }
+});

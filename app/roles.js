@@ -40,6 +40,15 @@
   if (lib.createClient !== wrapped) window.supabase = Object.assign({}, lib, { createClient: wrapped });
 })();
 
+// ---- Logins: sign up, create, set password, decline (the "accounts" Edge Function) ----
+window.ScoutAccounts = async function (sb, body) {
+  const { data, error } = await sb.functions.invoke('accounts', { body });
+  if (!error) return data;
+  let why = ''; try { why = (await error.context.json()).error || ''; } catch (e) {}
+  throw new Error(why || (navigator.onLine ? "Couldn't reach the login service. Try again; if it keeps failing, an admin should check that it is installed (setup guide, step 4)."
+                                           : 'This needs an internet connection.'));
+};
+
 // ---- What the Scan Station needs to check scans, read from the database ----
 // Used by the Scan Station itself, and by the start page so a device is ready before it goes offline.
 window.ScoutScan = {
