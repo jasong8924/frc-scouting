@@ -2,7 +2,7 @@
 // with no connection. Pages load from the network when it answers (so updates
 // show up right away) and fall back to the saved copy when it doesn't.
 // Database data is saved separately, by offline.js.
-const SHELL = 'scout-pages-v4';
+const SHELL = 'scout-pages-v5';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 const PAGES = ['./', 'index.html', 'scan.html', 'log.html', 'stats.html', 'charts.html', 'events.html', 'match.html', 'team.html', 'plan.html', 'picks.html',
   'fix.html', 'data.html', 'scout.html', 'users.html', 'config.js', 'offline.js', 'roles.js', 'qrcode.js',
@@ -24,11 +24,14 @@ self.addEventListener('activate', e => {
   })());
 });
 
-// Network first, but give up after 4 seconds (Wi-Fi with no internet can hang)
-function fromNetwork(req) {
+// Network first, but give up after 4 seconds (Wi-Fi with no internet can hang).
+// Our own pages and scripts are asked with cache 'no-cache' so the browser's HTTP cache
+// (GitHub Pages keeps files for 10 minutes) can't hand back an old copy; an unchanged
+// file costs only a quick "still current" answer.
+function fromNetwork(req, own) {
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('timeout')), 4000);
-    fetch(req).then(r => { clearTimeout(t); resolve(r); }, err => { clearTimeout(t); reject(err); });
+    (own ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then(r => { clearTimeout(t); resolve(r); }, err => { clearTimeout(t); reject(err); });
   });
 }
 
@@ -41,7 +44,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(SHELL);
     try {
-      const res = await fromNetwork(req);
+      const res = await fromNetwork(req, isPage);
       if (res.ok) c.put(isPage ? url.origin + url.pathname : req.url, res.clone()).catch(() => {});
       return res;
     } catch (err) {
