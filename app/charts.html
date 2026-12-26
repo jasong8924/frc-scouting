@@ -20,25 +20,24 @@
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
   a { color: #7a1f2e; text-decoration: none; }
-  h1 { margin: 10px 0 2px; font-size: 22px; }
-  h2 { margin: 0 0 4px; font-size: 18px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  h1 { margin: 4px 0 1px; font-size: 17px; }
+  h2 { margin: 0 0 2px; font-size: 14px; }
+  .sub { color: #7a5a5f; font-size: 12px; margin-bottom: 8px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  select { font-size: 13px; padding: 6px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
   #event { flex: 1 1 220px; }
-  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  button { font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
+  .note { color: #7a5a5f; font-size: 11px; margin: 4px 0 0; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
   /* The two charts sit side by side; phones held upright are too narrow, so they stack there */
-  .charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; max-width: 1120px; }
-  #controls { max-width: 1120px; }
-  .charts .card { margin: 0; min-width: 0; }
-  .charts select { max-width: 100%; min-width: 0; font-size: 14px; padding: 6px; }
-  @media (max-width: 699px) { .charts { grid-template-columns: minmax(0, 1fr); } .charts select { font-size: 16px; } }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-  .row label { font-size: 14px; color: #6b4a4f; }
+  .charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .charts .card { margin: 0; min-width: 0; padding: 10px 12px; }
+  .charts select { max-width: 100%; min-width: 0; font-size: 12px; padding: 4px 5px; }
+  @media (max-width: 699px) { .charts { grid-template-columns: minmax(0, 1fr); } select, .charts select { font-size: 16px; } }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+  .row label { font-size: 12px; color: #6b4a4f; }
   svg { width: 100%; height: auto; display: block; }
   svg text { font-family: -apple-system, sans-serif; fill: #4a2a2f; }
   .bar { fill: #9aa5b8; cursor: pointer; } .bar:hover { fill: #7a1f2e; }
@@ -47,8 +46,8 @@
   .dot:hover, .dot.sel { fill: #7a1f2e; stroke: #2b1519; }
   .grid { stroke: #e6d6c8; } .axis { stroke: #b9a595; } .med { stroke: #b9a595; stroke-dasharray: 4 4; }
   .lead { stroke: #a58d80; stroke-width: .8; }
-  #pick { min-height: 22px; font-size: 15px; margin-top: 6px; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #pick { min-height: 17px; font-size: 12px; margin-top: 4px; }
+  #rev { margin-top: 12px; padding-top: 8px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -98,7 +97,7 @@
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Charts rev 2.54 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Charts rev 2.55 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -197,23 +196,37 @@ async function load() {
   draw();
 }
 
+// The charts are drawn at their real size on this screen, so the words stay the same small size on
+// any screen. Side by side, they take whatever height is left, so the page fits without scrolling.
+let fitH = 0;
+const sideBySide = () => window.innerWidth >= 700;
+function measure() {
+  fitH = 0;
+  if (!sideBySide()) return;
+  const at = window.scrollY;
+  $('bars').innerHTML = ''; $('scatter').innerHTML = '';
+  fitH = Math.max(230, Math.floor(window.innerHeight - document.body.getBoundingClientRect().height) - 1);
+  window.scrollTo(0, at);
+}
+
 function drawBars() {
   const box = $('bars'); box.innerHTML = '';
   const c = $('barStat').value;
   if (!rows.length || !c) { box.textContent = rows.length ? '' : 'No match scans for this event yet.'; return; }
   let list = rows.filter(r => r[c] != null).sort((a, b) => (+b[c]) - (+a[c]) || a.team_number - b.team_number);
   const top = +$('barTop').value; if (top) list = list.slice(0, top);
-  const W = 500, rowH = 21, L = 52, R = 50, H = list.length * rowH + 8;
+  const W = Math.max(240, box.clientWidth), L = 42, R = 40;
+  const rowH = fitH ? Math.max(12, Math.min(32, (fitH - 8) / list.length)) : 20, H = list.length * rowH + 8;
   const max = Math.max(...list.map(r => +r[c]), isRate(c) ? 1 : 0.0001);
   const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Teams ranked by ' + label(c) });
   list.forEach((r, i) => {
     const y = 4 + i * rowH, w = Math.max(2, (W - L - R) * (+r[c]) / max), mine = myTeam && r.team_number === myTeam;
     const g = el('g', { style: 'cursor:pointer' }); g.addEventListener('click', () => openTeam(r.team_number));
-    g.appendChild(el('text', { x: L - 8, y: y + 15, 'text-anchor': 'end', 'font-size': 14, 'font-weight': mine ? 'bold' : 'normal' }, r.team_number));
-    const bar = el('rect', { x: L, y: y + 2, width: w, height: rowH - 5, rx: 3, class: 'bar' + (mine ? ' mine' : '') });
+    g.appendChild(el('text', { x: L - 8, y: y + rowH / 2 + 4, 'text-anchor': 'end', 'font-size': 11, 'font-weight': mine ? 'bold' : 'normal' }, r.team_number));
+    const bar = el('rect', { x: L, y: y + 1.5, width: w, height: rowH - 3, rx: 3, class: 'bar' + (mine ? ' mine' : '') });
     bar.appendChild(el('title', {}, 'Team ' + ScoutTeams.label(r.team_number) + ': ' + fmt(c, r[c])));
     g.appendChild(bar);
-    g.appendChild(el('text', { x: L + w + 6, y: y + 15, 'font-size': 13 }, fmt(c, r[c])));
+    g.appendChild(el('text', { x: L + w + 6, y: y + rowH / 2 + 4, 'font-size': 11 }, fmt(c, r[c])));
     svg.appendChild(g);
   });
   box.appendChild(svg);
@@ -224,20 +237,20 @@ function drawScatter() {
   const cx = $('sx').value, cy = $('sy').value;
   const pts = rows.filter(r => r[cx] != null && r[cy] != null);
   if (!pts.length) { box.textContent = rows.length ? 'No teams have both of those stats yet.' : 'No match scans for this event yet.'; return; }
-  const W = 500, H = 400, L = 54, R = 16, T = 14, B = 46, pw = W - L - R, ph = H - T - B;
+  const W = Math.max(240, box.clientWidth), H = fitH || Math.round(W * .85), L = 44, R = 14, T = 10, B = 36, pw = W - L - R, ph = H - T - B;
   const ax = niceMax(Math.max(...pts.map(r => +r[cx]))), ay = niceMax(Math.max(...pts.map(r => +r[cy])));
   const X = v => L + pw * v / ax.max, Y = v => T + ph - ph * v / ay.max;
   const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': label(cy) + ' against ' + label(cx) });
   for (let v = 0; v <= ax.max + 1e-9; v += ax.step) {
     svg.appendChild(el('line', { x1: X(v), x2: X(v), y1: T, y2: T + ph, class: v ? 'grid' : 'axis' }));
-    svg.appendChild(el('text', { x: X(v), y: T + ph + 16, 'text-anchor': 'middle', 'font-size': 12 }, fmt(cx, v)));
+    svg.appendChild(el('text', { x: X(v), y: T + ph + 14, 'text-anchor': 'middle', 'font-size': 10 }, fmt(cx, v)));
   }
   for (let v = 0; v <= ay.max + 1e-9; v += ay.step) {
     svg.appendChild(el('line', { x1: L, x2: L + pw, y1: Y(v), y2: Y(v), class: v ? 'grid' : 'axis' }));
-    svg.appendChild(el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12 }, fmt(cy, v)));
+    svg.appendChild(el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 10 }, fmt(cy, v)));
   }
-  svg.appendChild(el('text', { x: L + pw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold' }, label(cx)));
-  const yl = el('text', { x: 14, y: T + ph / 2, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', transform: 'rotate(-90 14 ' + (T + ph / 2) + ')' }, label(cy));
+  svg.appendChild(el('text', { x: L + pw / 2, y: H - 5, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 'bold' }, label(cx)));
+  const yl = el('text', { x: 11, y: T + ph / 2, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 'bold', transform: 'rotate(-90 11 ' + (T + ph / 2) + ')' }, label(cy));
   svg.appendChild(yl);
   const mx = median(pts.map(r => +r[cx])), my = median(pts.map(r => +r[cy]));
   svg.appendChild(el('line', { x1: X(mx), x2: X(mx), y1: T, y2: T + ph, class: 'med' }));
@@ -265,7 +278,7 @@ function drawScatter() {
 // Team numbers on the dots chart: each takes the closest open spot around its dot, clear of the other
 // numbers and dots. One that has to move away gets a thin line back to its dot.
 function placeNumbers(svg, dots, area) {
-  const HT = 12, taken = [], lines = [];
+  const HT = 11, taken = [], lines = [];
   const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
   const near = d => dots.filter(o => Math.hypot(o.x - d.x, o.y - d.y) < 30).length;
   // does the line cross the box? (checked at points along it)
@@ -273,7 +286,7 @@ function placeNumbers(svg, dots, area) {
   const order = dots.map(d => ({ d, c: near(d) })).sort((p, q) => q.d.mine - p.d.mine || p.c - q.c).map(o => o.d);
   const under = svg.querySelector('.dot');
   for (const d of order) {
-    const w = d.n.length * 6.9 + 3; let best = null;
+    const w = d.n.length * 6.3 + 3; let best = null;
     for (let gap = 8; gap <= 120 && !(best && best.cost < gap); gap += 4) {
       for (let k = 0; k < 24; k++) {
         const ang = k * Math.PI / 12, dx = Math.cos(ang), dy = Math.sin(ang);
@@ -290,11 +303,32 @@ function placeNumbers(svg, dots, area) {
     if (!best) continue;                    // no room at all: tapping the dot still shows the team
     taken.push(best.b);
     if (best.far) { lines.push(best.line); svg.insertBefore(el('line', Object.assign({ class: 'lead' }, best.line)), under); }
-    svg.appendChild(el('text', { x: best.mx, y: best.my + 4, 'text-anchor': 'middle', 'font-size': 11, class: 'num', 'font-weight': d.mine ? 'bold' : 'normal', 'pointer-events': 'none' }, d.n));
+    svg.appendChild(el('text', { x: best.mx, y: best.my + 4, 'text-anchor': 'middle', 'font-size': 10, class: 'num', 'font-weight': d.mine ? 'bold' : 'normal', 'pointer-events': 'none' }, d.n));
   }
 }
 
-function draw() { drawBars(); drawScatter(); }
+function draw() {
+  measure(); drawBars(); drawScatter();
+  const over = document.documentElement.scrollHeight - window.innerHeight;      // a few pixels of rounding
+  if (fitH > 260 && over > 0 && over <= 20) { fitH -= over; drawBars(); drawScatter(); }
+}
+// The tabs can load after the charts and take another line: fit again when they do
+let navH = 0;
+if (window.ResizeObserver) new ResizeObserver(() => {
+  const h = document.querySelector('.nav').offsetHeight;
+  if (h !== navH) { navH = h; if (rows.length && sideBySide()) draw(); }
+}).observe(document.querySelector('.nav'));
+// Redraw when the window changes size or the device is turned (on phones, ignore the browser bar sliding in and out)
+let lastW = window.innerWidth, lastH = window.innerHeight, sizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(sizeTimer);
+  sizeTimer = setTimeout(() => {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (w === lastW && (h === lastH || !sideBySide())) return;
+    lastW = w; lastH = h;
+    if (cols.length || rows.length) draw();
+  }, 150);
+});
 function saveSel() { store.set('chartSel', { bar: $('barStat').value, x: $('sx').value, y: $('sy').value }); }
 
 $('event').addEventListener('change', () => { eventKey = $('event').value; store.set('statsEvent', eventKey); load(); });
