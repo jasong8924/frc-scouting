@@ -36,7 +36,7 @@
   #authBox .pw .eye { position: absolute; right: 0; top: 0; bottom: 0; margin: 0; padding: 0 14px; background: none; color: #7a1f2e; font-size: 14px; }
   #signupForm { font-size: 14px; color: #555; } #signupForm b { font-size: 16px; color: #2b1519; }
   .req { color: #b91c1c; font-weight: bold; } .reqNote { font-size: 13px; margin-top: 6px; }
-  #authBox label.tick { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; padding: 4px 0; font-size: 15px; color: #2b1519; cursor: pointer; }
+  #authBox label.tick { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 2px; padding: 4px 0; font-size: 15px; color: #2b1519; cursor: pointer; }
   #authBox label.tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #7a1f2e; }
   #suWebsite { position: absolute; left: -9999px; }
   .count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: #b45309; color: #fff; font-size: 14px; }
@@ -86,7 +86,7 @@
     <label for="suEmail">Email <span class="req" aria-hidden="true">*</span></label><input type="email" id="suEmail" aria-required="true" autocapitalize="off" autocomplete="username">
     <label for="suPass">Choose a Password (8 or more characters) <span class="req" aria-hidden="true">*</span></label><div class="pw"><input type="password" id="suPass" aria-required="true" autocomplete="new-password"><button type="button" class="eye" data-for="suPass" aria-label="Show password">Show</button></div>
     <label for="suNote">Note for the Mentors (optional)</label><input type="text" id="suNote" maxlength="300" placeholder="Which events will you be at?">
-    <label class="tick" for="suMentor"><input type="checkbox" id="suMentor" aria-required="true"><span>I am a mentor for this team <span class="req" aria-hidden="true">*</span></span></label>
+    <label class="tick" for="suMentor"><input type="checkbox" id="suMentor" aria-required="true"><span><span id="suAgree">I confirm that I am a mentor or coach for this team, that I am at least 18 years old, and that I am authorized to request this login for the team.</span> <span class="req" aria-hidden="true">*</span></span></label>
     <input type="text" id="suWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button id="signup" type="submit">Send Request</button><button id="hideSignup" class="alt" type="button">Back to Sign In</button>
   </form>
@@ -106,7 +106,7 @@
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">Remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.53 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.54 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {
@@ -326,11 +326,11 @@
     if (!person) return stop('suName', 'Enter your name.');
     if (!email) return stop('suEmail', 'Enter your email.');
     if (password.length < 8) return stop('suPass', 'The password needs at least 8 characters.');
-    if (!$('suMentor').checked) return stop('suMentor', 'Check the box to confirm you are a mentor for this team.');
+    if (!$('suMentor').checked) return stop('suMentor', 'Check the box to confirm you are an adult mentor or coach for this team.');
     if (!connect()) return;
     hidePass(); $('signup').disabled = true; authMsg('Sending...', 'ok');
     try {
-      await window.ScoutAccounts(sb, { action: 'signup', team_number: +team, person, email, password, mentor: true, note: $('suNote').value, website: $('suWebsite').value });
+      await window.ScoutAccounts(sb, { action: 'signup', team_number: +team, person, email, password, agreed: $('suAgree').textContent, note: $('suNote').value, website: $('suWebsite').value });
     } catch (err) { authMsg(err.message, 'bad'); $('signup').disabled = false; return; }
     $('suPass').value = '';
     // Sign in right away: this device then shows "waiting" and opens up when approved

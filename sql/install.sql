@@ -1241,6 +1241,7 @@ create table if not exists public.signups (
   decided_at   timestamptz,
   decided_by   uuid
 );
+alter table public.signups add column if not exists agreed text;   -- the checkbox wording they confirmed (at requested_at)
 alter table public.signups enable row level security;
 drop policy if exists "own" on public.signups;
 create policy "own" on public.signups for select to authenticated
@@ -1264,7 +1265,8 @@ as $$
   end;
 $$;
 
-create or replace function public.record_signup(p_user uuid, p_person text, p_team int, p_note text)
+drop function if exists public.record_signup(uuid, text, int, text);     -- rev 2.52: before "agreed"
+create or replace function public.record_signup(p_user uuid, p_person text, p_team int, p_note text, p_agreed text default null)
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare why text;
@@ -1272,8 +1274,8 @@ begin
   perform pg_advisory_xact_lock(1712001);          -- one at a time, so the limits hold
   why := public.signup_open();
   if why is not null then raise exception '%', why; end if;
-  insert into public.signups (user_id, email, person, team_number, note)
-  select id, email, left(btrim(p_person), 80), p_team, nullif(left(btrim(p_note), 300), '')
+  insert into public.signups (user_id, email, person, team_number, note, agreed)
+  select id, email, left(btrim(p_person), 80), p_team, nullif(left(btrim(p_note), 300), ''), p_agreed
     from auth.users where id = p_user;
 end $$;
 
@@ -1334,10 +1336,10 @@ begin
   return uid;
 end $$;
 
-revoke all on function public.signup_open(), public.record_signup(uuid, text, int, text),
+revoke all on function public.signup_open(), public.record_signup(uuid, text, int, text, text),
   public.approve_login(uuid, public.app_role, text, text), public.decline_signup(uuid),
   public.password_reset_user(text) from public, anon, authenticated;
 grant usage on schema public to service_role;
-grant execute on function public.signup_open(), public.record_signup(uuid, text, int, text) to service_role;
+grant execute on function public.signup_open(), public.record_signup(uuid, text, int, text, text) to service_role;
 grant execute on function public.approve_login(uuid, public.app_role, text, text), public.decline_signup(uuid),
   public.password_reset_user(text) to authenticated;

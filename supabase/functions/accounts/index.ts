@@ -22,6 +22,10 @@ const SECRET = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ||
   JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default;
 const OPTS = { auth: { persistSession: false, autoRefreshToken: false } };
 
+// What the sign-up checkbox says (app/index.html, id="suAgree"). The two must match exactly; the wording
+// is saved with each sign-up, so there is a record of what the person confirmed and when.
+const AGREEMENT = 'I confirm that I am a mentor or coach for this team, that I am at least 18 years old, and that I am authorized to request this login for the team.';
+
 function email(v: unknown) {
   const e = text(v, 200).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Refused('Enter a full email address.');
@@ -56,12 +60,12 @@ Deno.serve(async (req) => {
       if (!person) throw new Refused('Enter your name.');
       if (!Number.isInteger(team) || team < 1 || team > 99999) throw new Refused('Enter your team number.');
       email(b.email); password(b.password);
-      if (b.mentor !== true) throw new Refused('Check the box to confirm you are a mentor for this team. (No box? Reload the page.)');
+      if (b.agreed !== AGREEMENT) throw new Refused('Check the box to confirm you are an adult mentor or coach for this team. If it is checked, reload the page and try again.');
       const { data: closed, error } = await root.rpc('signup_open');
       if (error) throw error;
       if (closed) throw new Refused(closed);
       const id = await newLogin();
-      const saved = await root.rpc('record_signup', { p_user: id, p_person: person, p_team: team, p_note: text(b.note, 300) });
+      const saved = await root.rpc('record_signup', { p_user: id, p_person: person, p_team: team, p_note: text(b.note, 300), p_agreed: AGREEMENT });
       if (saved.error) { await root.auth.admin.deleteUser(id); throw new Refused(saved.error.message); }
       return reply({ ok: true });
     }
