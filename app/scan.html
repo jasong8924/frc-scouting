@@ -110,6 +110,16 @@
   #askType { display: flex; gap: 10px; } #askTeamIn { flex: 1; min-width: 0; font-size: 20px; padding: 12px; border: 1px solid #b9a595; border-radius: 10px; }
   #askTeamGo { margin: 0; padding: 12px 14px; border-radius: 10px; border: 0; background: #8b2635; color: #fff; }
   #askTeamErr { color: #b91c1c; font-size: 15px; margin-top: 8px; }
+  #evChange { display: none; margin: 0 0 0 4px; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #8b2635; background: #fffaf2; color: #7a1f2e; cursor: pointer; }
+  #evAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 9; align-items: center; justify-content: center; padding: 20px; }
+  #evAsk.show { display: flex; }
+  #evBox { background: #fffaf2; border: 3px solid #8b2635; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #evBox h2 { margin: 0 0 4px; font-size: 22px; } #evSub { font-size: 15px; color: #6b4a4f; margin-bottom: 14px; }
+  #evBox .grp { font-size: 13px; color: #7a5a5f; margin: 14px 0 6px; }
+  #evBox .pick { display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; font-size: 17px; border-radius: 10px; border: 1px solid #dccdbf; background: #fff; color: #2b1519; cursor: pointer; }
+  #evBox .pick small { display: block; font-size: 13px; color: #7a5a5f; margin-top: 2px; }
+  #evBox .pick.top { background: #8b2635; border-color: #8b2635; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
+  #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; cursor: pointer; }
   #askWait { margin-top: 14px; font-size: 14px; color: #b45309; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -132,17 +142,18 @@
   <span>Saved: <b id="nSaved">0</b></span>
   <span>Pending: <b id="nPending">0</b></span>
   <button id="conn" type="button" title="Tap to switch between online and offline"></button>
-  <span id="evt"></span>
+  <span><span id="evt"></span> <button id="evChange" type="button" tabindex="-1">Change</button></span>
 </div>
 <details id="secEvent" class="sec" style="margin-top:0">
   <summary>Station <span id="sumEvent" class="sumv"></span></summary>
   <label>Station name</label><input type="text" id="cfgStation" placeholder="e.g. pit-ipad">
-  <div class="hint">The event is set by an admin: the current event on the Events page, or one event for this login on the User Admin page. Station name labels this device's scans (e.g. "Scan Station iPad").</div>
+  <div class="hint">Pick the event at the top of this page (Change). If an admin tied this login to one event on the User Admin page, it always uses that one. Station name labels this device's scans (e.g. "Scan Station iPad").</div>
 </details>
 <div id="stats">
   <div><span class="lbl">This device:</span><span id="statDev"></span></div>
   <div><span class="lbl" id="statDbLbl">In database:</span><span id="statDb">sign in to see</span></div>
 </div>
+<div id="evAsk"><div id="evBox"><h2>Which event are you scanning at?</h2><div id="evSub"></div><div id="evList"></div></div></div>
 <div id="ask">
   <div id="askBox">
     <div id="askMsg"></div>
@@ -349,7 +360,7 @@ function renderStats() {
   $('statDev').innerHTML = b(total) + ' scans total &rarr; ' + out + '<br>' + line2;
 }
 
-// What the database holds for the current event (all devices)
+// What the database holds for the event being scanned (all devices)
 async function loadDbStats() {
   if (!sb || !signedInAs || !isOnline()) return;
   const ev = cfg.event;
@@ -395,12 +406,13 @@ function render() {
                              : 'Not signed in: tap to sign in on the start page';
   const known = events.some(e => e.event_key === cfg.event);
   const ev = $('evt');
-  if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b> (an admin sets it on the Events page)'; }
+  if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b>'; }
   else { ev.className = events.length && !known ? 'warn' : '';
          ev.innerHTML = 'Event: <b></b>' + (events.length && !known ? ' (not in event list)' : '');
          ev.querySelector('b').textContent = cfg.event;
          if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' (' + rosterOf(cfg.event).length + ' teams)' : ' (no team list: teams not checked)'); }
   if (!signedInAs) ev.className = 'off';
+  $('evChange').style.display = picks() ? 'inline-block' : 'none';
   $('sumEvent').textContent = cfg.station || 'no station name';
 }
 function flash(cls, msg) {
@@ -601,7 +613,7 @@ async function loadRoles() {
       log('This login (' + roleName() + ') can\'t upload scans' + (n ? '; ' + n + ' waiting scan(s) are now held' : '') +
           '. Sign in with the scanning login.');
     }
-    render(); if (!flash.t) idle();
+    render(); if (!flash.t) idle(); checkEvent();
     if (canUpload()) { reviewHeld(); flush(); }
   } catch {}
 }
@@ -613,11 +625,55 @@ function showWho(email) {
   if (signedInAs) { loadDbStats(); if (myRoles === null) loadRoles(); else if (canUpload()) { reviewHeld(); flush(); } }
 }
 
-// ---- Event: the one this login is tied to, else the current event. Both are set by an admin. This page only follows (last known one is kept for offline use) ----
+// ---- Event: the one an admin tied this login to (User Admin page), else the one picked here ----
+// The pick is kept on this device, and asked again on a new day or for a new login, so last week's
+// event can't be used by mistake.
 let events = store.get('events', []);
 let myEvent = store.get('myEvent', '');     // set when an admin tied this login to one event (User Admin page)
-const eventToUse = () => myEvent || events.find(e => e.is_active)?.event_key || '';
-if (eventToUse()) cfg.event = eventToUse();
+if (myEvent) cfg.event = myEvent;
+const picks = () => !!signedInAs && canUpload() && !myEvent;                  // may this login pick its event?
+const mustPick = () => picks() && events.length > 0 && (!cfg.event || cfg.evDay !== ScoutEvents.day() || cfg.evBy !== signedInAs);
+let evReady = false, evDone = null, evWait = null;        // evReady: this login's event setting has been checked
+function checkEvent() { if (evReady && myRoles !== null && mustPick() && !document.hidden) pickEvent(); }
+// Show the event list; the promise ends when one is picked (scans made meanwhile wait for it)
+function pickEvent(cancel) {
+  if (evWait) return evWait;
+  evWait = new Promise(ok => { evDone = ok; });
+  drawPicker(cancel, false); $('evAsk').classList.add('show');
+  return evWait;
+}
+function closePicker() {
+  if (!evWait) return;
+  $('evAsk').classList.remove('show'); const ok = evDone; evWait = evDone = null; ok(); refocus();
+}
+function drawPicker(cancel, all) {
+  const list = $('evList'), today = ScoutEvents.day(), done = e => (e.end_date || e.start_date || '9999') < today; list.innerHTML = '';
+  const day = d => new Date(d + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const when = e => !e.start_date ? '' : day(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + day(e.end_date) : '') + ', ' + e.start_date.slice(0, 4);
+  const grp = t => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; list.appendChild(d); };
+  const add = (e, top) => {
+    const b = document.createElement('button'), s = document.createElement('small'); b.type = 'button'; b.tabIndex = -1; b.className = 'pick' + (top ? ' top' : '');
+    b.textContent = e.name || e.event_key; s.textContent = [e.name && e.name !== e.event_key ? e.event_key : '', when(e), e.event_key === cfg.event ? 'used last' : '', done(e) && !ScoutEvents.isTest(e) ? 'already over' : ''].filter(Boolean).join(' \u00B7 ');
+    b.appendChild(s); b.onclick = () => choose(e, top); list.appendChild(b);
+  };
+  const real = events.filter(e => !ScoutEvents.isTest(e)), now = real.filter(ScoutEvents.thisWeek), rest = real.filter(e => !now.includes(e));
+  const test = events.filter(ScoutEvents.isTest), next = rest.filter(e => !done(e)), over = rest.filter(done).reverse();
+  $('evSub').textContent = now.length ? 'Tap the event this device is at.' : 'No event is on this weekend. Pick the test event to practice.';
+  if (now.length) { grp('This weekend'); now.forEach(e => add(e, true)); }
+  if (test.length) { grp('Practice'); test.forEach(e => add(e, !now.length)); }
+  const more = (t, on) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'more'; b.textContent = t; b.onclick = on; list.appendChild(b); };
+  if (all) { if (next.length) { grp('Coming up'); next.forEach(e => add(e)); } if (over.length) { grp('Already over'); over.forEach(e => add(e)); } }
+  else if (rest.length) more('Show other events (' + rest.length + ')', () => drawPicker(cancel, true));
+  if (cancel) { list.appendChild(document.createElement('br')); more('Cancel', closePicker); }
+}
+function choose(e, top) {
+  if (!top && !ScoutEvents.isTest(e) && !confirm(e.event_key + ' isn\'t on this weekend. Scan there anyway?\n\nNew scans will count in its stats.')) return;
+  const was = cfg.event; cfg.evDay = ScoutEvents.day(); cfg.evBy = signedInAs;
+  setEvent(e.event_key);
+  if (was !== e.event_key) log('Event is now ' + e.event_key + ' (picked on this device)' + (was ? '. Earlier scans stay with ' + was : ''));
+  closePicker(); if (!flash.t) idle();
+}
+$('evChange').onclick = () => pickEvent(true);
 function setEvent(key) {
   cfg.event = key || ''; store.set('cfg', cfg);
   if (cfg.event) {      // scans made before this device knew the event: give them one now
@@ -642,13 +698,15 @@ async function loadEvents(first) {
   events = data; store.set('events', events);
   const follow = () => {
     myEvent = mine;
-    const key = eventToUse();
-    if (key === (cfg.event || '')) { render(); flush(); return; }
-    setEvent(key);
-    log(key ? 'Event is now ' + key + ' ' + (myEvent ? '(this login\'s event, set on the User Admin page)' : '(set on the Events page)') : 'No current event: an admin sets it on the Events page');
-    if (!first && key) flash('upd', 'Event changed by an admin: now ' + key);
+    evReady = true;
+    if (!myEvent) { render(); checkEvent(); flush(); return; }     // picked on this page
+    if (evWait) closePicker();
+    if (myEvent === cfg.event) { render(); flush(); return; }
+    setEvent(myEvent);
+    log('Event is now ' + myEvent + ' (this login\'s event, set on the User Admin page)');
+    if (!first) flash('upd', 'Event changed by an admin: now ' + myEvent);
   };
-  if (first) follow(); else chain = chain.then(follow).catch(() => {});
+  if (first || evWait) follow(); else chain = chain.then(follow).catch(() => {});
   render();
 }
 
@@ -686,7 +744,7 @@ async function connect() {
   log('Connected as ' + data.session.user.email);
   loadTeam();
   loadMaps().catch(() => {});
-  const ready = loadEvents(true).catch(() => {});
+  const ready = loadEvents(true).catch(() => {}).then(() => { evReady = true; checkEvent(); });
   chain = chain.then(() => Promise.race([ready, new Promise(r => setTimeout(r, 4000))]));
   loadRosters().catch(() => {});
   ScoutTeams.load(sb);
@@ -871,6 +929,7 @@ function handleScan(raw) {
 }
 
 async function processScan(raw, note) {     // note: set when the team number was just fixed
+  if (mustPick()) await pickEvent();          // no event yet, or a new day: this scan waits for the answer
   if (seen.has(seenKey(raw))) { flash('dup', 'Already scanned at this event'); logScan('DUP', 'dup', raw, 'already scanned on this device'); bump('dup'); return; }
   // Also ask the database: another device (or this one, before its memory was cleared)
   // may have scanned this exact code already. The database would ignore it anyway.
@@ -982,7 +1041,7 @@ $('scan').addEventListener('paste', e => {
 function refocus() {
   const a = document.activeElement;
   if ($('ask').classList.contains('show') && a === $('askTeamIn')) return;   // typing a corrected team number
-  if (!$('ask').classList.contains('show') && a && a !== $('scan') && a.matches('input, select, textarea')) return;
+  if (!$('ask').classList.contains('show') && !$('evAsk').classList.contains('show') && a && a !== $('scan') && a.matches('input, select, textarea')) return;
   $('scan').focus();
 }
 document.addEventListener('click', () => setTimeout(refocus, 0));
@@ -1003,7 +1062,7 @@ window.addEventListener('offline', () => { render(); if (!flash.t) idle(); });
 setInterval(flush, 10000);
 setInterval(loadDbStats, 60000);
 setInterval(() => loadEvents().catch(() => {}), 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loadEvents().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkEvent(); loadEvents().catch(() => {}); } });
 setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

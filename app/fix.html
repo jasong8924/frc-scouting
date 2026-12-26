@@ -137,7 +137,7 @@ async function start() {
   const uid = data.session.user.id;
   const [{ data: roles }, { data: ev }, mine] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', uid),
-    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
+    sb.from('events').select('event_key, name, start_date, end_date').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
     ScoutScan.myEvent(sb)
   ]);
   myEvent = mine;            // a login tied to one event can only fix that event's scans
@@ -151,10 +151,10 @@ async function start() {
   const sel = $('event'); sel.innerHTML = '<option value="*">All events</option>';
   for (const e of events) {
     const o = document.createElement('option'); o.value = e.event_key;
-    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
+    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e);
     sel.appendChild(o);
   }
-  if (eventKey !== '*' && !events.some(e => e.event_key === eventKey)) eventKey = events.find(e => e.is_active)?.event_key || events[events.length - 1]?.event_key || '';
+  if (eventKey !== '*' && !events.some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(events);
   sel.value = eventKey;
   $('main').style.display = 'block';
   await loadMaps();

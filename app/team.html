@@ -156,7 +156,7 @@ async function start() {
   $('login').style.display = 'none';
   const [{ data: t }, { data: ev }] = await Promise.all([
     sb.from('team_settings').select('team_number, team_name, stats_view, matches_view, pit_view').maybeSingle(),
-    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })
+    sb.from('events').select('event_key, name, start_date, end_date').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   ts = t;
@@ -166,10 +166,10 @@ async function start() {
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) {
     const o = document.createElement('option'); o.value = e.event_key;
-    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
+    o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e);
     sel.appendChild(o);
   }
-  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
   sel.value = eventKey;
   $('main').style.display = 'block';
   await loadTeams();

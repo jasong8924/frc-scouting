@@ -1,7 +1,7 @@
 -- ---------- Tie a login to one event (two or more events on the same weekend) ----------
--- An admin sets it on the User Admin page. The Scan Station then uses that event instead of the
--- current one, and the login can only add or change scans at that event. It can still read every
--- event. A login with no event set follows the current event, as before. Safe to re-run.
+-- An admin sets it on the User Admin page. The Scan Station then always uses that event,
+-- and the login can only add or change scans at that event. It can still read every
+-- event. A login with no event set picks one on the Scan Station. Safe to re-run.
 create table if not exists public.user_events (
   user_id   uuid primary key references auth.users(id) on delete cascade,
   -- no "on delete cascade" here: deleting an event must not quietly unlock its logins
@@ -20,7 +20,7 @@ drop trigger if exists audit on public.user_events;
 create trigger audit after insert or update or delete on public.user_events
   for each row execute function public.audit();
 
--- The event this login is tied to (null = none: follow the current event). Admins are never tied.
+-- The event this login is tied to (null = none: it picks one on the Scan Station). Admins are never tied.
 create or replace function public.my_event()
 returns text language sql stable security definer set search_path = ''
 as $$
@@ -40,7 +40,7 @@ begin
   if uid is null then raise exception 'No user with email %', p_email; end if;
   if ev is null then
     delete from public.user_events where user_id = uid;
-    return p_email || ' now follows the current event';
+    return p_email || ' now picks its event on the Scan Station';
   end if;
   if not exists (select 1 from public.events where event_key = ev) then
     raise exception 'No event %', ev;

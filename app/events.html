@@ -124,7 +124,7 @@ function dates(e) {
 }
 const q = k => encodeURIComponent(k);
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const isDone = e => { const last = e.end_date || e.start_date; return !!last && last < todayStr(); };
+const isDone = e => { const last = e.end_date || e.start_date; return !!last && last < todayStr() && !ScoutEvents.isTest(e); };
 
 async function start() {
   if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link.", true); return; }
@@ -136,7 +136,7 @@ async function start() {
   const { data: roles } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
   isAdmin = (roles || []).some(r => r.role === 'admin');
   document.body.classList.toggle('isAdmin', isAdmin);
-  $('roleNote').textContent = isAdmin ? 'Admins can set the current event and edit this list.' : 'Only admins can change this list.';
+  $('roleNote').textContent = isAdmin ? 'Admins can edit this list.' : 'Only admins can change this list.';
   $('main').style.display = 'block';
   await ScoutTeams.load(sb);
   await load();
@@ -202,12 +202,12 @@ function teamList(e, card, done) {
 }
 
 async function load() {
-  const { data, error } = await sb.from('events').select('event_key, name, start_date, end_date, location, is_active, archived_at').range(0, 499);
+  const { data, error } = await sb.from('events').select('event_key, name, start_date, end_date, location, archived_at').range(0, 499);
   if (error) { msg('Could not load events: ' + error.message, true); return; }
   msg('');
   await loadRosters();
   events = (data || []).sort((a, b) => String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')) || a.event_key.localeCompare(b.event_key));
-  $('sub').textContent = events.length + ' event' + (events.length === 1 ? '' : 's') + ' \u00B7 the current event is the default on every page';
+  $('sub').textContent = events.length + ' event' + (events.length === 1 ? '' : 's');
   draw();
 }
 
@@ -220,11 +220,11 @@ function field(form, label, id, type, value, ph) {
 function draw() {
   const list = $('list'); list.innerHTML = '';
   for (const e of events) {
-    const done = isDone(e); const card = document.createElement('div'); card.className = 'ev' + (e.is_active ? ' cur' : '') + (done ? ' done' : '');
+    const done = isDone(e), on = !ScoutEvents.isTest(e) && ScoutEvents.thisWeek(e); const card = document.createElement('div'); card.className = 'ev' + (on ? ' cur' : '') + (done ? ' done' : '');
     const top = document.createElement('div'); top.className = 'top';
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name || e.event_key; top.appendChild(nm);
-    if (e.is_active) { const p = document.createElement('span'); p.className = 'pill'; p.textContent = 'Current'; top.appendChild(p); }
-    if (done && !e.is_active) { const p = document.createElement('span'); p.className = 'pill doneP'; p.textContent = 'Completed'; top.appendChild(p); }
+    if (on) { const p = document.createElement('span'); p.className = 'pill'; p.textContent = ScoutEvents.isToday(e) ? 'On today' : 'This weekend'; top.appendChild(p); }
+    if (done && !on) { const p = document.createElement('span'); p.className = 'pill doneP'; p.textContent = 'Completed'; top.appendChild(p); }
     card.appendChild(top);
     const meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = [e.event_key, dates(e), e.location].filter(Boolean).join(' \u00B7 ') + (e.archived_at ? ' \u00B7 archived' : '');
@@ -238,17 +238,6 @@ function draw() {
     card.appendChild(links);
     if (isAdmin) {
       const adm = document.createElement('div'); adm.className = 'adm';
-      if (!e.is_active) {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Make current';
-        b.onclick = async () => {
-          if (!confirm((done ? e.event_key + ' is already over. ' : '') + 'Make ' + e.event_key + ' the current event? Every Scan Station switches to it, and new scans are saved under it.')) return;
-          b.disabled = true;
-          const { error } = await sb.rpc('set_active_event', { p_event_key: e.event_key });
-          if (error) { msg('Could not change the current event: ' + error.message, true); b.disabled = false; return; }
-          await load();
-        };
-        adm.appendChild(b);
-      }
       const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = done ? '\uD83D\uDD12 Unlock to edit' : 'Edit'; adm.appendChild(eb);
       card.appendChild(adm);
       const form = document.createElement('div'); form.className = 'form';

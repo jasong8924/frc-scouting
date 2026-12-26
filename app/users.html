@@ -131,7 +131,7 @@ async function start() {
 
 async function load() {
   const [{ data, error }, ev, su] = await Promise.all([sb.rpc('list_users'),
-    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
+    sb.from('events').select('event_key, name').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
     sb.from('signups').select('user_id, email, person, team_number, note, status, requested_at').order('requested_at', { ascending: true })]);
   signups = su.data || [];
   events = ev.data || [];
@@ -144,8 +144,7 @@ async function load() {
 const waiting = () => signups.filter(s => s.status !== 'approved');
 const field = (label, el) => { const l = document.createElement('label'); l.append(label, el); return l; };
 function eventOptions(s) {
-  const cur = events.find(e => e.is_active)?.event_key;
-  s.add(new Option('Current event' + (cur ? ' (now ' + cur + ')' : ''), ''));
+  s.add(new Option('Picks the event on the Scan Station', ''));
   for (const e of events) s.add(new Option('Only ' + e.event_key + (e.name && e.name !== e.event_key ? ' - ' + e.name : ''), e.event_key));
 }
 const scans = role => role === 'scanner' || role === 'scout_lead';
@@ -161,13 +160,13 @@ function renderWaiting() {
     if (s.note) add('note', '"' + s.note + '"');
     add('seen', 'Asked ' + new Date(s.requested_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }));
     const role = document.createElement('select'); for (const r of ROLES) if (r !== 'admin') role.add(new Option(r, r));
-    const ev = document.createElement('select'); eventOptions(ev);
+    const ev = document.createElement('select'); ev.add(new Option('Choose...', '?')); eventOptions(ev);
     const evL = field('Scans at', ev); role.onchange = () => { evL.style.display = scans(role.value) ? '' : 'none'; };
     const ok = document.createElement('button'), no = document.createElement('button'), row = document.createElement('div');
     ok.className = 'act'; ok.textContent = 'Approve'; no.className = 'act alt'; no.textContent = 'Decline';
-    ok.onclick = () => run([ok, no], async () => {
+    ok.onclick = () => scans(role.value) && ev.value === '?' ? msg('Choose which event this login scans at first.', true) : run([ok, no], async () => {
       const { data, error } = await sb.rpc('approve_login', { p_user: s.user_id, p_role: role.value,
-        p_event: scans(role.value) && ev.value || null, p_name: 'Team ' + s.team_number + (nick ? ' ' + nick : '') });
+        p_event: scans(role.value) && ev.value !== '?' && ev.value || null, p_name: 'Team ' + s.team_number + (nick ? ' ' + nick : '') });
       if (error) throw error; return data;
     });
     no.onclick = () => { if (confirm('Decline ' + s.email + ' (team ' + s.team_number + ')?\n\nIts login is deleted. They can sign up again later.'))
@@ -244,7 +243,7 @@ function render() {
   }
 }
 
-// Which event this login scans at: the current event, or one event it is tied to
+// Which event this login scans at: it picks one on the Scan Station, or it is tied to one here
 const canScan = u => !(u.roles || []).includes('admin') && (u.roles || []).some(r => r === 'scanner' || r === 'scout_lead');
 function eventPicker(u) {
   const l = document.createElement('label'); l.className = 'evPick'; l.append('Scans at ');
@@ -252,9 +251,9 @@ function eventPicker(u) {
   s.value = u.event_key || '';
   s.onchange = async () => {
     s.disabled = true;
-    const { data, error } = await sb.rpc('set_user_event', { p_email: u.email, p_event: s.value || null });
+    const pick = !s.value, { data, error } = await sb.rpc('set_user_event', { p_email: u.email, p_event: s.value || null });
     await load();
-    if (error) msg(error.message, true); else msg(data);
+    if (error) msg(error.message, true); else msg(pick ? u.email + ' now picks its event on the Scan Station' : data);
   };
   l.appendChild(s); return l;
 }

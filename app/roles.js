@@ -49,6 +49,26 @@ window.ScoutAccounts = async function (sb, body) {
                                            : 'This needs an internet connection.'));
 };
 
+// ---- Events: which ones are on now, by their dates (several can be, on the same weekend) ----
+window.ScoutEvents = {
+  day(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+  isToday(e) { const t = ScoutEvents.day(); return !!e.start_date && e.start_date <= t && (e.end_date || e.start_date) >= t; },
+  // on at any time this week, Monday to Sunday
+  thisWeek(e) {
+    if (!e.start_date) return false;
+    const d = new Date(), mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7), sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    return e.start_date <= ScoutEvents.day(sun) && (e.end_date || e.start_date) >= ScoutEvents.day(mon);
+  },
+  isTest(e) { return /TEST/i.test(e.event_key); },
+  tag(e) { return !ScoutEvents.isTest(e) && ScoutEvents.thisWeek(e) ? ' (this weekend)' : ''; },
+  // Where a page opens when nothing has been looked at yet: on today, this weekend, the latest one held, then the next one
+  pick(list) {
+    const all = (list || []).slice().sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || ''))), real = all.filter(e => !ScoutEvents.isTest(e));
+    const past = real.filter(e => e.start_date && e.start_date <= ScoutEvents.day());
+    return (real.find(ScoutEvents.isToday) || real.find(ScoutEvents.thisWeek) || past[past.length - 1] || real[0] || all[0] || {}).event_key || '';
+  }
+};
+
 // ---- What the Scan Station needs to check scans, read from the database ----
 // Used by the Scan Station itself, and by the start page so a device is ready before it goes offline.
 window.ScoutScan = {
@@ -90,11 +110,11 @@ window.ScoutScan = {
     }
   },
   async events(sb) {
-    const { data, error } = await sb.from('events').select('event_key, name, start_date, is_active')
+    const { data, error } = await sb.from('events').select('event_key, name, start_date, end_date')
       .order('start_date', { ascending: true }).order('event_key', { ascending: true });
     return error ? null : data;
   },
-  // The event this login is tied to (User Admin page), or '' to follow the current event.
+  // The event this login is tied to (User Admin page), or '' if it picks its own on the Scan Station.
   // Kept on the device; if it can't be read right now, the last known answer stands.
   async myEvent(sb) {
     let last = ''; try { last = JSON.parse(localStorage.getItem('myEvent')) || ''; } catch (e) {}

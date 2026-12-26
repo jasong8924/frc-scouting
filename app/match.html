@@ -134,7 +134,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const qs = new URLSearchParams(location.search);
 // remembered on this device: the last event viewed, and the last match viewed at each event
 const lastMatch = store.get('matchLast', {});
-let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || store.get('matchEvent', ''), matchNo = qs.get('match') || (lastMatch[qs.get('event') || store.get('matchEvent', '')] || ''), matchList = [], rows = [], activeEvent = '';
+let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || store.get('matchEvent', ''), matchNo = qs.get('match') || (lastMatch[qs.get('event') || store.get('matchEvent', '')] || ''), matchList = [], rows = [], live = [];
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const q = k => encodeURIComponent(k);
@@ -152,24 +152,24 @@ async function start() {
   $('who').textContent = 'Signed in: ' + data.session.user.email;
   const [{ data: t }, { data: ev }] = await Promise.all([
     sb.from('team_settings').select('team_number, matches_view').maybeSingle(),
-    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })
+    sb.from('events').select('event_key, name, start_date, end_date').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   if (!t || !t.matches_view) { msg("No matches view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
   views = t; myTeam = t.team_number;
   await ScoutTeams.load(sb);
   const sel = $('event'); sel.innerHTML = '';
-  for (const e of ev || []) { const o = document.createElement('option'); o.value = e.event_key; o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : ''); sel.appendChild(o); }
-  activeEvent = (ev || []).find(e => e.is_active)?.event_key || '';
-  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
+  for (const e of ev || []) { const o = document.createElement('option'); o.value = e.event_key; o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e); sel.appendChild(o); }
+  live = (ev || []).filter(ScoutEvents.thisWeek).map(e => e.event_key);
+  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
   sel.value = eventKey; store.set('matchEvent', eventKey);
   $('main').style.display = 'block';
   await loadMatches();
 }
 
-// The match scanned most recently at the current event; for any other event, its last match
+// At an event on this weekend, the match scanned most recently; for any other event, its last match
 function latestMatch() {
   const last = matchList[matchList.length - 1];
-  if (eventKey !== activeEvent) return last;
+  if (!live.includes(eventKey)) return last;
   const r = rows.filter(r => r.match_number != null && r.scanned_at).sort((a, b) => String(b.scanned_at).localeCompare(String(a.scanned_at)))[0];
   return r ? r.match_number : last;
 }

@@ -272,9 +272,9 @@ async function start() {
     sel.innerHTML = '';
     for (const e of list) {
       const o = document.createElement('option'); o.value = e.event_key;
-      o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : ''); sel.appendChild(o);
+      o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e); sel.appendChild(o);
     }
-    if (cfg.event && list.some(e => e.event_key === cfg.event)) sel.value = cfg.event;
+    if (cfg.event && list.some(e => e.event_key === cfg.event)) sel.value = cfg.event; else sel.value = ScoutEvents.pick(list);
   };
   fill(cached.length ? cached : (cfg.event ? [{ event_key: cfg.event }] : []));
   if (!cfg.url || !cfg.key) { $('who').className = 'out'; $('who').textContent = 'No server set up on this device'; exportsOff('Enter the server details below to export.'); return; }
@@ -286,7 +286,7 @@ async function start() {
   if (!data.session) { sb = null; $('who').className = 'out'; $('who').textContent = 'Not signed in'; exportsOff('Sign in on the start page to export.'); return; }
   const [{ data: roles }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
-    sb.from('events').select('event_key, name, is_active, archived_at, archived_count').order('start_date', { ascending: true }).order('event_key', { ascending: true })
+    sb.from('events').select('event_key, name, start_date, end_date, archived_at, archived_count').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + ((roles || []).map(x => x.role).join(', ') || 'no role') + ')';
   if (ev && ev.length) fill(ev);

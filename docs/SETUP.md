@@ -93,16 +93,13 @@ codes and adds these views:
 
 ## 7b. Add your events
 
-Add each competition you'll attend, then mark the one you're at as current. Scan
-stations show these in a list, so nobody has to type the event key (typos split an
+Add each competition you'll attend, with its dates. Scan stations show these in a list, so nobody has to type the event key (typos split an
 event in two). Use The Blue Alliance's event code as the key, e.g. `2027paphi`.
 
 ```sql
 insert into events (event_key, name, start_date, end_date) values
   ('2027paphi', 'Hatboro-Horsham', '2027-03-05', '2027-03-07'),
   ('2027pawch', 'Westtown',        '2027-03-19', '2027-03-21');
-
-select set_active_event('2027paphi');   -- the event you're at now
 ```
 
 **Post each event's team list ahead of time.** On the **Events** page an admin taps **Post team list**
@@ -111,9 +108,14 @@ scan's team isn't at the event (for example 986 instead of 9986), so it can be f
 on the spot. An event with no list isn't checked. In SQL:
 `select set_event_teams('2027paphi', array[103, 272, 1712]);`
 
-Before each event, an admin taps **Make current** on the **Events** page (or runs `set_active_event`).
-Every Scan Station follows it, within about 30 seconds when online; the event can't be changed on the
-Scan Station itself. A station that is offline keeps the last event it knew.
+There is no single "current" event, because two or more can be on the same weekend. The dates decide
+which events are marked **This weekend**, and each scanning login has its own event:
+
+- **It picks one on the Scan Station** (the default). The page asks which event you're at the first
+  time it's opened each day, with this weekend's events first. **Change** at the top switches it. An
+  event that isn't on this weekend asks to confirm. For practice, make an event with TEST in its key.
+- **Or an admin ties it to one event** (User Admin page, **Scans at**). It can't pick another. Use
+  this for partner teams.
 
 ### Letting other teams sign up
 
@@ -130,16 +132,15 @@ people you recognize. **Decline** deletes the login.
 
 ### Two events on the same weekend, or partner teams scanning for you
 
-Every Scan Station normally follows the current event. To scan at another event at the same time,
-give that event its own login:
+Your own Scan Stations pick their event on the page, so two of them can be at two events. For a
+partner team, give the event its own login so it can't scan anywhere else:
 
 1. Create a login for the event (step 4), for example `scan-2027njfla@yourteam.org`, and give it
    only the `scanner` role.
 2. On the start page open **User Admin**, find the login, and set **Scans at** to that event.
 3. Sign in with it on the device going to that event, while online.
 
-That login scans to its own event whatever the current event is, and can only add or fix scans
-there. It can see scans and stats from every event, but not the Picklist or team notes. Partner
+That login always scans to its own event, and can only add or fix scans there. It can see scans and stats from every event, but not the Picklist or team notes. Partner
 scouts must make their QR codes with the same scouting app and format as yours.
 
 ## 8. Connect your devices
@@ -170,8 +171,8 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
    - **Other phones and tablets:** use the browser menu > **Add to Home screen** (or **Install app**).
 3. Connect the QR scanner by Bluetooth or USB. Most scanners act as a keyboard and need their
    "Enter after scan" (CR suffix) setting turned on; see the scanner's manual.
-4. Under **Station**, fill in **Station name**. The current event always shows at the top of the
-   screen (amber if none is set). An admin sets it on the **Events** page.
+4. Under **Station**, fill in **Station name**. The event being scanned always shows at the top
+   of the screen (amber if none is set). Tap **Change** to pick another.
 5. Use cellular data or a hotspot if you can: venue Wi-Fi is often unreliable or blocked.
 
 ### Using it at an event
@@ -190,7 +191,7 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
   that keeps timing out. Scans stay on the device (status box turns blue) until you tap it
   again, then everything waiting uploads.
 - The two lines under the status bar show what this device has done since the last
-  **Start fresh**, and what the database holds for the current event from all devices
+  **Start fresh**, and what the database holds for the event being scanned from all devices
   (refreshed after each upload and every minute).
 - **Same robot scanned again** (same event, team and match):
   - **Same scout:** treated as a correction. The new scan replaces the old one
@@ -246,7 +247,7 @@ For **All competitions**, also make a view with the same name plus `_all`: one r
 optional `last_event` column (the event a tapped team opens at).
 
 **Match Results** (start page or tab, any team login) shows what the scouts recorded in one match, all
-six robots. It opens on the match scanned most recently at the current event.
+six robots. For an event on this weekend it opens on the match scanned most recently.
 
 **Match Planning** (start page) puts both alliances side by side. Pick a scanned match to fill
 in the six teams, or choose them from the drop-down lists (every team scouted at the event) for
