@@ -48,9 +48,14 @@
   th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #efe3d6; vertical-align: top; }
   th { font-size: 14px; }
   th.r { background: #f3cfcb; } th.b { background: #cddcf4; }
-  th.ban { font-size: 15px; padding: 7px 6px; letter-spacing: .02em; }
-  th.ban.r { background: #ecb9b4; } th.ban.b { background: #b5cbee; } th.ban.mid { background: #f3eadf; color: #6b4a4f; font-weight: normal; font-size: 13px; }
-  th.t a { display: block; font-size: 17px; font-weight: bold; color: #2b1519; }
+  th { vertical-align: middle; }
+  th.ban { padding: 10px 6px; }
+  th.ban b { display: block; font-size: 22px; } th.ban span { font-weight: normal; font-size: 12px; color: #6b4a4f; }
+  th.ban.r { background: #f3cfcb; border-right: 2px solid #fffaf2; } th.ban.b { background: #cddcf4; }
+  th.ban.lead { box-shadow: inset 0 0 0 3px #22c55e; }
+  th.ban.mid { background: #f3eadf; color: #6b4a4f; font-weight: normal; font-size: 13px; }
+  th.t { vertical-align: top; padding-top: 12px; }
+  th.t a { display: block; font-size: 15px; font-weight: bold; color: #7a1f2e; }
   th small { display: block; font-weight: normal; color: #6b4a4f; font-size: 12px; margin: 1px auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   th.mine { box-shadow: inset 0 -3px 0 #b45309; }
   td.lab, th.lab { width: 120px; text-align: left; color: #4a2a2f; font-weight: 600; position: sticky; left: 0; background: #f3eadf; z-index: 1; white-space: nowrap; }
@@ -247,10 +252,6 @@ function draw() {
   const total = side => side.reduce((a, t) => a + med.reduce((b, c) => b + (+(stats[t]?.[c]) || 0), 0), 0);
   const rt = total(red), bt = total(blue);
   if (med.length) {
-    const sc = document.createElement('div'); sc.className = 'score';
-    const box = (cls, n, lead) => `<div class="${cls}${lead ? ' lead' : ''}"><div class="big">${Math.round(n)}</div>${cls === 'red' ? 'Red' : 'Blue'}</div>`;
-    sc.innerHTML = box('red', rt, rt > bt) + box('blue', bt, bt > rt);
-    out.appendChild(sc);
     const n = document.createElement('div'); n.className = 'note';
     n.textContent = 'Expected: each robot\'s ' + med.map(c => label(c).toLowerCase()).join(' + ') + ', added up. Teams with no scans count as 0.';
     out.appendChild(n);
@@ -277,9 +278,10 @@ function draw() {
   tbl.appendChild(cg);
   const br = document.createElement('tr');
   br.appendChild(cell('', 'lab'));
-  br.appendChild(cell('Red alliance', 'ban r', 3));
+  const ban = (name, cls, n, lead) => { const c = cell('', 'ban ' + cls + (lead ? ' lead' : ''), 3); c.innerHTML = med.length ? '<b>' + name + ' ' + Math.round(n) + '</b><span>expected score</span>' : '<b>' + name + '</b>'; return c; };
+  br.appendChild(ban('Red', 'r', rt, rt > bt));
   br.appendChild(cell('Alliance', 'ban mid', 2));
-  br.appendChild(cell('Blue alliance', 'ban b', 3));
+  br.appendChild(ban('Blue', 'b', bt, bt > rt));
   tbl.appendChild(br);
   const hr = document.createElement('tr');
   hr.appendChild(cell('', 'lab'));
