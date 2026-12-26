@@ -39,6 +39,9 @@
   #authBox label.tick { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 2px; padding: 4px 0; font-size: 15px; color: #2b1519; cursor: pointer; }
   #authBox label.tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #7a1f2e; }
   .pwLink { color: #7a1f2e; font-size: 14px; }
+  #authBox input.wrong { border: 2px solid #b91c1c; background: #fef2f2; padding: 8px; } #authBox .pw input.wrong { padding-right: 67px; }
+  #authBox input.wrong:focus { outline: 2px solid #f3b4b4; outline-offset: 0; }
+  .wrongMsg { color: #b91c1c; font-size: 14px; margin-top: 4px; }
   #suWebsite { position: absolute; left: -9999px; }
   .count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: #b45309; color: #fff; font-size: 14px; }
   #authMsg { font-size: 14px; margin-top: 8px; } #authMsg.bad { color: #b91c1c; } #authMsg.ok { color: #15803d; }
@@ -80,7 +83,7 @@
       <div style="margin-top:6px">A setup link from your team lead fills these in for you.</div>
     </details>
   </div>
-  <form id="signupForm" style="display:none">
+  <form id="signupForm" novalidate style="display:none">
     <b>Ask for a login</b>
     <div>For FRC teams helping us scout. You choose a password now, and it works once one of our mentors approves you.</div>
     <div class="reqNote"><span class="req">*</span> Required</div>
@@ -321,26 +324,39 @@
   }
   const eyes = document.querySelectorAll('.eye'), hidePass = () => eyes.forEach(b => showPass(b, false));
   for (const b of eyes) b.addEventListener('click', () => showPass(b, $(b.dataset.for).type === 'password'));
-  const flip = on => { wantSignup = on; hidePass(); authMsg(''); applyButtons(); };
+  const flip = on => { wantSignup = on; hidePass(); clearWrong(); authMsg(''); applyButtons(); };
   $('hideSignup').addEventListener('click', () => flip(false));
   $('showSignup').addEventListener('click', () => {
     if (!cfg.url || !cfg.key) { authMsg('To sign up, open the sign-up link from the team you are scouting with. It tells this app which team to ask.', 'bad'); return; }
     flip(true);
   });
+  // A sign-up problem shows under the box it is about, and clears as soon as that box changes
+  function clearWrong() {
+    document.querySelectorAll('.wrongMsg').forEach(m => m.remove());
+    document.querySelectorAll('.wrong').forEach(i => { i.classList.remove('wrong'); i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); });
+  }
+  function stop(id, why) {
+    clearWrong(); authMsg('');
+    const i = $(id), m = document.createElement('div');
+    m.className = 'wrongMsg'; m.id = 'wrongMsg'; m.setAttribute('role', 'alert'); m.textContent = why;
+    i.classList.add('wrong'); i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', 'wrongMsg');
+    (i.closest('.pw, .tick') || i).after(m); i.focus();
+  }
+  $('signupForm').addEventListener('input', clearWrong);
   $('signupForm').addEventListener('submit', async e => {
-    e.preventDefault();
+    e.preventDefault(); clearWrong();
     const team = $('suTeam').value.trim(), person = $('suName').value.trim(), email = $('suEmail').value.trim(), password = $('suPass').value;
-    const stop = (id, why) => { authMsg(why, 'bad'); $(id).focus(); };
     if (!/^[1-9]\d{0,4}$/.test(team)) return stop('suTeam', 'Enter your team number.');
     if (!person) return stop('suName', 'Enter your name.');
     if (!email) return stop('suEmail', 'Enter your email.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return stop('suEmail', 'Enter a full email address, like name@example.com.');
     if (password.length < 8) return stop('suPass', 'The password needs at least 8 characters.');
     if (!$('suMentor').checked) return stop('suMentor', 'Check the box to confirm you are an adult mentor or coach for this team.');
     if (!connect()) return;
     hidePass(); $('signup').disabled = true; authMsg('Sending...', 'ok');
     try {
       await window.ScoutAccounts(sb, { action: 'signup', team_number: +team, person, email, password, agreed: $('suAgree').textContent, note: $('suNote').value, website: $('suWebsite').value });
-    } catch (err) { authMsg(err.message, 'bad'); $('signup').disabled = false; return; }
+    } catch (err) { $('signup').disabled = false; if (/already a login/.test(err.message)) stop('suEmail', err.message); else authMsg(err.message, 'bad'); return; }
     $('suPass').value = '';
     // Sign in right away: this device then shows "waiting" and opens up when approved
     window.ScoutRoles.clear();
