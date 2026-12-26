@@ -32,6 +32,8 @@
   #authBox button { font-size: 16px; padding: 9px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
   #authBox button.alt { background: #e8d9cc; color: #5a1822; }
   #authBox details { margin-top: 10px; font-size: 14px; color: #555; } #authBox summary { cursor: pointer; }
+  #authBox .pw { position: relative; } #authBox .pw input { padding-right: 68px; }
+  #authBox .pw .eye { position: absolute; right: 0; top: 0; bottom: 0; margin: 0; padding: 0 14px; background: none; color: #7a1f2e; font-size: 14px; }
   #signupForm { font-size: 14px; color: #555; } #signupForm b { font-size: 16px; color: #2b1519; }
   #suWebsite { position: absolute; left: -9999px; }
   .count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: #b45309; color: #fff; font-size: 14px; }
@@ -63,7 +65,7 @@
   <div id="authRow"><button id="signout" class="alt" type="button" style="display:none">Sign Out</button><div id="who">Checking sign-in...</div></div>
   <div id="signinForm" style="display:none">
     <label for="email">Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
-    <label for="pass">Password</label><input type="password" id="pass" autocomplete="current-password">
+    <label for="pass">Password</label><div class="pw"><input type="password" id="pass" autocomplete="current-password"><button type="button" class="eye" data-for="pass" aria-label="Show password">Show</button></div>
     <button id="signin" type="button">Sign In</button><button id="showSignup" class="alt" type="button">Sign Up</button>
     <details id="serverBox"><summary>Server</summary>
       <label for="url">Supabase URL</label><input type="text" id="url" autocapitalize="off" placeholder="https://xxxx.supabase.co">
@@ -78,7 +80,7 @@
     <label for="suTeam">Team Number</label><input type="text" id="suTeam" inputmode="numeric" maxlength="5">
     <label for="suName">Your Name</label><input type="text" id="suName" maxlength="80" autocomplete="name">
     <label for="suEmail">Email</label><input type="email" id="suEmail" autocapitalize="off" autocomplete="username">
-    <label for="suPass">Choose a Password (8 or more characters)</label><input type="password" id="suPass" autocomplete="new-password">
+    <label for="suPass">Choose a Password (8 or more characters)</label><div class="pw"><input type="password" id="suPass" autocomplete="new-password"><button type="button" class="eye" data-for="suPass" aria-label="Show password">Show</button></div>
     <label for="suNote">Note for the Mentors (optional)</label><input type="text" id="suNote" maxlength="300" placeholder="Which events will you be at?">
     <input type="text" id="suWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button id="signup" type="submit">Send Request</button><button id="hideSignup" class="alt" type="button">Back to Sign In</button>
@@ -99,7 +101,7 @@
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">Remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.52 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.53 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {
@@ -298,7 +300,14 @@
     if (!/^https:\/\/.+/.test(u) || !k) { authMsg('Enter the full Supabase URL (starting https://) and the publishable key.', 'bad'); return; }
     cfg.url = u; cfg.key = k; store.set('cfg', cfg); authMsg('Server saved. Now sign in.', 'ok'); applyButtons();
   });
-  const flip = on => { wantSignup = on; authMsg(''); applyButtons(); };
+  // Show / Hide on the password boxes
+  function showPass(b, on) {
+    $(b.dataset.for).type = on ? 'text' : 'password';
+    b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+  }
+  const eyes = document.querySelectorAll('.eye'), hidePass = () => eyes.forEach(b => showPass(b, false));
+  for (const b of eyes) b.addEventListener('click', () => showPass(b, $(b.dataset.for).type === 'password'));
+  const flip = on => { wantSignup = on; hidePass(); authMsg(''); applyButtons(); };
   $('hideSignup').addEventListener('click', () => flip(false));
   $('showSignup').addEventListener('click', () => {
     if (!cfg.url || !cfg.key) { authMsg('To sign up, open the sign-up link from the team you are scouting with. It tells this app which team to ask.', 'bad'); return; }
@@ -311,7 +320,7 @@
     if (!person) { authMsg('Enter your name.', 'bad'); return; }
     if (password.length < 8) { authMsg('The password needs at least 8 characters.', 'bad'); return; }
     if (!connect()) return;
-    $('signup').disabled = true; authMsg('Sending...', 'ok');
+    hidePass(); $('signup').disabled = true; authMsg('Sending...', 'ok');
     try {
       await window.ScoutAccounts(sb, { action: 'signup', team_number: +team, person, email, password, note: $('suNote').value, website: $('suWebsite').value });
     } catch (err) { authMsg(err.message, 'bad'); $('signup').disabled = false; return; }
@@ -325,7 +334,7 @@
     location.reload();
   });
   $('signin').addEventListener('click', async () => {
-    const email = $('email').value.trim(), password = $('pass').value; $('pass').value = '';
+    const email = $('email').value.trim(), password = $('pass').value; $('pass').value = ''; hidePass();
     if (!connect()) { authMsg(cfg.url ? '' : 'Set up the server first (below).', 'bad'); return; }
     if (!email || !password) { authMsg('Enter your email and password.', 'bad'); return; }
     const { data } = await sb.auth.getSession();

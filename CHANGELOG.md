@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.53 | 2026-12-26 | Start page: Show / Hide button on the sign-in and sign-up password boxes |
 | 2.52 | 2026-12-26 | Self-service logins. Other teams can ask for a login from the start page (**Sign Up**, opened with the sign-up link an admin copies from User Admin); it sees no team data until an admin approves it. User Admin: approve or decline sign-ups with a role and event, add a login, set a new password; the start page shows how many are waiting. Database: `sql/upgrade-signups.sql`; new Edge Function: `supabase/functions/accounts` (both applied to the live project) |
 | 2.51 | 2026-12-26 | Two or more events at once: an admin can tie a login to one event on the User Admin page. Its Scan Station uses that event instead of the current one, and the database only lets it add or change scans there. Scanner-only logins can no longer read the Picklist or team notes from the database. Database: `sql/upgrade-login-events.sql` (applied to the live database) |
 | 2.50 | 2026-12-26 | Match Plan restyled like Match Results (equal columns, Red/Blue banners with expected score, readable team headers). Match Results gets the middle alliance columns (fuel added up, other rows count robots). Our own pages now always revalidate with the server, so a tab click no longer shows an old copy. |
