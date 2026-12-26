@@ -86,6 +86,7 @@ codes and adds these views:
 |---|---|
 | `watchdawg_matches` | Every match scan as columns |
 | `watchdawg_team_summary` | Per-team medians, maxes and frequencies (replaces the Excel stats sheet) |
+| `watchdawg_team_summary_all` | The same stats with one row per team over every event (test events left out), for **All competitions** |
 | `watchdawg_pit` | Latest pit scan for each team |
 
 **Any other app:** see [QR-FORMAT.md](QR-FORMAT.md).
@@ -241,6 +242,8 @@ The table shows the view your preset names in `team_settings.stats_view` (WatchD
 `watchdawg_team_summary`). Teams with their own app can point it at any view that has
 `event_key` and `team_number` columns (the matches view also needs `match_number`):
 `update team_settings set stats_view = 'my_summary', matches_view = 'my_matches', pit_view = 'my_pit';`
+For **All competitions**, also make a view with the same name plus `_all`: one row per team, with an
+optional `last_event` column (the event a tapped team opens at).
 
 **Match Results** (start page or tab, any team login) shows what the scouts recorded in one match, all
 six robots. It opens on the match scanned most recently at the current event.

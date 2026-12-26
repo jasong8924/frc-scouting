@@ -80,7 +80,7 @@
     <select id="find"><option value="">All teams</option></select>
     <button id="refresh" type="button">Refresh</button>
   </div>
-  <div class="note">Tap a column to sort, or a team to open its overview. Rates are the share of matches. Your team is highlighted.</div>
+  <div class="note">Tap a column to sort, or a team to open its overview. Rates are the share of matches. Your team is highlighted.<span id="allNote" style="display:none"> All competitions counts every match a team was scouted in, except test events; a team opens at its latest event.</span></div>
   <div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 </div>
 
@@ -106,6 +106,7 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
+const ALL = '*';      // event picker: every competition together, one row per team
 let sb = null, myTeam = null, statsView = null, rows = [], cols = [];
 let sort = store.get('statsSort', { col: null, asc: false });
 let eventKey = new URLSearchParams(location.search).get('event') || store.get('statsEvent', '') || cfg.event || '';
@@ -147,13 +148,13 @@ async function loadSetup() {
   if (t.team_number) try { localStorage.setItem('teamInfo', JSON.stringify({ number: t.team_number, name: t.team_name || '' })); } catch {}
   if (t.team_number) $('title').textContent = 'Team ' + t.team_number + (t.team_name ? ' ' + t.team_name : '') + ' Rankings';
   if (!statsView) { msg('No stats view is set up yet. Run your scouting app\'s preset (see docs/SETUP.md).', true); return; }
-  const sel = $('event'); sel.innerHTML = '';
+  const sel = $('event'); sel.innerHTML = '<option value="*">All competitions</option>';
   for (const e of ev || []) {
     const o = document.createElement('option'); o.value = e.event_key;
     o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : '');
     sel.appendChild(o);
   }
-  if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
+  if (!eventKey || eventKey !== ALL && !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
   sel.value = eventKey;
   $('main').style.display = 'block';
   await load();
@@ -161,11 +162,14 @@ async function loadSetup() {
 
 async function load() {
   if (!sb || !statsView) return;
-  const { data, error } = await sb.from(statsView).select('*').eq('event_key', eventKey).range(0, 999);
+  const all = eventKey === ALL;
+  const { data, error } = all ? await sb.from(statsView + '_all').select('*').order('team_number').range(0, 999)
+    : await sb.from(statsView).select('*').eq('event_key', eventKey).range(0, 999);
+  if (error && all && /PGRST205|42P01/.test(error.code)) { msg('All competitions needs a database update (sql/upgrade-all-events.sql). Pick one event for now.', true); return; }
   if (error) { msg('Could not load stats: ' + error.message, true); return; }
   msg('');
   rows = data || [];
-  cols = rows.length ? Object.keys(rows[0]).filter(c => c !== 'event_key' && c !== 'team_number') : cols;
+  cols = rows.length ? Object.keys(rows[0]).filter(c => !['event_key', 'team_number', 'last_event'].includes(c)) : cols;
   if (!sort.col || !cols.includes(sort.col)) {
     sort = { col: cols.find(c => /median|mdn/.test(c) && /teleop/.test(c)) || cols.find(c => c !== 'matches') || cols[0], asc: false };
   }
@@ -174,8 +178,9 @@ async function load() {
       const o = document.createElement('option'); o.value = t; o.textContent = ScoutTeams.label(t); f.appendChild(o);
     }
     f.value = [...f.options].some(o => o.value === keep) ? keep : ''; }
-  $('sub').textContent = rows.length + ' team' + (rows.length === 1 ? '' : 's') + ' scouted at ' + eventKey +
+  $('sub').textContent = rows.length + ' team' + (rows.length === 1 ? '' : 's') + ' scouted ' + (all ? 'over all competitions' : 'at ' + eventKey) +
     ' · updated ' + (window.dataTime ? window.dataTime() : new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('allNote').style.display = all ? '' : 'none';
   draw();
 }
 
@@ -204,7 +209,7 @@ function draw() {
     const row = document.createElement('tr');
     if (myTeam && r.team_number === myTeam) row.className = 'mine';
     row.style.cursor = 'pointer'; row.title = 'Open team ' + ScoutTeams.label(r.team_number);
-    row.onclick = () => { location.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + r.team_number; };
+    row.onclick = () => { location.href = 'team.html?event=' + encodeURIComponent(r.last_event || eventKey) + '&team=' + r.team_number; };
     const cell = text => { const td = document.createElement('td'); td.textContent = text; row.appendChild(td); return td; };
     cell(i + 1); { const td = cell(r.team_number); const nm = ScoutTeams.name(r.team_number); if (nm) { const s = document.createElement('small'); s.textContent = ' ' + nm; s.style.color = '#8a6a6f'; td.appendChild(s); } }
     for (const c of cols) {

@@ -165,6 +165,7 @@
     const list = [['events.html', 'Events']];
     for (const k of keys) for (const [key, file, name] of PAGES)
       if (window.ScoutRoles.can(key)) list.push([file + '?event=' + encodeURIComponent(k), name + ' for ' + k]);
+    if (window.ScoutRoles.can('stats')) list.push(['stats.html?event=*', 'Statistics and Charts for all competitions']);
     return list;
   }
   // Open a page out of sight until it has read (and saved) its data
