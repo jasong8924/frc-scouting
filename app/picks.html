@@ -21,6 +21,7 @@
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
   a { color: #7a1f2e; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; } #dl { font-size: 14px; padding: 7px 12px; background: #8b2635; border: 1px solid #8b2635; color: #fff; }
   .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
   select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
@@ -86,7 +87,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="picks"></nav></div>
 <div id="who" class="note whoLine"></div>
-<h1 id="title">Picklist</h1>
+<div class="head"><h1 id="title">Picklist</h1><button id="dl" class="edit" type="button" style="display:none">Download Picklist</button></div>
 <div class="sub" id="sub">Our pick order for alliance selection, shared by every device.</div>
 
 <div id="msg"></div>
@@ -204,15 +205,17 @@ async function load(quiet) {
 }
 
 // overall numbers only: the medians added up (as on Match Plan), and how many matches that's based on
+function overall(t) {
+  const med = cols.filter(isMedian), words = new Set(med.map(c => c.split('_').pop()));      // all "..._fuel": "Total fuel"
+  const s = stats[t], has = s ? med.filter(c => s[c] != null) : [];
+  return { name: 'Total' + (words.size === 1 ? ' ' + [...words][0] : ''), any: med.length > 0,
+           total: has.length ? +has.reduce((a, c) => a + +s[c], 0).toFixed(1) : null, matches: s ? s.matches : null };
+}
 function facts(t) {
-  const s = stats[t]; if (!s) return 'No scans at this event';
-  const med = cols.filter(isMedian), has = med.filter(c => s[c] != null), out = [];
-  if (med.length) {
-    const words = new Set(med.map(c => c.split('_').pop()));           // all "..._fuel": "Total fuel"
-    const sum = has.reduce((a, c) => a + +s[c], 0);
-    out.push('Total' + (words.size === 1 ? ' ' + [...words][0] : '') + ' <b>' + (has.length ? +sum.toFixed(1) : '–') + '</b>');
-  }
-  if (s.matches != null) out.push('<b>' + s.matches + '</b> match' + (+s.matches === 1 ? '' : 'es'));
+  if (!stats[t]) return 'No scans at this event';
+  const o = overall(t), out = [];
+  if (o.any) out.push(o.name + ' <b>' + (o.total ?? '–') + '</b>');
+  if (o.matches != null) out.push('<b>' + o.matches + '</b> match' + (+o.matches === 1 ? '' : 'es'));
   return out.join(' · ');
 }
 
@@ -466,6 +469,39 @@ $('padDel').addEventListener('click', async () => {
   if (error) { padMsg('Not deleted: ' + error.message, 'bad'); return; }
   pads = pads.filter(p => p.id !== mine.id);
   pad = blankPad(); padDraft(); padShow(); padMsg('List deleted');
+});
+
+// ---------- Download Picklist: the team list and every saved typed list, as one CSV file ----------
+const csv = v => {
+  let t = v == null ? '' : String(v);
+  if (typeof v !== 'number' && /^[=+\-@\t]/.test(t)) t = "'" + t;      // typed text must not run as a spreadsheet formula
+  return /[",\r\n]/.test(t) || /^\s|\s$/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+};
+$('dl').addEventListener('click', async () => {
+  const ev = eventKey;
+  if (!ev) { msg('Choose an event first.', true); return; }
+  if (pad && pad.dirty && !confirm('The list you are typing is not saved, so those changes will not be in the file. Download anyway?')) return;
+  $('dl').disabled = true;
+  try {
+    await load(true);                        // newest teams, statuses and stats
+    const { data, error } = await sb.from('pick_notes').select(PADCOLS).eq('event_key', ev).order('id', { ascending: true });
+    if (ev !== eventKey) return;
+    const noTable = error && /PGRST205|42P01/.test(error.code || '');
+    if (error && !noTable) { msg('Not downloaded: ' + error.message, true); return; }
+    const when = window.dataTime ? window.dataTime() : new Date(), name = $('event').selectedOptions[0]?.textContent.replace(' (this weekend)', '') || ev;
+    const rows = [['Picklist', name], ['Data from', when.toLocaleString()], [],
+      ['Order', 'Team', 'Name', 'Status', overall(0).name, 'Matches', 'Notes']];
+    list.forEach((x, i) => { const o = overall(x.team_number);
+      rows.push([i + 1, x.team_number, ScoutTeams.name(x.team_number) || '', STATUS.find(z => z[0] === tierOf(x))?.[1] || x.tier, o.total, o.matches, x.notes]); });
+    for (const p of data || []) { rows.push([], ['Typed list', p.title]); for (const l of p.body.trimEnd().split(/\r?\n/)) rows.push(['', l]); }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(q => q.map(csv).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' }));
+    const d = new Date(), two = n => String(n).padStart(2, '0');
+    a.download = 'picklist-' + ev.replace(/[^A-Za-z0-9_-]+/g, '_') + '-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('saving').textContent = 'Downloaded ' + list.length + ' teams and ' + (data || []).length + ' typed list' + ((data || []).length === 1 ? '' : 's');
+  } finally { $('dl').disabled = false; }
 });
 
 // pick up changes from other devices, unless someone is typing here

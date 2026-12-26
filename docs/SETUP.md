@@ -291,6 +291,10 @@ from the database (all devices) as a CSV file with one column per field. Keep th
 somewhere safe: free Supabase projects don't come with automatic backups.
 **Export All Events** downloads everything at once.
 
+Exports hold scans only. To keep the picklist, open **Picklist**, choose the event and tap
+**Download Picklist** (strategy or admin). The file has every team's order, status, notes and overall
+numbers, plus every saved list in Our Lists. Both also stay in the database unless the event is deleted.
+
 ### Archive the event
 
 Fix any wrong scans first (**Fix a Scan**). Then, on **Advanced Settings**, pick the event and tap
