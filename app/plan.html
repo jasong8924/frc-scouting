@@ -22,8 +22,9 @@
   a { color: #7a1f2e; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
   .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
-  select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
-  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
+  select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
+  #signin { background: #8b2635; color: #fff; }
   .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
@@ -42,20 +43,27 @@
   .score .red { background: #fbe3e1; } .score .blue { background: #e0ebfb; }
   .score .big { font-size: 30px; font-weight: bold; }
   .score .lead { outline: 2px solid #22c55e; }
-  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; margin-top: 10px; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { padding: 7px 8px; text-align: center; white-space: nowrap; border-bottom: 1px solid #efe3d6; }
-  th { background: #f3eadf; color: #4a2a2f; font-size: 13px; }
-  th.r { background: #f6d0cc; } th.b { background: #cfe0f7; }
-  td.lab, th.lab { text-align: left; color: #6b4a4f; position: sticky; left: 0; background: #f3eadf; z-index: 1; }
-  td.tot { font-weight: bold; background: #f3eadf; }
-  td.win { color: #15803d; }
-  td.hi { color: #15803d; } td.lo { color: #b91c1c; }
+  .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; margin-top: 10px; background: #fffaf2; }
+  table { border-collapse: collapse; width: 100%; min-width: 780px; table-layout: fixed; font-size: 15px; }
+  th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #efe3d6; vertical-align: top; }
+  th { font-size: 14px; }
+  th.r { background: #f3cfcb; } th.b { background: #cddcf4; }
+  th.ban { font-size: 15px; padding: 7px 6px; letter-spacing: .02em; }
+  th.ban.r { background: #ecb9b4; } th.ban.b { background: #b5cbee; } th.ban.mid { background: #f3eadf; color: #6b4a4f; font-weight: normal; font-size: 13px; }
+  th.t a { display: block; font-size: 17px; font-weight: bold; color: #2b1519; }
+  th small { display: block; font-weight: normal; color: #6b4a4f; font-size: 12px; margin: 1px auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   th.mine { box-shadow: inset 0 -3px 0 #b45309; }
-  tr.pit td { color: #7a5a5f; font-size: 13px; }
+  td.lab, th.lab { width: 120px; text-align: left; color: #4a2a2f; font-weight: 600; position: sticky; left: 0; background: #f3eadf; z-index: 1; white-space: nowrap; }
+  td.tot, th.tot { font-weight: bold; background: #f3eadf; }
+  td.tot.cl, th.tot.cl { border-left: 2px solid #fffaf2; } td.tot.cr, th.tot.cr { border-right: 2px solid #fffaf2; }
+  th.tot.r { background: #f3cfcb; } th.tot.b { background: #cddcf4; }
+  td.win { color: #15803d; }
+  td.hi { color: #15803d; font-weight: bold; } td.lo { color: #b91c1c; font-weight: bold; }
+  tr.pit td { color: #6b4a4f; font-size: 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  tr.pit td.lab { font-size: 14px; font-weight: 600; color: #4a2a2f; }
   .tag { font-size: 11px; color: #b45309; display: block; font-weight: normal; }
   #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
-  @media (max-width: 600px) { body { padding: 10px; } th, td { padding: 6px 5px; } .score .big { font-size: 24px; } }
+  @media (max-width: 600px) { body { padding: 10px; } .score .big { font-size: 24px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -252,21 +260,32 @@ function draw() {
   const wrap = document.createElement('div'); wrap.className = 'wrap';
   const tbl = document.createElement('table'); wrap.appendChild(tbl);
   const th = (t, cls) => {
-    const c = document.createElement('th'); c.className = cls || '';
+    const c = document.createElement('th'); c.className = 't ' + (cls || '');
     if (t) {
-      const a = document.createElement('a'); a.textContent = t; a.style.color = '#fff';
+      const a = document.createElement('a'); a.textContent = t;
       a.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + t; c.appendChild(a);
-      if (ScoutTeams.name(t)) { a.title = ScoutTeams.label(t); const nm = document.createElement('div'); nm.textContent = ScoutTeams.name(t); nm.style.cssText = 'font-size:10px;font-weight:normal;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85'; c.appendChild(nm); }
+      if (ScoutTeams.name(t)) { a.title = ScoutTeams.label(t); const nm = document.createElement('small'); nm.textContent = ScoutTeams.name(t); c.appendChild(nm); }
       if (t === myTeam) { c.classList.add('mine'); c.insertAdjacentHTML('beforeend', '<span class="tag">us</span>'); }
       else if (!stats[t]) c.insertAdjacentHTML('beforeend', '<span class="tag">no scans</span>');
     }
     return c;
   };
+  const cell = (text, cls, span) => { const c = document.createElement('th'); c.className = cls || ''; c.textContent = text; if (span) c.colSpan = span; return c; };
+  // equal team columns, a fixed label column, two narrower alliance-total columns
+  const cg = document.createElement('colgroup');
+  ['lab', 't', 't', 't', 'tc', 'tc', 't', 't', 't'].forEach(k => { const c = document.createElement('col'); if (k === 'tc') c.style.width = '84px'; if (k === 'lab') c.style.width = '120px'; cg.appendChild(c); });
+  tbl.appendChild(cg);
+  const br = document.createElement('tr');
+  br.appendChild(cell('', 'lab'));
+  br.appendChild(cell('Red alliance', 'ban r', 3));
+  br.appendChild(cell('Alliance', 'ban mid', 2));
+  br.appendChild(cell('Blue alliance', 'ban b', 3));
+  tbl.appendChild(br);
   const hr = document.createElement('tr');
-  hr.appendChild(Object.assign(document.createElement('th'), { className: 'lab', textContent: '' }));
+  hr.appendChild(cell('', 'lab'));
   red.forEach(t => hr.appendChild(th(t, 'r')));
-  hr.appendChild(Object.assign(document.createElement('th'), { className: 'r', textContent: 'Red' }));
-  hr.appendChild(Object.assign(document.createElement('th'), { className: 'b', textContent: 'Blue' }));
+  hr.appendChild(cell('Red', 'tot r cl'));
+  hr.appendChild(cell('Blue', 'tot b cr'));
   blue.forEach(t => hr.appendChild(th(t, 'b')));
   tbl.appendChild(hr);
 
@@ -282,14 +301,14 @@ function draw() {
     red.forEach(t => td(fmt(c, val(t, c)), mark(val(t, c))));
     if (isMedian(c)) {
       const rs = red.reduce((a, t) => a + (val(t, c) || 0), 0), bs = blue.reduce((a, t) => a + (val(t, c) || 0), 0);
-      td(fmt(c, rs), 'tot' + (rs > bs ? ' win' : '')); td(fmt(c, bs), 'tot' + (bs > rs ? ' win' : ''));
+      td(fmt(c, rs), 'tot cl' + (rs > bs ? ' win' : '')); td(fmt(c, bs), 'tot cr' + (bs > rs ? ' win' : ''));
     } else if (isRate(c)) {
       // chance at least one robot on the alliance does it
       const any = side => 1 - side.reduce((a, t) => a * (1 - (val(t, c) || 0)), 1);
       const ra = any(red), ba = any(blue);
       const better = isBad(c) ? (ra < ba ? 'r' : ba < ra ? 'b' : '') : (ra > ba ? 'r' : ba > ra ? 'b' : '');
-      td(fmt(c, ra), 'tot' + (better === 'r' ? ' win' : '')); td(fmt(c, ba), 'tot' + (better === 'b' ? ' win' : ''));
-    } else { td('', 'tot'); td('', 'tot'); }
+      td(fmt(c, ra), 'tot cl' + (better === 'r' ? ' win' : '')); td(fmt(c, ba), 'tot cr' + (better === 'b' ? ' win' : ''));
+    } else { td('', 'tot cl'); td('', 'tot cr'); }
     blue.forEach(t => td(fmt(c, val(t, c)), mark(val(t, c))));
     tbl.appendChild(tr);
   }
@@ -301,7 +320,7 @@ function draw() {
     const td = (text, cls) => { const x = document.createElement('td'); x.textContent = text; if (cls) x.className = cls; tr.appendChild(x); };
     td(name, 'lab');
     red.forEach(t => td(t && pit[t]?.[k] != null ? pit[t][k] : '–'));
-    td('', 'tot'); td('', 'tot');
+    td('', 'tot cl'); td('', 'tot cr');
     blue.forEach(t => td(t && pit[t]?.[k] != null ? pit[t][k] : '–'));
     tbl.appendChild(tr);
   }
