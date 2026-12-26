@@ -9,7 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
-| 2.54 | 2026-12-26 | Charts: the two charts sit side by side and are smaller (they stack on phones held upright); team numbers near the right edge are no longer cut off |
+| 2.54 | 2026-12-26 | Charts: the two charts sit side by side and are smaller (they stack on phones held upright); team numbers on the dots chart no longer overlap or get cut off (a thin line ties a moved number to its dot) |
 | 2.54 | 2026-12-26 | Sign-up form: required fields are marked, and the person must confirm they are a mentor or coach for the team, at least 18, and authorized to ask for the login. The wording and time are saved with each request. Database: `sql/upgrade-signups.sql` (updated); Edge Function `accounts` updated (both applied to the live project) |
 | 2.53 | 2026-12-26 | Start page: Show / Hide button on the sign-in and sign-up password boxes |
 | 2.52 | 2026-12-26 | Self-service logins. Other teams can ask for a login from the start page (**Sign Up**, opened with the sign-up link an admin copies from User Admin); it sees no team data until an admin approves it. User Admin: approve or decline sign-ups with a role and event, add a login, set a new password; the start page shows how many are waiting. Database: `sql/upgrade-signups.sql`; new Edge Function: `supabase/functions/accounts` (both applied to the live project) |

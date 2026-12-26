@@ -46,6 +46,7 @@
   .dot { fill: #6f86ad; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
   .dot:hover, .dot.sel { fill: #7a1f2e; stroke: #2b1519; }
   .grid { stroke: #e6d6c8; } .axis { stroke: #b9a595; } .med { stroke: #b9a595; stroke-dasharray: 4 4; }
+  .lead { stroke: #a58d80; stroke-width: .8; }
   #pick { min-height: 22px; font-size: 15px; margin-top: 6px; }
   #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -255,12 +256,42 @@ function drawScatter() {
       p.appendChild(a);
     });
     svg.appendChild(d);
-    if (showNums) {      // near the right edge the number goes on the left of the dot, so it isn't cut off
-      const px = X(+r[cx]), left = px > W - 44;
-      svg.appendChild(el('text', { x: px + (left ? -9 : 9), y: Y(+r[cy]) + 4, 'text-anchor': left ? 'end' : 'start', 'font-size': 11, 'pointer-events': 'none' }, r.team_number));
-    }
   }
+  if (showNums) placeNumbers(svg, pts.map(r => ({ x: X(+r[cx]), y: Y(+r[cy]), n: String(r.team_number), mine: !!myTeam && r.team_number === myTeam })),
+    { l: L + 2, r: W - 2, t: 2, b: T + ph - 2 });
   box.appendChild(svg);
+}
+
+// Team numbers on the dots chart: each takes the closest open spot around its dot, clear of the other
+// numbers and dots. One that has to move away gets a thin line back to its dot.
+function placeNumbers(svg, dots, area) {
+  const HT = 12, taken = [], lines = [];
+  const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+  const near = d => dots.filter(o => Math.hypot(o.x - d.x, o.y - d.y) < 30).length;
+  // does the line cross the box? (checked at points along it)
+  const cuts = (q, k) => { for (let i = 0; i <= 20; i++) { const x = q.x1 + (q.x2 - q.x1) * i / 20, y = q.y1 + (q.y2 - q.y1) * i / 20; if (x > k.l && x < k.r && y > k.t && y < k.b) return true; } return false; };
+  const order = dots.map(d => ({ d, c: near(d) })).sort((p, q) => q.d.mine - p.d.mine || p.c - q.c).map(o => o.d);
+  const under = svg.querySelector('.dot');
+  for (const d of order) {
+    const w = d.n.length * 6.9 + 3; let best = null;
+    for (let gap = 8; gap <= 120 && !(best && best.cost < gap); gap += 4) {
+      for (let k = 0; k < 24; k++) {
+        const ang = k * Math.PI / 12, dx = Math.cos(ang), dy = Math.sin(ang);
+        const mx = d.x + dx * (gap + w / 2), my = d.y + dy * (gap + HT / 2);
+        const b = { l: mx - w / 2, r: mx + w / 2, t: my - HT / 2, b: my + HT / 2 };
+        if (b.l < area.l || b.r > area.r || b.t < area.t || b.b > area.b || taken.some(o => hit(b, o))) continue;
+        const line = { x1: d.x, y1: d.y, x2: Math.max(b.l, Math.min(d.x, b.r)), y2: Math.max(b.t, Math.min(d.y, b.b)) };
+        const cost = gap + k % 12 * .01 + (k > 6 && k < 18 ? .5 : 0)
+          + 60 * dots.filter(o => hit(b, { l: o.x - 6, r: o.x + 6, t: o.y - 6, b: o.y + 6 })).length
+          + 30 * lines.filter(o => cuts(o, b)).length + (gap > 12 ? 30 * taken.filter(o => cuts(line, o)).length : 0);
+        if (!best || cost < best.cost) best = { cost, b, mx, my, line, far: gap > 12 };
+      }
+    }
+    if (!best) continue;                    // no room at all: tapping the dot still shows the team
+    taken.push(best.b);
+    if (best.far) { lines.push(best.line); svg.insertBefore(el('line', Object.assign({ class: 'lead' }, best.line)), under); }
+    svg.appendChild(el('text', { x: best.mx, y: best.my + 4, 'text-anchor': 'middle', 'font-size': 11, class: 'num', 'font-weight': d.mine ? 'bold' : 'normal', 'pointer-events': 'none' }, d.n));
+  }
 }
 
 function draw() { drawBars(); drawScatter(); }
