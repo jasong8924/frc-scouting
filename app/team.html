@@ -307,7 +307,7 @@ async function show() {
       if (typeof v === 'boolean') { td.className = v ? 'yes' : 'no'; td.textContent = v ? '✓' : '–'; }
       else if (c === 'alliance' && (v === 'red' || v === 'blue')) { td.innerHTML = '<span class="dot ' + v + '"></span>'; td.append(v); }
       else if (c === 'climb_level') { td.textContent = v ? 'L' + v : '–'; td.className = v ? 'yes' : 'no'; }
-      else if (c === 'match_number' && v != null && window.ScoutRoles && ScoutRoles.can('plan')) {
+      else if (c === 'match_number' && v != null && window.ScoutRoles && ScoutRoles.can('match')) {
         const a = document.createElement('a'); a.className = 'mlink'; a.textContent = v; a.title = 'Open match ' + v + ': what happened, all six robots';
         a.href = 'match.html?event=' + encodeURIComponent(eventKey) + '&match=' + encodeURIComponent(v); a.style.fontWeight = 'bold'; td.appendChild(a);
       }

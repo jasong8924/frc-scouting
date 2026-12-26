@@ -239,7 +239,7 @@ async function showMatch() {
   if (!cols.length) { $('info').textContent = 'No scans for this match.'; return; }
   $('info').textContent = cols.length + ' of 6 robots scanned.';
   const p = document.createElement('a'); p.href = 'plan.html?event=' + q(eventKey) + '&match=' + q(matchNo); p.textContent = 'Compare these teams\u2019 event averages (Match Plan) \u203A';
-  $('foot').appendChild(p);
+  if (!window.ScoutRoles || ScoutRoles.can('plan')) $('foot').appendChild(p);
 }
 
 $('event').addEventListener('change', () => { eventKey = $('event').value; matchNo = ''; loadMatches(); });
