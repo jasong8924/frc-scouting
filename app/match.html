@@ -129,7 +129,9 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const qs = new URLSearchParams(location.search);
-let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || '', matchNo = qs.get('match') || '', matchList = [], rows = [], activeEvent = '';
+// remembered on this device: the last event viewed, and the last match viewed at each event
+const lastMatch = store.get('matchLast', {});
+let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || store.get('matchEvent', ''), matchNo = qs.get('match') || (lastMatch[qs.get('event') || store.get('matchEvent', '')] || ''), matchList = [], rows = [], activeEvent = '';
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const q = k => encodeURIComponent(k);
@@ -156,7 +158,7 @@ async function start() {
   for (const e of ev || []) { const o = document.createElement('option'); o.value = e.event_key; o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + (e.is_active ? ' (current)' : ''); sel.appendChild(o); }
   activeEvent = (ev || []).find(e => e.is_active)?.event_key || '';
   if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = (ev || []).find(e => e.is_active)?.event_key || (ev || []).slice(-1)[0]?.event_key || '';
-  sel.value = eventKey;
+  sel.value = eventKey; store.set('matchEvent', eventKey);
   $('main').style.display = 'block';
   await loadMatches();
 }
@@ -183,6 +185,7 @@ async function loadMatches() {
 }
 
 async function showMatch() {
+  if (matchNo) { lastMatch[eventKey] = matchNo; store.set('matchLast', lastMatch); }
   const th = $('th'), tb = $('tb'); th.innerHTML = ''; tb.innerHTML = '';
   $('title').textContent = matchNo ? 'Match ' + matchNo : 'Match results';
   $('sub').textContent = eventKey + ' \u00B7 what the scouts recorded in this match only';
@@ -272,7 +275,7 @@ async function showMatch() {
   if (!window.ScoutRoles || ScoutRoles.can('plan')) $('foot').appendChild(p);
 }
 
-$('event').addEventListener('change', () => { eventKey = $('event').value; matchNo = ''; loadMatches(); });
+$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('matchEvent', eventKey); matchNo = lastMatch[eventKey] || ''; loadMatches(); });
 $('match').addEventListener('change', () => { matchNo = $('match').value; showMatch(); });
 $('prev').addEventListener('click', () => { const i = matchList.indexOf(+matchNo); if (i > 0) { matchNo = String(matchList[i - 1]); $('match').value = matchNo; showMatch(); } });
 $('next').addEventListener('click', () => { const i = matchList.indexOf(+matchNo); if (i >= 0 && i < matchList.length - 1) { matchNo = String(matchList[i + 1]); $('match').value = matchNo; showMatch(); } });
