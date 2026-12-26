@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.57 | 2026-12-26 | Charts: team numbers show on the dots chart with more than 40 teams too (before, all were hidden). Every dot with clear space gets its number, and zooming in shows more; teams on exactly the same spot share one number, and tapping the dot lists them all |
 | 2.56 | 2026-12-26 | Statistics and Charts: **All competitions** in the event picker, one row per team over every event it was scouted at (test events left out), also saved for offline use. Charts: slightly bigger text. Scout a Match: on the Auto tab, fuel scored comes before climbed (the QR code is unchanged). Database: `sql/upgrade-all-events.sql` (applied to the live database) |
 | 2.56 | 2026-12-26 | Charts: zoom on both charts (plus, minus, and a magnifying glass that zooms in on the spot you tap; drag to move around the dots chart). Phones always show the charts one above the other, even held sideways; laptops and tablets show them side by side |
 | 2.55 | 2026-12-26 | Charts: smaller text, and both charts fill the screen so the page fits without scrolling on tablets and computers (phones still scroll); they refit when the window is resized or the device is turned |
