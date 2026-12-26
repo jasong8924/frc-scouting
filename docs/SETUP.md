@@ -258,11 +258,12 @@ up the next match and send it to the drive team. Use it before every match you p
 
 **Picklist** (start page) is your pick order for alliance selection, shared by every device.
 **Add All Scouted Teams** starts it in Rankings order, and teams stay in that order; mark them
-**Picked**, **Declined** or **Do Not Pick**, and add notes. To write your own order, type it under
+**Avail**, **Taken** or **Rejected**, and add notes. To write your own order, type it under
 **Our Lists** at the side: **New List**, **Save List** and **Delete List**, as many lists per event as
-you like. Only strategy and admin logins can see Our Lists. Only **strategy** and **admin** logins
+you like. Checking the box next to a team adds its number to the open list; **Hide Not Selected**
+shows only those teams. Only strategy and admin logins can see Our Lists. Only **strategy** and **admin** logins
 can change it; everyone else sees it update within 20 seconds. On selection day, have one
-person mark picks as they happen and turn on **Hide picked**.
+person mark picks as they happen and turn on **Hide Taken**.
 
 ## Using it offline
 

@@ -31,30 +31,35 @@
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-  #event { flex: 1 1 220px; } #add { width: 110px; }
-  label.chk { font-size: 15px; display: flex; align-items: center; gap: 6px; }
-  #list { display: flex; flex-direction: column; gap: 5px; }
-  .row { display: grid; grid-template-columns: 34px 96px 1fr auto; gap: 4px 8px; align-items: center;
-         background: #f3eadf; border: 1px solid #e8dccf; border-radius: 10px; padding: 6px 10px; }
+  #event { flex: 1 1 190px; min-width: 0; } .chks { display: flex; flex-direction: column; gap: 4px; } .chks input { width: 17px; height: 17px; margin: 0; accent-color: #8b2635; } #add { width: 110px; }
+  label.chk { font-size: 15px; display: flex; align-items: center; gap: 6px; } label.chk[hidden] { display: none; }
+  #list.only .row:not(.sel) { display: none; } #noSel { display: none; } #list.only.none + #noSel { display: block; }
+  #list { display: flex; flex-direction: column; gap: 3px; }
+  .row { display: grid; grid-template-columns: 24px 26px minmax(0, 1fr) auto 26px; gap: 0 8px; align-items: center;
+         background: #f3eadf; border: 1px solid #e8dccf; border-radius: 8px; padding: 3px 8px; }
   .row.mine { border-color: #b45309; }
-  .row.picked { opacity: .45; } .row.picked .team { text-decoration: line-through; }
-  .row.declined { background: #fbefd2; } .row.dnp { background: #f8dcd9; }
-  .rank { font-size: 20px; font-weight: bold; text-align: center; color: #6b4a4f; }
-  .team { font-size: 20px; font-weight: bold; }
-  .team small { display: block; font-size: 12px; color: #7a5a5f; font-weight: normal; }
-  .facts { font-size: 13px; color: #5a3a3f; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .row.sel { background: #fffaf2; border-color: #8b2635; box-shadow: inset 4px 0 0 #8b2635; }
+  .row.picked .info, .row.picked .rank { opacity: .45; } .row.picked .team { text-decoration: line-through; }
+  .row.declined .info, .row.declined .rank { opacity: .6; }
+  .rank { font-size: 14px; font-weight: bold; text-align: center; color: #6b4a4f; }
+  .pick { width: 22px; height: 22px; margin: 0; accent-color: #8b2635; }
+  .noPad .row { grid-template-columns: 24px minmax(0, 1fr) auto 26px; } .noPad .pick { display: none; }
+  .team { display: block; font-size: 17px; font-weight: bold; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team span { font-weight: normal; font-size: 14px; }
+  .facts { font-size: 13px; line-height: 1.35; color: #5a3a3f; }
   .facts b { color: #2b1519; }
-  .notes { grid-column: 2 / -1; width: 100%; box-sizing: border-box; font-size: 13px !important; padding: 3px 8px !important; background: #fff; color: #4a2a2f; }
+  .notes { display: block; width: 100%; box-sizing: border-box; font-size: 13px !important; padding: 1px 6px !important; border-radius: 4px !important; background: #fff; color: #4a2a2f; }
   .notes[readonly] { background: transparent; padding-left: 0 !important; }
-  .side { display: flex; gap: 6px; align-items: center; }
-  .side select { font-size: 14px; padding: 6px; }
-  .side .del { font-size: 13px; padding: 6px 9px; background: #efe3d6; color: #b91c1c; border: 1px solid #d8c6b8; }
+  .radios label { display: flex; align-items: center; gap: 5px; font-size: 13px; line-height: 21px; cursor: pointer; }
+  .radios input { width: 15px; height: 15px; margin: 0; accent-color: #8b2635; }
+  .del { font-size: 15px; line-height: 1; padding: 6px 0; width: 26px; background: transparent; color: #b91c1c; border: 1px solid transparent; }
+  .del.sure { font-size: 11px; width: auto; margin-left: -14px; padding: 6px 3px; background: #b91c1c; color: #fff; }
   .stat { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #dccdbf; color: #4a2a2f; }
-  .stat.picked { background: #14532d; color: #bbf7d0; } .stat.declined { background: #92400e; color: #fff; } .stat.dnp { background: #7f1d1d; color: #fff; }
+  .stat.picked { background: #14532d; color: #bbf7d0; } .stat.declined { background: #92400e; color: #fff; }
   #saving { font-size: 13px; color: #7a5a5f; min-height: 18px; }
   #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   #cols { display: flex; gap: 16px; align-items: flex-start; }
-  #left { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+  #left { flex: 1 1 0; min-width: 0; }
   #pad { flex: 0 0 min(380px, 42%); box-sizing: border-box; position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px;
          background: #fffaf2; border: 1px solid #dccdbf; border-radius: 10px; padding: 12px; }
   #pad[hidden] { display: none; }
@@ -66,7 +71,6 @@
   #padSave { background: #8b2635; border: 1px solid #8b2635; color: #fff; }
   #padDel { background: #efe3d6; color: #b91c1c; border: 1px solid #d8c6b8; } #padDel:disabled { opacity: .45; }
   #padMsg { font-size: 13px; color: #7a5a5f; min-height: 18px; } #padMsg.warn { color: #92400e; font-weight: bold; } #padMsg.bad { color: #b91c1c; font-weight: bold; }
-  @container (max-width: 620px) { .row { grid-template-columns: 28px 78px 1fr; } .side { grid-column: 2 / -1; } .team { font-size: 18px; } }
   @media (max-width: 700px) { #cols { flex-direction: column; align-items: stretch; } #left { flex: none; } #pad { flex: none; position: static; order: -1; } #padBody { height: 240px; min-height: 160px; } }
   @media (max-width: 600px) { body { padding: 10px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -100,13 +104,17 @@
     <select id="event"></select>
     <span class="edit"><input id="add" type="text" inputmode="numeric" placeholder="Team #"> <button id="addBtn" type="button">Add</button></span>
     <button id="seed" class="edit" type="button">Add All Scouted Teams</button>
-    <label class="chk"><input id="hide" type="checkbox"> Hide picked</label>
+    <div class="chks">
+      <label class="chk"><input id="hide" type="checkbox"> Hide Taken</label>
+      <label class="chk" id="onlyBox" hidden><input id="only" type="checkbox"> Hide Not Selected</label>
+    </div>
   </div>
   <div id="cols">
     <div id="left">
       <div id="mode" class="note"></div>
       <div id="saving"></div>
       <div id="list"></div>
+      <div id="noSel" class="note">No selected teams to show. Uncheck Hide Not Selected to see every team.</div>
     </div>
     <aside id="pad" hidden>
       <h2>Our Lists</h2>
@@ -124,7 +132,7 @@
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.57 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.58 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -136,18 +144,15 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
-const STATUS = [['', 'Available'], ['picked', 'Picked'], ['declined', 'Declined'], ['dnp', 'Do Not Pick']];
+const STATUS = [['', 'Avail'], ['picked', 'Taken'], ['declined', 'Rejected']];
+const tierOf = x => x.tier === 'dnp' ? 'declined' : x.tier || '';     // older lists could say Do Not Pick: shown as Rejected
 let sb = null, myTeam = null, views = {}, canEdit = false, busy = 0;
 let eventKey = new URLSearchParams(location.search).get('event') || store.get('picksEvent', '') || cfg.event || '';
-let list = [], stats = {}, pit = {}, cols = [], sortCol = null;
-$('hide').checked = store.get('picksHide', false);
+let list = [], stats = {}, cols = [], sortCol = null;
+$('hide').checked = store.get('picksHide', false); $('only').checked = store.get('picksOnly', false);
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
-const WORDS = { stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '', l1: 'L1', l2: 'L2', l3: 'L3' };
-const label = c => c.split('_').map(w => WORDS[w.toLowerCase()] ?? w).join(' ').trim().replace(/^./, ch => ch.toUpperCase());
-const isRate = c => /_freq$/.test(c);
 const isMedian = c => /(^|_)(median|mdn)(_|$)/.test(c) && !/stdev/.test(c);
-const fmt = (c, v) => v == null ? '–' : isRate(c) ? Math.round(v * 100) + '%' : (Number.isInteger(+v) ? +v : (+v).toFixed(1));
 
 async function start() {
   if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link, or set the server on the start page.", true); return; }
@@ -158,7 +163,7 @@ async function start() {
   $('login').style.display = 'none';
   const [{ data: roles }, { data: t }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
-    sb.from('team_settings').select('team_number, stats_view, pit_view').maybeSingle(),
+    sb.from('team_settings').select('team_number, stats_view').maybeSingle(),
     sb.from('events').select('event_key, name, start_date, end_date').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   const r = (roles || []).map(x => x.role);
@@ -169,7 +174,7 @@ async function start() {
   await ScoutTeams.load(sb);
   document.querySelectorAll('.edit').forEach(e => e.style.display = canEdit ? '' : 'none');
   $('mode').textContent = canEdit
-    ? 'Teams stay in this order. Type your own order under Our Lists. Status and notes save right away and show on every device within 20 seconds.'
+    ? 'Check a team to add it to the list open in Our Lists, then tap Save List. Avail / Taken / Rejected and notes save right away.'
     : 'View only. Strategy and admin logins can change the list.';
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) {
@@ -185,74 +190,88 @@ async function start() {
 
 async function load(quiet) {
   if (canEdit) padLoad();
-  const [p, s, pt] = await Promise.all([
+  const [p, s] = await Promise.all([
     sb.from('pick_list').select('team_number, rank, tier, notes').eq('event_key', eventKey).order('rank', { ascending: true, nullsFirst: false }).range(0, 999),
-    views.stats_view ? sb.from(views.stats_view).select('*').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] }),
-    views.pit_view ? sb.from(views.pit_view).select('team_number, robot_name, drive_type').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] })
+    views.stats_view ? sb.from(views.stats_view).select('*').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] })
   ]);
   if (p.error) { msg('Could not load the picklist: ' + p.error.message, true); return; }
   if (!quiet) msg('');
   list = p.data || [];
   stats = {}; for (const r of s.data || []) stats[r.team_number] = r;
-  pit = {}; for (const r of pt.data || []) pit[r.team_number] = r;
   cols = (s.data || []).length ? Object.keys(s.data[0]) : [];
   sortCol = cols.find(c => isMedian(c) && /teleop/.test(c)) || cols.find(isMedian) || null;
   draw();
 }
 
-// the few numbers worth seeing while picking
+// overall numbers only: the medians added up (as on Match Plan), and how many matches that's based on
 function facts(t) {
-  const s = stats[t]; if (!s) return '<span>No scans at this event</span>';
-  const out = s.matches != null ? ['<span><b>' + s.matches + '</b> matches</span>'] : [];
-  for (const c of cols.filter(isMedian)) out.push('<span>' + label(c) + ' <b>' + fmt(c, s[c]) + '</b></span>');
-  // highest climb level the team has reached, and how often
-  const lv = cols.map(c => /^l(\d)_freq$/.exec(c)).filter(Boolean).sort((a, b) => b[1] - a[1]).find(m => +s[m[0]] > 0);
-  if (lv) out.push('<span>Climb <b>L' + lv[1] + ' ' + fmt(lv[0], s[lv[0]]) + '</b></span>');
-  else if (cols.some(c => /^l\d_freq$/.test(c))) out.push('<span>Climb <b>none</b></span>');
-  for (const c of cols.filter(c => /dead/.test(c))) out.push('<span>' + label(c) + ' <b>' + fmt(c, s[c]) + '</b></span>');
-  return out.join('');
+  const s = stats[t]; if (!s) return 'No scans at this event';
+  const med = cols.filter(isMedian), has = med.filter(c => s[c] != null), out = [];
+  if (med.length) {
+    const words = new Set(med.map(c => c.split('_').pop()));           // all "..._fuel": "Total fuel"
+    const sum = has.reduce((a, c) => a + +s[c], 0);
+    out.push('Total' + (words.size === 1 ? ' ' + [...words][0] : '') + ' <b>' + (has.length ? +sum.toFixed(1) : '–') + '</b>');
+  }
+  if (s.matches != null) out.push('<b>' + s.matches + '</b> match' + (+s.matches === 1 ? '' : 'es'));
+  return out.join(' · ');
 }
 
 function draw() {
   const box = $('list'); box.innerHTML = '';
-  const n = { picked: 0, declined: 0, dnp: 0 }; list.forEach(x => x.tier in n && n[x.tier]++);
-  $('sub').textContent = list.length + ' teams on the list · ' + n.picked + ' picked · ' + n.declined + ' declined' + (n.dnp ? ' · ' + n.dnp + ' do not pick' : '');
+  const n = { picked: 0, declined: 0 }; list.forEach(x => { const t = tierOf(x); if (t) n[t]++; });
+  $('sub').textContent = list.length + ' teams on the list · ' + n.picked + ' taken · ' + n.declined + ' rejected';
   if (!list.length) {
     box.innerHTML = '<div class="note">' + (canEdit ? 'The list is empty. Add All Scouted Teams starts it in Rankings order (best median first), or add teams one at a time.' : 'No picklist for this event yet.') + '</div>';
     return;
   }
   list.forEach((x, i) => {
-    if ($('hide').checked && x.tier === 'picked') return;
-    const row = document.createElement('div');
-    row.className = 'row' + (x.tier ? ' ' + x.tier : '') + (x.team_number === myTeam ? ' mine' : '');
-    const rank = document.createElement('div'); rank.className = 'rank'; rank.textContent = i + 1;
-    row.appendChild(rank);
+    const tier = tierOf(x), t = x.team_number;
+    if ($('hide').checked && tier === 'picked') return;
+    const row = document.createElement('div'); row.dataset.team = t;
+    row.className = 'row' + (tier ? ' ' + tier : '') + (t === myTeam ? ' mine' : '');
+    const rank = document.createElement('div'); rank.className = 'rank'; rank.textContent = i + 1; row.appendChild(rank);
+    const ck = document.createElement('input'); ck.type = 'checkbox'; ck.className = 'pick';
+    ck.title = 'Put on the open list'; ck.setAttribute('aria-label', 'Put team ' + t + ' on the open list');
+    ck.onchange = () => padToggle(t, ck.checked);
+    row.appendChild(ck);
+    const info = document.createElement('div'); info.className = 'info';
     const team = document.createElement('a'); team.className = 'team';
-    team.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + x.team_number;
-    team.textContent = x.team_number;
-    if (ScoutTeams.name(x.team_number)) { const nn = document.createElement('span'); nn.textContent = ' ' + ScoutTeams.name(x.team_number); nn.style.fontWeight = 'normal'; team.appendChild(nn); }
-    const p = pit[x.team_number]; if (p && (p.robot_name || p.drive_type)) team.insertAdjacentHTML('beforeend', '<small></small>'), team.lastChild.textContent = [p.robot_name, p.drive_type].filter(Boolean).join(' · ');
-    row.appendChild(team);
-    const f = document.createElement('div'); f.className = 'facts'; f.innerHTML = facts(x.team_number); row.appendChild(f);
-    const side = document.createElement('div'); side.className = 'side';
-    if (canEdit) {
-      const s = document.createElement('select');
-      for (const [v, t] of STATUS) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); }
-      s.value = x.tier || ''; s.onchange = () => save([{ team_number: x.team_number, tier: s.value || null }], () => x.tier = s.value || null);
-      side.appendChild(s);
-      const del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = 'Remove';
-      del.onclick = () => { if (del.dataset.sure) remove(x.team_number); else { del.dataset.sure = 1; del.textContent = 'Sure?'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'Remove'; }, 3000); } };
-      side.appendChild(del);
-    } else if (x.tier) {
-      side.innerHTML = '<span class="stat ' + x.tier + '">' + STATUS.find(s => s[0] === x.tier)[1] + '</span>';
+    team.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + t;
+    team.textContent = t;
+    if (ScoutTeams.name(t)) { const nn = document.createElement('span'); nn.textContent = ' ' + ScoutTeams.name(t); team.appendChild(nn); }
+    const f = document.createElement('div'); f.className = 'facts'; f.innerHTML = facts(t);
+    info.append(team, f);
+    if (canEdit || x.notes) {
+      const nt = document.createElement('input'); nt.type = 'text'; nt.className = 'notes'; nt.value = x.notes || '';
+      nt.setAttribute('aria-label', 'Notes for team ' + t);
+      if (canEdit) { nt.placeholder = 'Notes'; nt.onchange = () => save([{ team_number: t, notes: nt.value.trim() || null }], () => x.notes = nt.value.trim() || null); }
+      else nt.readOnly = true;
+      info.appendChild(nt);
     }
+    row.appendChild(info);
+    const side = document.createElement('div'); side.className = 'radios';
+    if (canEdit) {
+      for (const [v, name] of STATUS) {
+        const l = document.createElement('label'), o = document.createElement('input');
+        o.type = 'radio'; o.name = 'st' + t; o.value = v; o.checked = tier === v;
+        o.onchange = () => save([{ team_number: t, tier: v || null }], () => x.tier = v || null);
+        l.append(o, name); side.appendChild(l);
+      }
+    } else if (tier) side.innerHTML = '<span class="stat ' + tier + '">' + STATUS.find(s => s[0] === tier)[1] + '</span>';
     row.appendChild(side);
-    const nt = document.createElement('input'); nt.type = 'text'; nt.className = 'notes'; nt.value = x.notes || '';
-    if (canEdit) { nt.placeholder = 'Notes'; nt.onchange = () => save([{ team_number: x.team_number, notes: nt.value.trim() || null }], () => x.notes = nt.value.trim() || null); }
-    else { nt.readOnly = true; if (!x.notes) nt.style.display = 'none'; }
-    row.appendChild(nt);
+    if (canEdit) {
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = '✕';
+      del.title = 'Remove from the picklist'; del.setAttribute('aria-label', 'Remove team ' + t);
+      del.onclick = () => {
+        if (del.classList.contains('sure')) { remove(t); return; }
+        del.classList.add('sure'); del.textContent = 'Sure?';
+        setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000);
+      };
+      row.appendChild(del);
+    }
     box.appendChild(row);
   });
+  padChecks();
 }
 
 // write changed rows; each change carries the event and team so a new team is added too
@@ -300,6 +319,7 @@ $('seed').addEventListener('click', async () => {
 $('addBtn').addEventListener('click', () => { add(parseInt($('add').value, 10)); $('add').value = ''; });
 $('add').addEventListener('keydown', e => { if (e.key === 'Enter') $('addBtn').click(); });
 $('hide').addEventListener('change', () => { store.set('picksHide', $('hide').checked); draw(); });
+$('only').addEventListener('change', () => { store.set('picksOnly', $('only').checked); padChecks(); });
 $('event').addEventListener('change', () => { eventKey = $('event').value; store.set('picksEvent', eventKey); load(); });
 $('signin').addEventListener('click', async () => {
   const email = $('email').value.trim(), password = $('pass').value;
@@ -321,7 +341,7 @@ function padDraft() {
   store.set('pickDrafts', d);
 }
 function padShow() {
-  $('padTitle').value = pad.title; $('padBody').value = pad.body; padMenu();
+  $('padTitle').value = pad.title; $('padBody').value = pad.body; padMenu(); padChecks();
 }
 function padMenu() {
   const sel = $('padPick'); sel.innerHTML = '';
@@ -330,6 +350,32 @@ function padMenu() {
   for (const p of pads) opt(p.id, p.title);
   sel.value = pad.id || '';
   $('padDel').disabled = !pad.id;
+}
+// A team is checked when a line of the open list starts with its number ("341", "341 good climber", "2. 341")
+const lineTeam = l => { const m = /^\s*(?:\d+[.)]\s*)?(\d+)\b/.exec(l); return m ? +m[1] : null; };
+function padChecks() {
+  $('list').classList.toggle('noPad', $('pad').hidden);
+  const on = new Set($('padBody').value.split('\n').map(lineTeam));
+  for (const row of $('list').querySelectorAll('.row')) {
+    const c = on.has(+row.dataset.team) && !$('pad').hidden;
+    row.classList.toggle('sel', c); row.querySelector('.pick').checked = c;
+  }
+  // Hide Not Selected: only for logins that have the checkboxes
+  $('onlyBox').hidden = $('pad').hidden;
+  $('list').classList.toggle('only', $('only').checked && !$('pad').hidden);
+  $('list').classList.toggle('none', !!list.length && !$('list').querySelector('.row.sel'));
+}
+function padToggle(t, on) {
+  const b = $('padBody'), lines = b.value.split('\n');
+  if (on) b.value = b.value.trimEnd() + (b.value.trim() ? '\n' : '') + t;
+  else {
+    const mine = lines.filter(l => lineTeam(l) === t);
+    const typed = mine.filter(l => !/^\s*(?:\d+[.)]\s*)?\d+\s*$/.test(l));     // the line says more than the number
+    if (typed.length && !confirm('Take this off the list?\n\n' + typed.join('\n'))) { padChecks(); return; }
+    b.value = lines.filter(l => lineTeam(l) !== t).join('\n');
+  }
+  padTyped();
+  if (on) b.scrollTop = b.scrollHeight;
 }
 async function padLoad() {
   const ev = eventKey;
@@ -341,11 +387,11 @@ async function padLoad() {
   const { data, error } = await sb.from('pick_notes').select(PADCOLS).eq('event_key', ev).order('id', { ascending: true });
   if (ev !== padEvent || padBusy) return;
   if (error) {
-    if (/PGRST205|42P01/.test(error.code || '')) { $('pad').hidden = true; return; }   // database not upgraded yet
-    $('pad').hidden = false; padMsg('Could not load the saved lists: ' + error.message, 'bad'); return;
+    if (/PGRST205|42P01/.test(error.code || '')) { $('pad').hidden = true; padChecks(); return; }   // database not upgraded yet
+    $('pad').hidden = false; padChecks(); padMsg('Could not load the saved lists: ' + error.message, 'bad'); return;
   }
   const first = $('pad').dataset.ev !== ev; $('pad').dataset.ev = ev;
-  $('pad').hidden = false; pads = data || [];
+  $('pad').hidden = false; pads = data || []; padChecks();
   if (first && !pad.id && !pad.dirty && pads.length) { pad = fromRow(pads[pads.length - 1]); padShow(); return; }
   const now = pad.id && pads.find(p => p.id === pad.id), typing = [$('padBody'), $('padTitle')].includes(document.activeElement);
   if (!pad.dirty && !typing && pad.id) {     // nothing typed here: follow changes from other devices
@@ -359,7 +405,7 @@ async function padLoad() {
 const padLeave = () => !pad.dirty || confirm('This list has changes that are not saved. Discard them?');
 function padTyped() {
   pad.title = $('padTitle').value; pad.body = $('padBody').value; pad.dirty = true; padDraft();
-  padMsg('Not saved yet', 'warn');
+  padMsg('Not saved yet', 'warn'); padChecks();
 }
 $('padTitle').addEventListener('input', padTyped);
 $('padBody').addEventListener('input', padTyped);
@@ -425,7 +471,7 @@ $('padDel').addEventListener('click', async () => {
 // pick up changes from other devices, unless someone is typing here
 setInterval(() => {
   const a = document.activeElement;
-  if (sb && !busy && !(a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'))) load(true);
+  if (sb && !busy && !(a && (a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/checkbox|radio/.test(a.type))))) load(true);
 }, 20000);
 start();
 </script>
