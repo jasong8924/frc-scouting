@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.56 | 2026-12-26 | Charts: zoom on both charts (plus, minus, and a magnifying glass that zooms in on the spot you tap; drag to move around the dots chart). Phones always show the charts one above the other, even held sideways; laptops and tablets show them side by side |
 | 2.55 | 2026-12-26 | Charts: smaller text, and both charts fill the screen so the page fits without scrolling on tablets and computers (phones still scroll); they refit when the window is resized or the device is turned |
 | 2.55 | 2026-12-26 | Picklist: a typed list at the side (**Our Lists**: New List, Save List, Delete List), saved per event and seen only by strategy and admin logins. The arrows and tap-to-move rank numbers are gone; teams keep their order. Database: `sql/upgrade-pick-notes.sql` |
 | 2.54 | 2026-12-26 | Charts: the two charts sit side by side and are smaller (they stack on phones held upright); team numbers on the dots chart no longer overlap or get cut off (a thin line ties a moved number to its dot) |
