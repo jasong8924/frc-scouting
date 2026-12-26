@@ -253,8 +253,10 @@ alliance does each yes/no task, and pit facts. The address can be shared, so one
 up the next match and send it to the drive team. Use it before every match you play.
 
 **Picklist** (start page) is your pick order for alliance selection, shared by every device.
-**Add All Scouted Teams** starts it in Rankings order; then move teams up and down, mark them
-**Picked**, **Declined** or **Do Not Pick**, and add notes. Only **strategy** and **admin** logins
+**Add All Scouted Teams** starts it in Rankings order, and teams stay in that order; mark them
+**Picked**, **Declined** or **Do Not Pick**, and add notes. To write your own order, type it under
+**Our Lists** at the side: **New List**, **Save List** and **Delete List**, as many lists per event as
+you like. Only strategy and admin logins can see Our Lists. Only **strategy** and **admin** logins
 can change it; everyone else sees it update within 20 seconds. On selection day, have one
 person mark picks as they happen and turn on **Hide picked**.
 

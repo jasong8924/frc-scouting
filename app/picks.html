@@ -34,19 +34,17 @@
   #event { flex: 1 1 220px; } #add { width: 110px; }
   label.chk { font-size: 15px; display: flex; align-items: center; gap: 6px; }
   #list { display: flex; flex-direction: column; gap: 5px; }
-  .row { display: grid; grid-template-columns: 34px 30px 96px 1fr auto; gap: 4px 8px; align-items: center;
+  .row { display: grid; grid-template-columns: 34px 96px 1fr auto; gap: 4px 8px; align-items: center;
          background: #f3eadf; border: 1px solid #e8dccf; border-radius: 10px; padding: 6px 10px; }
   .row.mine { border-color: #b45309; }
   .row.picked { opacity: .45; } .row.picked .team { text-decoration: line-through; }
   .row.declined { background: #fbefd2; } .row.dnp { background: #f8dcd9; }
   .rank { font-size: 20px; font-weight: bold; text-align: center; color: #6b4a4f; }
-  .moves { display: flex; flex-direction: column; gap: 2px; }
-  .moves button { font-size: 12px; padding: 1px 0; line-height: 1.1; background: #efe3d6; color: #4a2a2f; border: 1px solid #d8c6b8; }
   .team { font-size: 20px; font-weight: bold; }
   .team small { display: block; font-size: 12px; color: #7a5a5f; font-weight: normal; }
   .facts { font-size: 13px; color: #5a3a3f; display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .facts b { color: #2b1519; }
-  .notes { grid-column: 3 / -1; width: 100%; box-sizing: border-box; font-size: 13px !important; padding: 3px 8px !important; background: #fff; color: #4a2a2f; }
+  .notes { grid-column: 2 / -1; width: 100%; box-sizing: border-box; font-size: 13px !important; padding: 3px 8px !important; background: #fff; color: #4a2a2f; }
   .notes[readonly] { background: transparent; padding-left: 0 !important; }
   .side { display: flex; gap: 6px; align-items: center; }
   .side select { font-size: 14px; padding: 6px; }
@@ -55,7 +53,22 @@
   .stat.picked { background: #14532d; color: #bbf7d0; } .stat.declined { background: #92400e; color: #fff; } .stat.dnp { background: #7f1d1d; color: #fff; }
   #saving { font-size: 13px; color: #7a5a5f; min-height: 18px; }
   #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
-  @media (max-width: 600px) { body { padding: 10px; } .row { grid-template-columns: 28px 28px 78px 1fr; } .side { grid-column: 3 / -1; } .team { font-size: 18px; } }
+  #cols { display: flex; gap: 16px; align-items: flex-start; }
+  #left { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+  #pad { flex: 0 0 min(380px, 42%); box-sizing: border-box; position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px;
+         background: #fffaf2; border: 1px solid #dccdbf; border-radius: 10px; padding: 12px; }
+  #pad[hidden] { display: none; }
+  #pad h2 { margin: 0; font-size: 18px; }
+  #pad select, #pad input, #pad textarea { width: 100%; box-sizing: border-box; border: 1px solid #d8c6b8; background: #fff; color: #2b1519; }
+  #padBody { font: inherit; font-size: 17px; line-height: 1.5; padding: 10px; border-radius: 6px; height: calc(100vh - 360px); min-height: 260px; resize: vertical; }
+  .padBtns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .padBtns button { flex: 1 1 auto; font-size: 15px; padding: 9px 8px; }
+  #padSave { background: #8b2635; border: 1px solid #8b2635; color: #fff; }
+  #padDel { background: #efe3d6; color: #b91c1c; border: 1px solid #d8c6b8; } #padDel:disabled { opacity: .45; }
+  #padMsg { font-size: 13px; color: #7a5a5f; min-height: 18px; } #padMsg.warn { color: #92400e; font-weight: bold; } #padMsg.bad { color: #b91c1c; font-weight: bold; }
+  @container (max-width: 620px) { .row { grid-template-columns: 28px 78px 1fr; } .side { grid-column: 2 / -1; } .team { font-size: 18px; } }
+  @media (max-width: 700px) { #cols { flex-direction: column; align-items: stretch; } #left { flex: none; } #pad { flex: none; position: static; order: -1; } #padBody { height: 240px; min-height: 160px; } }
+  @media (max-width: 600px) { body { padding: 10px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -89,9 +102,26 @@
     <button id="seed" class="edit" type="button">Add All Scouted Teams</button>
     <label class="chk"><input id="hide" type="checkbox"> Hide picked</label>
   </div>
-  <div id="mode" class="note"></div>
-  <div id="saving"></div>
-  <div id="list"></div>
+  <div id="cols">
+    <div id="left">
+      <div id="mode" class="note"></div>
+      <div id="saving"></div>
+      <div id="list"></div>
+    </div>
+    <aside id="pad" hidden>
+      <h2>Our Lists</h2>
+      <select id="padPick" aria-label="Open a saved list"></select>
+      <input id="padTitle" type="text" maxlength="80" placeholder="List name" aria-label="List name">
+      <div class="padBtns">
+        <button id="padNew" type="button">New List</button>
+        <button id="padSave" class="needs-online" type="button">Save List</button>
+        <button id="padDel" class="needs-online" type="button">Delete List</button>
+      </div>
+      <div id="padMsg" role="status"></div>
+      <textarea id="padBody" maxlength="20000" placeholder="Type your list here" aria-label="List"></textarea>
+      <div class="note" style="margin:0">Only strategy and admin logins can see these lists.</div>
+    </aside>
+  </div>
 </div>
 
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.54 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
@@ -139,7 +169,7 @@ async function start() {
   await ScoutTeams.load(sb);
   document.querySelectorAll('.edit').forEach(e => e.style.display = canEdit ? '' : 'none');
   $('mode').textContent = canEdit
-    ? 'Use the arrows to move a team, or tap its rank number to type a new spot. Changes save right away and show on every device within 20 seconds.'
+    ? 'Teams stay in this order. Type your own order under Our Lists. Status and notes save right away and show on every device within 20 seconds.'
     : 'View only. Strategy and admin logins can change the list.';
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) {
@@ -154,6 +184,7 @@ async function start() {
 }
 
 async function load(quiet) {
+  if (canEdit) padLoad();
   const [p, s, pt] = await Promise.all([
     sb.from('pick_list').select('team_number, rank, tier, notes').eq('event_key', eventKey).order('rank', { ascending: true, nullsFirst: false }).range(0, 999),
     views.stats_view ? sb.from(views.stats_view).select('*').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] }),
@@ -195,23 +226,7 @@ function draw() {
     const row = document.createElement('div');
     row.className = 'row' + (x.tier ? ' ' + x.tier : '') + (x.team_number === myTeam ? ' mine' : '');
     const rank = document.createElement('div'); rank.className = 'rank'; rank.textContent = i + 1;
-    if (canEdit) {
-      rank.style.cursor = 'pointer'; rank.title = 'Tap to move to a spot';
-      rank.onclick = () => {
-        const inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = i + 1;
-        inp.style.cssText = 'width:34px;font-size:16px;padding:4px;text-align:center';
-        rank.replaceWith(inp); inp.focus(); inp.select();
-        const done = () => { const to = parseInt(inp.value, 10); if (to && to !== i + 1) move(i, to - 1); else draw(); };
-        inp.onblur = done; inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); if (e.key === 'Escape') { inp.onblur = null; draw(); } };
-      };
-    }
     row.appendChild(rank);
-    const mv = document.createElement('div'); mv.className = 'moves';
-    if (canEdit) {
-      const b = (t, d) => { const x2 = document.createElement('button'); x2.type = 'button'; x2.textContent = t; x2.disabled = i + d < 0 || i + d >= list.length; x2.onclick = () => move(i, i + d); mv.appendChild(x2); };
-      b('▲', -1); b('▼', 1);
-    }
-    row.appendChild(mv);
     const team = document.createElement('a'); team.className = 'team';
     team.href = 'team.html?event=' + encodeURIComponent(eventKey) + '&team=' + x.team_number;
     team.textContent = x.team_number;
@@ -249,12 +264,6 @@ async function save(rows, apply) {
   if (apply) { apply(); draw(); }
   $('saving').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
   return true;
-}
-
-async function move(from, to) {
-  to = Math.max(0, Math.min(list.length - 1, to));
-  const [x] = list.splice(from, 1); list.splice(to, 0, x);
-  await renumber();
 }
 
 async function renumber() {
@@ -299,6 +308,120 @@ $('signin').addEventListener('click', async () => {
   if (res.error) { msg('Sign-in failed: ' + res.error.message, true); return; }
   cfg.email = email; store.set('cfg', cfg); msg(''); start();
 });
+// ---------- Our Lists: typed lists for this event (strategy and admin only) ----------
+// What's being typed is kept on this device until it is saved, so a reload can't lose it.
+let pads = [], pad = null, padEvent = null, padBusy = false;
+const blankPad = () => ({ id: null, title: '', body: '', at: null, dirty: false });
+const PADCOLS = 'id, title, body, updated_at';
+const fromRow = r => ({ id: r.id, title: r.title, body: r.body, at: r.updated_at, dirty: false });
+function padMsg(text, cls) { $('padMsg').textContent = text || ''; $('padMsg').className = cls || ''; }
+function padDraft() {
+  const d = store.get('pickDrafts', {});
+  if (pad && pad.dirty) d[padEvent] = pad; else delete d[padEvent];
+  store.set('pickDrafts', d);
+}
+function padShow() {
+  $('padTitle').value = pad.title; $('padBody').value = pad.body; padMenu();
+}
+function padMenu() {
+  const sel = $('padPick'); sel.innerHTML = '';
+  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  if (!pad.id) opt('', pads.length ? 'New list (' + pads.length + ' saved)' : 'New list');
+  for (const p of pads) opt(p.id, p.title);
+  sel.value = pad.id || '';
+  $('padDel').disabled = !pad.id;
+}
+async function padLoad() {
+  const ev = eventKey;
+  if (padEvent !== ev) {                     // another event: its own lists, and its own unsaved typing
+    padEvent = ev; pads = []; pad = store.get('pickDrafts', {})[ev] || null;
+    const typed = !!pad; if (!pad) pad = blankPad();
+    padShow(); padMsg(typed ? 'Not saved yet' : '', 'warn');
+  }
+  const { data, error } = await sb.from('pick_notes').select(PADCOLS).eq('event_key', ev).order('id', { ascending: true });
+  if (ev !== padEvent || padBusy) return;
+  if (error) {
+    if (/PGRST205|42P01/.test(error.code || '')) { $('pad').hidden = true; return; }   // database not upgraded yet
+    $('pad').hidden = false; padMsg('Could not load the saved lists: ' + error.message, 'bad'); return;
+  }
+  const first = $('pad').dataset.ev !== ev; $('pad').dataset.ev = ev;
+  $('pad').hidden = false; pads = data || [];
+  if (first && !pad.id && !pad.dirty && pads.length) { pad = fromRow(pads[pads.length - 1]); padShow(); return; }
+  const now = pad.id && pads.find(p => p.id === pad.id), typing = [$('padBody'), $('padTitle')].includes(document.activeElement);
+  if (!pad.dirty && !typing && pad.id) {     // nothing typed here: follow changes from other devices
+    if (!now) { pad = blankPad(); padShow(); padMsg('That list was deleted on another device.'); return; }
+    if (now.updated_at !== pad.at) { pad = fromRow(now); padShow(); padMsg('Updated from another device'); return; }
+  }
+  // keep an open list in the menu even if another device just deleted it, so the typing isn't lost
+  if (pad.id && !now) pads.push({ id: pad.id, title: pad.title || 'List', body: pad.body, updated_at: pad.at });
+  if (document.activeElement !== $('padPick')) padMenu();
+}
+const padLeave = () => !pad.dirty || confirm('This list has changes that are not saved. Discard them?');
+function padTyped() {
+  pad.title = $('padTitle').value; pad.body = $('padBody').value; pad.dirty = true; padDraft();
+  padMsg('Not saved yet', 'warn');
+}
+$('padTitle').addEventListener('input', padTyped);
+$('padBody').addEventListener('input', padTyped);
+$('padPick').addEventListener('change', () => {
+  const p = pads.find(x => String(x.id) === $('padPick').value);
+  if (!p || !padLeave()) { padMenu(); return; }
+  pad = fromRow(p); padDraft(); padShow(); padMsg('');
+});
+$('padNew').addEventListener('click', () => {
+  if (padBusy || !padLeave()) return;
+  pad = blankPad(); padDraft(); padShow(); padMsg('New list: type, then tap Save List'); $('padTitle').focus();
+});
+$('padSave').addEventListener('click', async () => {
+  if (padBusy) return;
+  const title = $('padTitle').value.trim(), body = $('padBody').value;
+  if (!title && !body.trim()) { padMsg('Type something first.', 'warn'); return; }
+  let name = title;
+  if (!name) { let n = 1; while (pads.some(p => p.title === 'List ' + n)) n++; name = 'List ' + n; }
+  const mine = pad, ev = padEvent;
+  padBusy = true; padMsg('Saving…');
+  let q;
+  if (mine.id) {                             // only if nobody else saved it since it was opened here
+    q = sb.from('pick_notes').update({ title: name, body }).eq('id', mine.id);
+    q = mine.at ? q.eq('updated_at', mine.at) : q.is('updated_at', null);
+  } else q = sb.from('pick_notes').insert({ event_key: ev, title: name, body });
+  const { data, error } = await q.select(PADCOLS);
+  let other = null;
+  if (!error && !data.length) other = await sb.from('pick_notes').select(PADCOLS).eq('id', mine.id).maybeSingle();
+  padBusy = false;
+  if (ev !== padEvent || mine !== pad) { if (ev === padEvent) padLoad(); return; }
+  if (error || (other && other.error)) { padMsg('Not saved: ' + (error || other.error).message, 'bad'); return; }
+  if (other) {
+    mine.dirty = true;
+    if (other.data) {
+      mine.at = other.data.updated_at;
+      padMsg('Not saved: this list was changed on another device. Tap Save List again to replace that version with yours.', 'bad');
+    } else {
+      pads = pads.filter(p => p.id !== mine.id); mine.id = null; mine.at = null; padMenu();
+      padMsg('Not saved: this list was deleted on another device. Tap Save List again to save yours as a new list.', 'bad');
+    }
+    padDraft(); return;
+  }
+  const row = data[0], same = $('padBody').value === body && $('padTitle').value.trim() === title;
+  mine.id = row.id; mine.at = row.updated_at;
+  const i = pads.findIndex(p => p.id === row.id); if (i < 0) pads.push(row); else pads[i] = row;
+  if (same) { mine.title = row.title; mine.body = row.body; mine.dirty = false; $('padTitle').value = row.title; }
+  padDraft(); padMenu();
+  if (same) padMsg('Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+  else padMsg('Not saved yet', 'warn');      // more was typed while it was saving
+});
+$('padDel').addEventListener('click', async () => {
+  if (padBusy || !pad.id || !confirm('Delete "' + (pad.title || 'this list') + '" for everyone?')) return;
+  const mine = pad, ev = padEvent;
+  padBusy = true; padMsg('Deleting…');
+  const { error } = await sb.from('pick_notes').delete().eq('id', mine.id);
+  padBusy = false;
+  if (ev !== padEvent) return;
+  if (error) { padMsg('Not deleted: ' + error.message, 'bad'); return; }
+  pads = pads.filter(p => p.id !== mine.id);
+  pad = blankPad(); padDraft(); padShow(); padMsg('List deleted');
+});
+
 // pick up changes from other devices, unless someone is typing here
 setInterval(() => {
   const a = document.activeElement;

@@ -348,7 +348,7 @@
     const { data } = await sb.auth.getSession();
     if (data.session) await sb.auth.signOut();
     if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
-    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); } catch {}
+    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('pickDrafts'); } catch {}
     window.ScoutRoles.clear();
     const res = await sb.auth.signInWithPassword({ email, password });
     if (res.error) { authMsg('Sign-in failed: ' + res.error.message, 'bad'); return; }
@@ -366,7 +366,7 @@
     if (window.caches) caches.delete('scout-data-v2').catch(() => {});
     // Flush what a stranger could read or download from this device. Scans still waiting to upload are kept, so nothing is lost.
     store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {}); store.set('logfile', []);
-    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); } catch {}
+    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('pickDrafts'); } catch {}
     window.ScoutRoles.clear();
     location.reload();
   });
