@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.50 | 2026-12-26 | Match Plan restyled like Match Results (equal columns, Red/Blue banners with expected score, readable team headers). Match Results gets the middle alliance columns (fuel added up, other rows count robots). Our own pages now always revalidate with the server, so a tab click no longer shows an old copy. |
 | 2.49 | 2026-12-25 | Fixed: match numbers on Team Overview are links to Match Results for the scanner login too. Match Results shows its Match Plan link only to logins that can open Match Plan |
 | 2.49 | 2026-12-25 | Offline: devices stay signed in with no connection (before, about an hour after the last connection pages went blank and the Scan Station held scans as "Not signed in"). The start page now saves Statistics, Charts, Team Overview, Match Results, Match Plan, Picklist and Events for the current event, the events last viewed and past events with scans, plus the Scan Station's team lists and QR layouts. If Wi-Fi is connected but nothing answers, pages switch to saved data after a few seconds. Pages no longer reload on a brief connection flicker. Signing out while offline really signs out |
 | 2.48 | 2026-12-25 | Match Results is its own tab and start-page button, for every team login (Match Plan is unchanged). It opens on the match scanned most recently at the current event, and no longer changes the event Match Plan uses. Fixed: the scanner login couldn't open Match Results from Team Overview. Any team login can open it now |

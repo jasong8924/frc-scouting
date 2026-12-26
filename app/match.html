@@ -72,7 +72,7 @@
   #addBox { display: none; }
   .isAdmin #addBox { display: block; }
   .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; background: #fffaf2; }
-  table { border-collapse: collapse; width: 100%; min-width: 680px; table-layout: fixed; font-size: 15px; }
+  table { border-collapse: collapse; width: 100%; min-width: 780px; table-layout: fixed; font-size: 15px; }
   th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #efe3d6; vertical-align: top; }
   th.tot.red { border-right: 2px solid #fffaf2; }
   th { font-size: 14px; }
@@ -85,6 +85,11 @@
   td.txt { text-align: left; font-size: 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
   td.ctr { text-align: center; }
   th.lbl, td.lbl { width: 120px; }
+  td.mid { background: #f3eadf; font-weight: bold; white-space: nowrap; }
+  td.mid.cl, th.midh.cl { border-left: 2px solid #fffaf2; } td.mid.cr, th.midh.cr { border-right: 2px solid #fffaf2; }
+  td.mid.bad { color: #b91c1c; }
+  th.alli { background: #f3eadf; color: #6b4a4f; font-weight: normal; font-size: 13px; vertical-align: middle; }
+  th.midh { vertical-align: middle; }
   th small { max-width: 100%; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
   .side { border-radius: 12px; padding: 10px; text-align: center; }
@@ -113,7 +118,7 @@
     <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <div class="note" id="foot"></div>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Results rev 2.49 &middot; 2026-12-25</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Results rev 2.50 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const store = {
@@ -201,18 +206,28 @@ async function showMatch() {
     for (let k = 0; k < Math.max(3, mine.length); k++) slots.push(mine[k] || { empty: true, side });
   }
   const total = (side, f) => cols.filter(c => c.side === side).reduce((s, c) => s + (+c.r[f] || 0), 0);
+  // columns: label | red robots | Red total, Blue total | blue robots
+  const items = [...slots.filter(c => c.side === 'red'), { mid: 'red' }, { mid: 'blue' }, ...slots.filter(c => c.side === 'blue')];
+  const cg = document.createElement('colgroup');
+  for (const it of ['lbl', ...items]) { const c = document.createElement('col'); if (it === 'lbl') c.style.width = '120px'; else if (it.mid) c.style.width = '84px'; cg.appendChild(c); }
+  th.parentNode.querySelectorAll('colgroup').forEach(x => x.remove());
+  th.parentNode.insertBefore(cg, th);
   const tr0 = document.createElement('tr'); const z = document.createElement('th'); z.className = 'lbl'; tr0.appendChild(z);
-  for (const side of ['red', 'blue']) {
+  const banner = side => {
     const span = slots.filter(c => c.side === side).length, got = cols.filter(c => c.side === side).length;
     const h = document.createElement('th'); h.colSpan = span; h.className = 'tot ' + side;
     h.innerHTML = '<b></b><span></span>';
     h.querySelector('b').textContent = (side === 'red' ? 'Red ' : 'Blue ') + (total(side, 'auto_fuel') + total(side, 'teleop_fuel'));
     h.querySelector('span').textContent = 'auto ' + total(side, 'auto_fuel') + ' + teleop ' + total(side, 'teleop_fuel') + ' \u00B7 ' + got + ' of 3 scanned';
-    tr0.appendChild(h);
-  }
+    return h;
+  };
+  tr0.appendChild(banner('red'));
+  const al = document.createElement('th'); al.colSpan = 2; al.className = 'alli'; al.textContent = 'Alliance'; tr0.appendChild(al);
+  tr0.appendChild(banner('blue'));
   th.appendChild(tr0);
   const hr = document.createElement('tr'); const h0 = document.createElement('th'); h0.className = 'lbl'; hr.appendChild(h0);
-  for (const c of slots) {
+  for (const c of items) {
+    if (c.mid) { const m = document.createElement('th'); m.className = c.mid + ' midh ' + (c.mid === 'red' ? 'cl' : 'cr'); m.textContent = c.mid === 'red' ? 'Red' : 'Blue'; hr.appendChild(m); continue; }
     const h = document.createElement('th'); h.className = c.side;
     if (c.empty) { h.textContent = 'not scanned'; h.style.fontWeight = 'normal'; h.style.color = '#8a6a6f'; hr.appendChild(h); continue; }
     const a = document.createElement('a'); a.href = 'team.html?event=' + q(eventKey) + '&team=' + c.team; a.textContent = c.team + (c.team === myTeam ? ' (us)' : ''); h.appendChild(a);
@@ -221,11 +236,24 @@ async function showMatch() {
     hr.appendChild(h);
   }
   th.appendChild(hr);
+  // alliance column: fuel is added up; every other row counts the robots that did it
+  const midCell = (side, f) => {
+    const td = document.createElement('td'); td.className = 'mid ' + (side === 'red' ? 'cl' : 'cr');
+    const mine = cols.filter(c => c.side === side);
+    if (f === 'notes' || f === 'scout_name') return td;
+    if (!mine.length) { td.textContent = '\u2013'; return td; }
+    if (f === 'auto_fuel' || f === 'teleop_fuel') { td.textContent = total(side, f); return td; }
+    const n = mine.filter(c => f === 'climb_level' ? +c.r[f] > 0 : c.r[f] === true).length;
+    td.textContent = n + ' of ' + mine.length;
+    if (n && (f === 'dead_bot' || f === 'penalized')) td.classList.add('bad');
+    return td;
+  };
   const have = FIELDS.filter(([f]) => cols.some(c => f in c.r));
   const extra = [['notes', 'Notes'], ['scout_name', 'Scout']].filter(([f]) => cols.some(c => c.r[f]));
   for (const [f, lab] of [...have, ...extra]) {
     const tr = document.createElement('tr'); const l = document.createElement('td'); l.className = 'lbl'; l.textContent = lab; tr.appendChild(l);
-    for (const c of slots) {
+    for (const c of items) {
+      if (c.mid) { tr.appendChild(midCell(c.mid, f)); continue; }
       const td = document.createElement('td'), v = c.empty ? null : c.r[f];
       if (typeof v === 'boolean') { td.className = v ? (f === 'dead_bot' || f === 'penalized' ? 'bad' : 'yes') : 'no'; td.textContent = v ? '\u2713' : '\u2013'; }
       else if (f === 'climb_level') { td.textContent = v ? 'L' + v : '\u2013'; td.className = v ? 'yes' : 'no'; }
@@ -239,6 +267,8 @@ async function showMatch() {
   if (!cols.length) { $('info').textContent = 'No scans for this match.'; return; }
   $('info').textContent = cols.length + ' of 6 robots scanned.';
   const p = document.createElement('a'); p.href = 'plan.html?event=' + q(eventKey) + '&match=' + q(matchNo); p.textContent = 'Compare these teams\u2019 event averages (Match Plan) \u203A';
+  const nt = document.createElement('div'); nt.textContent = 'Alliance columns: fuel is added up for the alliance; every other row shows how many of its scanned robots did it.'; nt.style.marginBottom = '6px';
+  $('foot').appendChild(nt);
   if (!window.ScoutRoles || ScoutRoles.can('plan')) $('foot').appendChild(p);
 }
 
