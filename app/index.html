@@ -35,6 +35,9 @@
   #authBox .pw { position: relative; } #authBox .pw input { padding-right: 68px; }
   #authBox .pw .eye { position: absolute; right: 0; top: 0; bottom: 0; margin: 0; padding: 0 14px; background: none; color: #7a1f2e; font-size: 14px; }
   #signupForm { font-size: 14px; color: #555; } #signupForm b { font-size: 16px; color: #2b1519; }
+  .req { color: #b91c1c; font-weight: bold; } .reqNote { font-size: 13px; margin-top: 6px; }
+  #authBox label.tick { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; padding: 4px 0; font-size: 15px; color: #2b1519; cursor: pointer; }
+  #authBox label.tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #7a1f2e; }
   #suWebsite { position: absolute; left: -9999px; }
   .count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: #b45309; color: #fff; font-size: 14px; }
   #authMsg { font-size: 14px; margin-top: 8px; } #authMsg.bad { color: #b91c1c; } #authMsg.ok { color: #15803d; }
@@ -77,11 +80,13 @@
   <form id="signupForm" style="display:none">
     <b>Ask for a login</b>
     <div>For FRC teams helping us scout. You choose a password now, and it works once one of our mentors approves you.</div>
-    <label for="suTeam">Team Number</label><input type="text" id="suTeam" inputmode="numeric" maxlength="5">
-    <label for="suName">Your Name</label><input type="text" id="suName" maxlength="80" autocomplete="name">
-    <label for="suEmail">Email</label><input type="email" id="suEmail" autocapitalize="off" autocomplete="username">
-    <label for="suPass">Choose a Password (8 or more characters)</label><div class="pw"><input type="password" id="suPass" autocomplete="new-password"><button type="button" class="eye" data-for="suPass" aria-label="Show password">Show</button></div>
+    <div class="reqNote"><span class="req">*</span> Required</div>
+    <label for="suTeam">Team Number <span class="req" aria-hidden="true">*</span></label><input type="text" id="suTeam" aria-required="true" inputmode="numeric" maxlength="5">
+    <label for="suName">Your Name <span class="req" aria-hidden="true">*</span></label><input type="text" id="suName" aria-required="true" maxlength="80" autocomplete="name">
+    <label for="suEmail">Email <span class="req" aria-hidden="true">*</span></label><input type="email" id="suEmail" aria-required="true" autocapitalize="off" autocomplete="username">
+    <label for="suPass">Choose a Password (8 or more characters) <span class="req" aria-hidden="true">*</span></label><div class="pw"><input type="password" id="suPass" aria-required="true" autocomplete="new-password"><button type="button" class="eye" data-for="suPass" aria-label="Show password">Show</button></div>
     <label for="suNote">Note for the Mentors (optional)</label><input type="text" id="suNote" maxlength="300" placeholder="Which events will you be at?">
+    <label class="tick" for="suMentor"><input type="checkbox" id="suMentor" aria-required="true"><span>I am a mentor for this team <span class="req" aria-hidden="true">*</span></span></label>
     <input type="text" id="suWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button id="signup" type="submit">Send Request</button><button id="hideSignup" class="alt" type="button">Back to Sign In</button>
   </form>
@@ -316,13 +321,16 @@
   $('signupForm').addEventListener('submit', async e => {
     e.preventDefault();
     const team = $('suTeam').value.trim(), person = $('suName').value.trim(), email = $('suEmail').value.trim(), password = $('suPass').value;
-    if (!/^[1-9]\d{0,4}$/.test(team)) { authMsg('Enter your team number.', 'bad'); return; }
-    if (!person) { authMsg('Enter your name.', 'bad'); return; }
-    if (password.length < 8) { authMsg('The password needs at least 8 characters.', 'bad'); return; }
+    const stop = (id, why) => { authMsg(why, 'bad'); $(id).focus(); };
+    if (!/^[1-9]\d{0,4}$/.test(team)) return stop('suTeam', 'Enter your team number.');
+    if (!person) return stop('suName', 'Enter your name.');
+    if (!email) return stop('suEmail', 'Enter your email.');
+    if (password.length < 8) return stop('suPass', 'The password needs at least 8 characters.');
+    if (!$('suMentor').checked) return stop('suMentor', 'Check the box to confirm you are a mentor for this team.');
     if (!connect()) return;
     hidePass(); $('signup').disabled = true; authMsg('Sending...', 'ok');
     try {
-      await window.ScoutAccounts(sb, { action: 'signup', team_number: +team, person, email, password, note: $('suNote').value, website: $('suWebsite').value });
+      await window.ScoutAccounts(sb, { action: 'signup', team_number: +team, person, email, password, mentor: true, note: $('suNote').value, website: $('suWebsite').value });
     } catch (err) { authMsg(err.message, 'bad'); $('signup').disabled = false; return; }
     $('suPass').value = '';
     // Sign in right away: this device then shows "waiting" and opens up when approved

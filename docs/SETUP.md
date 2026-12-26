@@ -117,7 +117,7 @@ Scan Station itself. A station that is offline keeps the last event it knew.
 ### Letting other teams sign up
 
 1. **User Admin** > **Sign-up link for other teams** > **Copy Link**, and send it to the team.
-2. They enter their team number, name, email and a password. Until you approve them they can't see
+2. They enter their team number, name, email and a password, and confirm they are a mentor. Until you approve them they can't see
    or change anything.
 3. The **User Admin** button on the start page shows how many are waiting. Open it, pick a role
    (`scanner` for a partner team) and which event they scan at, and tap **Approve**. Their page

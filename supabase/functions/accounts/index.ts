@@ -56,6 +56,7 @@ Deno.serve(async (req) => {
       if (!person) throw new Refused('Enter your name.');
       if (!Number.isInteger(team) || team < 1 || team > 99999) throw new Refused('Enter your team number.');
       email(b.email); password(b.password);
+      if (b.mentor !== true) throw new Refused('Check the box to confirm you are a mentor for this team. (No box? Reload the page.)');
       const { data: closed, error } = await root.rpc('signup_open');
       if (error) throw error;
       if (closed) throw new Refused(closed);
