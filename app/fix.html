@@ -98,7 +98,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Fix a Scan rev 2.50 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Fix a Scan rev 2.51 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -115,7 +115,7 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
-let sb = null, canFix = false, events = [], scans = [], maps = store.get('maps', {});
+let sb = null, myEvent = '', canFix = false, events = [], scans = [], maps = store.get('maps', {});
 let eventKey = params.get('event') ?? (cfg.event || '');
 if (params.get('team')) $('team').value = params.get('team');
 if (params.get('match')) $('match').value = params.get('match');
@@ -135,14 +135,18 @@ async function start() {
   if (!data.session) { $('login').style.display = 'block'; $('email').value = cfg.email || ''; return; }
   $('login').style.display = 'none';
   const uid = data.session.user.id;
-  const [{ data: roles }, { data: ev }] = await Promise.all([
+  const [{ data: roles }, { data: ev }, mine] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', uid),
-    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })
+    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
+    ScoutScan.myEvent(sb)
   ]);
+  myEvent = mine;            // a login tied to one event can only fix that event's scans
+  if (myEvent && !params.get('event')) eventKey = myEvent;
   const r = (roles || []).map(x => x.role);
   canFix = r.includes('scanner') || r.includes('scout_lead') || r.includes('admin');
   $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + (r.join(', ') || 'no role') + ')';
   if (!canFix) msg('You can look, but fixing scans needs a scanner, scout lead or admin login.', 'bad');
+  else if (myEvent) msg('This login can fix scans at ' + myEvent + ' only. Other events are view-only.');
   events = ev || [];
   const sel = $('event'); sel.innerHTML = '<option value="*">All events</option>';
   for (const e of events) {
@@ -243,6 +247,7 @@ function draw() {
   $('count').textContent = shown.length + ' of ' + scans.length + ' scans ' + (eventKey === '*' ? 'across all events' : 'at ' + eventKey) + ', newest first.';
   const list = $('list'); list.innerHTML = '';
   for (const s of shown.slice(0, 300)) {
+    const may = canFix && (!myEvent || s.event_key === myEvent);
     const st = statusOf(s);
     const box = document.createElement('div'); box.className = 'scan';
     const scout = s.data?.scout_name || s.data?.scouter || s.data?.robot_name || '';
@@ -266,11 +271,11 @@ function draw() {
         c.append(l, v); grid.appendChild(c);
       }
       box.querySelector('.raw').before(grid);
-      if (canFix && (st === 'COUNTED' || st === 'SUSPECT')) box._edit = () => editScan(s, box, grid, fl);
+      if (may && (st === 'COUNTED' || st === 'SUSPECT')) box._edit = () => editScan(s, box, grid, fl);
     }
     const acts = box.querySelector('.acts');
     if (box._edit) { const eb = document.createElement('button'); eb.textContent = 'Edit values'; eb.onclick = box._edit; acts.appendChild(eb); }
-    const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.disabled = !canFix; b.onclick = fn; acts.appendChild(b); };
+    const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.disabled = !may; b.onclick = fn; acts.appendChild(b); };
     if (st === 'COUNTED' || st === 'SUSPECT')
       btn('Remove from stats', 'b-remove', () => act(s, 'remove_scan', 'Remove ' + whatOf(s) + ' from the stats? It stays in the record and can be restored.'));
     if (st === 'SUSPECT')
@@ -280,7 +285,7 @@ function draw() {
         (st === 'REPLACED' ? ' The scan that replaced it stays counted too (for a match, both are averaged).' : '')));
     // move to another event
     const others = events.filter(e => e.event_key !== s.event_key);
-    if (others.length) {
+    if (others.length && !myEvent) {
       const sel = document.createElement('select'); sel.disabled = !canFix;
       sel.innerHTML = '<option value="">Move to event...</option>' + others.map(e => '<option></option>').join('');
       others.forEach((e, i) => { sel.options[i + 1].value = e.event_key; sel.options[i + 1].textContent = e.event_key; });

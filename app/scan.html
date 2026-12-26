@@ -137,7 +137,7 @@
 <details id="secEvent" class="sec" style="margin-top:0">
   <summary>Station <span id="sumEvent" class="sumv"></span></summary>
   <label>Station name</label><input type="text" id="cfgStation" placeholder="e.g. pit-ipad">
-  <div class="hint">The event is set by an admin on the Events page; every Scan Station follows it. Station name labels this device's scans (e.g. "Scan Station iPad").</div>
+  <div class="hint">The event is set by an admin: the current event on the Events page, or one event for this login on the User Admin page. Station name labels this device's scans (e.g. "Scan Station iPad").</div>
 </details>
 <div id="stats">
   <div><span class="lbl">This device:</span><span id="statDev"></span></div>
@@ -169,10 +169,10 @@
 
 
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.50 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.51 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.50';
+const APP_REV = '2.51';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -613,9 +613,11 @@ function showWho(email) {
   if (signedInAs) { loadDbStats(); if (myRoles === null) loadRoles(); else if (canUpload()) { reviewHeld(); flush(); } }
 }
 
-// ---- Current event: set by an admin on the Events page. This page only follows it (last known one is kept for offline use) ----
+// ---- Event: the one this login is tied to, else the current event. Both are set by an admin. This page only follows (last known one is kept for offline use) ----
 let events = store.get('events', []);
-{ const a = events.find(e => e.is_active); if (a) cfg.event = a.event_key; }
+let myEvent = store.get('myEvent', '');     // set when an admin tied this login to one event (User Admin page)
+const eventToUse = () => myEvent || events.find(e => e.is_active)?.event_key || '';
+if (eventToUse()) cfg.event = eventToUse();
 function setEvent(key) {
   cfg.event = key || ''; store.set('cfg', cfg);
   if (cfg.event) {      // scans made before this device knew the event: give them one now
@@ -635,14 +637,15 @@ $('cfgStation').addEventListener('change', () => {
 // Later changes wait their turn behind scans already made, which stay with the event they were scanned at.
 async function loadEvents(first) {
   if (!sb || !signedInAs || !isOnline()) return;
-  const data = await ScoutScan.events(sb);
+  const [data, mine] = await Promise.all([ScoutScan.events(sb), ScoutScan.myEvent(sb)]);
   if (!data) return;
   events = data; store.set('events', events);
   const follow = () => {
-    const key = events.find(e => e.is_active)?.event_key || '';
-    if (key === (cfg.event || '')) return;
+    myEvent = mine;
+    const key = eventToUse();
+    if (key === (cfg.event || '')) { render(); flush(); return; }
     setEvent(key);
-    log(key ? 'Event is now ' + key + ' (set on the Events page)' : 'No current event: an admin sets it on the Events page');
+    log(key ? 'Event is now ' + key + ' ' + (myEvent ? '(this login\'s event, set on the User Admin page)' : '(set on the Events page)') : 'No current event: an admin sets it on the Events page');
     if (!first && key) flash('upd', 'Event changed by an admin: now ' + key);
   };
   if (first) follow(); else chain = chain.then(follow).catch(() => {});
@@ -690,12 +693,17 @@ async function connect() {
   flush();
 }
 
+// Ready to upload? No event yet: wait for one. A login tied to an event can't upload another event's scans.
+const canSend = q => !q.held && q.event_key && (!myEvent || q.event_key === myEvent);
 async function flush() {
   if (!sb || !canUpload() || flushing || !queue.length || !isOnline()) return;
   flushing = true;
   let ok = false;
   try {
-    const batch = queue.filter(q => !q.held && q.event_key).slice(0, 50)   // no event yet: wait for one;
+    const batch = queue.filter(canSend).slice(0, 50);
+    const other = queue.filter(q => !q.held && q.event_key && !canSend(q)).length;
+    if (other && other !== flush.other) log(other + ' scan(s) made at another event are waiting: this login can only upload scans for ' + myEvent + '. Sign in with that event\'s login, or an admin, to upload them.');
+    flush.other = other;
     if (!batch.length) { flushing = false; return; }
     const { data: added, error } = await sb.from('scans_raw')
       .upsert(batch.map(({ held, ...row }) => row), { onConflict: 'raw_hash', ignoreDuplicates: true })
@@ -720,7 +728,7 @@ async function flush() {
     flush.lastErr = 'net';
   }
   flushing = false; render();
-  if (ok && queue.some(q => !q.held && q.event_key) && isOnline()) setTimeout(flush, 500);
+  if (ok && queue.some(canSend) && isOnline()) setTimeout(flush, 500);
 }
 
 // Who/what a scan is about, read with this device's copy of the field map

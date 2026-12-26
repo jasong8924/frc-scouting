@@ -104,6 +104,20 @@ Before each event, an admin taps **Make current** on the **Events** page (or run
 Every Scan Station follows it, within about 30 seconds when online; the event can't be changed on the
 Scan Station itself. A station that is offline keeps the last event it knew.
 
+### Two events on the same weekend, or partner teams scanning for you
+
+Every Scan Station normally follows the current event. To scan at another event at the same time,
+give that event its own login:
+
+1. Create a login for the event (step 4), for example `scan-2027njfla@yourteam.org`, and give it
+   only the `scanner` role.
+2. On the start page open **User Admin**, find the login, and set **Scans at** to that event.
+3. Sign in with it on the device going to that event, while online.
+
+That login scans to its own event whatever the current event is, and can only add or fix scans
+there. It can see scans and stats from every event, but not the Picklist or team notes. Partner
+scouts must make their QR codes with the same scouting app and format as yours.
+
 ## 8. Connect your devices
 
 1. In Supabase: **Project Settings** > **API Keys**. Copy the **Project URL** and the

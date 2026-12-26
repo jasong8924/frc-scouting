@@ -50,6 +50,8 @@
   .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+  .evPick { display: block; margin-top: 10px; font-size: 14px; }
+  .evPick select { font-size: 16px; padding: 6px; max-width: 100%; }
 </style>
 </head>
 <body>
@@ -73,14 +75,14 @@
   <div id="list"></div>
   <p class="note" id="addNote"></p>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.50 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.51 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const ROLES = ['scanner', 'viewer', 'scout_lead', 'strategy', 'admin'];
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
-let sb = null, me = '', users = [];
+let sb = null, me = '', users = [], events = [];
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 function when(t) {
@@ -104,7 +106,9 @@ async function start() {
 }
 
 async function load() {
-  const { data, error } = await sb.rpc('list_users');
+  const [{ data, error }, ev] = await Promise.all([sb.rpc('list_users'),
+    sb.from('events').select('event_key, name, is_active').order('start_date', { ascending: true }).order('event_key', { ascending: true })]);
+  events = ev.data || [];
   if (error) { msg("Couldn't load users: " + error.message, true); return; }
   if (!data || !data.length) { msg('Only admin logins can see the user list.', true); return; }
   users = data; $('main').style.display = ''; render();
@@ -130,9 +134,27 @@ function render() {
       roles.appendChild(b);
     }
     box.append(top, roles);
+    if (canScan(u) || u.event_key) box.appendChild(eventPicker(u));
     if (!(u.roles || []).length) { const n = document.createElement('div'); n.className = 'none'; n.textContent = 'No role: this login can sign in but can\'t see any team data.'; box.appendChild(n); }
     list.appendChild(box);
   }
+}
+
+// Which event this login scans at: the current event, or one event it is tied to
+const canScan = u => !(u.roles || []).includes('admin') && (u.roles || []).some(r => r === 'scanner' || r === 'scout_lead');
+function eventPicker(u) {
+  const l = document.createElement('label'); l.className = 'evPick'; l.append('Scans at ');
+  const s = document.createElement('select'), cur = events.find(e => e.is_active)?.event_key;
+  s.add(new Option('Current event' + (cur ? ' (now ' + cur + ')' : ''), ''));
+  for (const e of events) s.add(new Option('Only ' + e.event_key + (e.name && e.name !== e.event_key ? ' - ' + e.name : ''), e.event_key));
+  s.value = u.event_key || '';
+  s.onchange = async () => {
+    s.disabled = true;
+    const { data, error } = await sb.rpc('set_user_event', { p_email: u.email, p_event: s.value || null });
+    await load();
+    if (error) msg(error.message, true); else msg(data);
+  };
+  l.appendChild(s); return l;
 }
 
 async function toggle(u, role, on, btn) {

@@ -85,9 +85,21 @@ window.ScoutScan = {
       .order('start_date', { ascending: true }).order('event_key', { ascending: true });
     return error ? null : data;
   },
-  // Keep all three on this device
+  // The event this login is tied to (User Admin page), or '' to follow the current event.
+  // Kept on the device; if it can't be read right now, the last known answer stands.
+  async myEvent(sb) {
+    let last = ''; try { last = JSON.parse(localStorage.getItem('myEvent')) || ''; } catch (e) {}
+    try {
+      const { data, error } = await sb.rpc('my_event');
+      if (error && error.code !== 'PGRST202') return last;      // PGRST202: database without this feature
+      const ev = error ? '' : data || '';
+      try { localStorage.setItem('myEvent', JSON.stringify(ev)); } catch (e) {}
+      return ev;
+    } catch (e) { return last; }
+  },
+  // Keep all of it on this device
   async save(sb) {
-    const [m, r, e] = await Promise.all([this.maps(sb), this.rosters(sb), this.events(sb)]);
+    const [m, r, e] = await Promise.all([this.maps(sb), this.rosters(sb), this.events(sb), this.myEvent(sb)]);
     const put = (k, v) => { if (v) try { localStorage.setItem(k, JSON.stringify(v)); } catch (err) {} };
     put('maps', m); put('rosters', r); put('events', e);
     return e || [];
