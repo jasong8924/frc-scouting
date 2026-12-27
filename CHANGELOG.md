@@ -11,6 +11,7 @@ is updated to match.
 |---|---|---|
 | not yet numbered | 2026-12-27 | Start page: a save for offline use that was cut short (page closed, reloaded or connection lost) carries on the next time the start page opens. Before, it waited 10 minutes, and the page said "Saved for offline" after only the first few items. It now says so only when every page was saved, and otherwise "Not finished saving for offline use" |
 | not yet numbered | 2026-12-27 | Offline: a page whose data was never saved says "No Data Available (Offline)" right away, instead of staying blank and then blaming the login's role |
+| 2.64 | 2026-12-28 | User Admin: roles are listed viewer, scanner, scout_lead, strategy, admin |
 | 2.64 | 2026-12-27 | User Admin: Cancel button (or Esc) on the new password box |
 | 2.64 | 2026-12-27 | User Admin: Disable sits to the right of the roles, outlined in red, so each login takes less room |
 | 2.64 | 2026-12-27 | User Admin: **Disable** on every login and sign-up. A disabled login can't sign in or see any data, even where it is already signed in, and its email can't sign up again; its scans stay, and **Enable** puts it back as it was. Each login shows when it was created. Database: `sql/upgrade-disable-login.sql`; Edge Function `accounts` updated (both applied to the live project) |

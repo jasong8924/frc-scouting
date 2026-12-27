@@ -78,8 +78,8 @@
 <details>
   <summary>What each role can do</summary>
   <table class="legend">
-    <tr><td>scanner</td><td>The Scan Station tablet: scans QR codes, Statistics, Charts, Team Overview, fixes scans as it scans</td></tr>
     <tr><td>viewer</td><td>Teammates: read-only Statistics, Charts, Team Overview, Match Planning and their own team's Picklist</td></tr>
+    <tr><td>scanner</td><td>The Scan Station tablet: scans QR codes, Statistics, Charts, Team Overview, fixes scans as it scans</td></tr>
     <tr><td>scout_lead</td><td>Scouting lead: everything a viewer sees, plus Fix a Scan and Advanced Settings</td></tr>
     <tr><td>strategy</td><td>Drive team / strategy: everything a viewer sees, plus can change their own team's Picklist. Give this to a partner team that wants its own picks</td></tr>
     <tr><td>admin</td><td>Mentors: everything, including this page</td></tr>
@@ -112,7 +112,7 @@
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.64 &middot; 2026-12-27</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
-const ROLES = ['scanner', 'viewer', 'scout_lead', 'strategy', 'admin'];
+const ROLES = ['viewer', 'scanner', 'scout_lead', 'strategy', 'admin'];
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
@@ -173,6 +173,7 @@ function renderWaiting() {
     if (s.team_number === dbTeam) add('own', 'This person says they are on your own team. Any role except scanner lets them see your picklist, so be sure you know them.');
     add('seen', 'Asked ' + new Date(s.requested_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }));
     const role = document.createElement('select'); for (const r of ROLES) if (r !== 'admin') role.add(new Option(r, r));
+    role.value = 'scanner';                                   // what a partner team usually gets
     const ev = document.createElement('select'); ev.add(new Option('Choose...', '?')); eventOptions(ev);
     const evL = field('Scans at', ev); role.onchange = () => { evL.style.display = scans(role.value) ? '' : 'none'; };
     const ok = document.createElement('button'), no = document.createElement('button'), row = document.createElement('div');
@@ -196,6 +197,7 @@ async function run(buttons, work) {
 
 function setupAdd() {
   for (const r of ROLES) $('nRole').add(new Option(r, r));
+  $('nRole').value = 'scanner';
   eventOptions($('nEvent')); $('nTeam').value = dbTeam || '';
   $('nRole').onchange = () => { $('nEventL').style.display = scans($('nRole').value) ? '' : 'none'; };
 }
