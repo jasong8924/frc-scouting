@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.64 | 2026-12-27 | User Admin: **Disable** on every login and sign-up. A disabled login can't sign in or see any data, even where it is already signed in, and its email can't sign up again; its scans stay, and **Enable** puts it back as it was. Each login shows when it was created. Database: `sql/upgrade-disable-login.sql`; Edge Function `accounts` updated (both applied to the live project) |
+| 2.64 | 2026-12-27 | Sign-up form: a problem such as an invalid email shows under the box it is about, instead of in a browser pop-up |
 | 2.63 | 2026-12-27 | Each team has its own Picklist and Our Lists: a login sees and changes only those of its team number, and team notes stay with the database's own team. Existing lists belong to the database's own team. User Admin warns when a sign-up claims your own team number. Database: `sql/upgrade-team-picks.sql` (applied to the live database) |
 | 2.62 | 2026-12-27 | Picklist works offline: Taken, Rejected, notes, adding and removing teams, and Save List are kept on the device and upload when the connection is back, with a count of what's waiting. For each team the most recent change wins; a typed list someone else changed is saved as a second copy. Database: `sql/upgrade-pick-offline.sql` (applied to the live database) |
 | 2.62 | 2026-12-27 | Saving for offline use is about three times faster: the start page saves four pages at a time, and what the pages share (team names, events, settings) is downloaded once per save instead of for every page |
