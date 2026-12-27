@@ -221,11 +221,14 @@ $('suCopy').onclick = async () => {
   catch { $('suLink').select(); msg('Copy the selected link', true); }
 };
 // New password for a login: opens a small box under it
-function passwordBox(u) {
-  const f = document.createElement('form'), i = document.createElement('input'), b = document.createElement('button');
+function passwordBox(u, link) {                               // link: the "Set a new password" link it replaced
+  const f = document.createElement('form'), i = document.createElement('input'), b = document.createElement('button'), no = document.createElement('button');
+  no.type = 'button'; no.className = 'act alt'; no.textContent = 'Cancel';
+  no.onclick = () => { f.replaceWith(link); link.focus(); };
+  f.onkeydown = e => { if (e.key === 'Escape') no.click(); };
   f.className = 'box'; f.style.marginTop = '8px'; i.type = 'text'; i.minLength = 8; i.required = true; i.autocomplete = 'off'; i.autocapitalize = 'off';
   b.className = 'act'; b.textContent = 'Set Password';
-  f.append(field('New password (8 or more)', i), document.createElement('br'), b);
+  f.append(field('New password (8 or more)', i), document.createElement('br'), b, no);
   f.onsubmit = e => { e.preventDefault(); run([b], async () => (await window.ScoutAccounts(sb, { action: 'set_password', email: u.email, password: i.value })).message); };
   return f;
 }
@@ -318,7 +321,7 @@ function render() {
     const who = signups.find(s => (s.email || '').toLowerCase() === (u.email || '').toLowerCase());
     if (who) { const n = document.createElement('div'); n.className = 'seen'; n.textContent = 'Signed up by ' + who.person + ', team ' + who.team_number; top.after(n); }
     const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'small'; pw.textContent = 'Set a new password';
-    pw.onclick = () => { pw.replaceWith(passwordBox(u)); };
+    pw.onclick = () => { const f = passwordBox(u, pw); pw.replaceWith(f); f.querySelector('input').focus(); };
     box.appendChild(pw);
     box.append(emailButton(u), linkButton(u));
     list.appendChild(box);
