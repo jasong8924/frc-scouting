@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| (not yet numbered) | 2026-12-26 | Fix a Scan: scans are listed in a table like Statistics, one row each. Tap a column to sort, or a scan to open its buttons (edit, remove, restore, count, move) and full notes. Match and pit scans get their own tables, removed and replaced scans are grayed out, and up to 1,000 show at once (was 300). The event picker no longer runs off the edge on phones |
 | (not yet numbered) | 2026-12-26 | New Edit Teams page (`app/teams.html`, start-page button, admins only): change a team's name, school or affiliation, town and notes, and name numbers that were scanned or posted to an event but have no name. Team numbers can't be changed. Notes show only on this page. Database: `sql/upgrade-edit-teams.sql` (applied to the live database) |
 | 2.59 | 2026-12-26 | New Password page (`app/password.html`): choose a password from an invite email, reset a forgotten one by email (**Forgot password?** on the sign-in box), or change your own (**Change Password** on the start page). Changing a password signs that login out on every other device. Needs email set up in Supabase (setup guide, step 4b) |
 | 2.59 | 2026-12-26 | Picklist: **Download Picklist** saves the event's teams (order, status, notes, overall numbers) and every saved typed list as one CSV file. Strategy and admin logins |

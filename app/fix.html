@@ -26,7 +26,7 @@
   .note { color: #7a5a5f; font-size: 13px; margin: 6px 0; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
-  #event { flex: 1 1 240px; } #team, #match { width: 100px; } #q { flex: 1 1 180px; }
+  #event { flex: 1 1 240px; min-width: 0; max-width: 100%; } #team, #match { width: 100px; } #q { flex: 1 1 180px; }
   button { font-size: 15px; padding: 8px 12px; border-radius: 6px; border: 0; cursor: pointer; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
@@ -34,13 +34,27 @@
   #login { display: none; background: #fffaf2; padding: 14px; border-radius: 10px; max-width: 420px; }
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
-  .scan { background: #f3eadf; border: 1px solid #e8dccf; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
-  .row1 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  /* same look as the Statistics table; it scrolls in its own box so the headings stay put */
+  .wrap { overflow: auto; max-height: 85vh; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; margin-bottom: 14px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
+  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #efe3d6; }
+  th { position: sticky; top: 0; background: #f3eadf; color: #6b4a4f; font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; z-index: 2; }
+  th.on { color: #2b1519; } th.on::after { content: ' \25BC'; font-size: 10px; } th.on.asc::after { content: ' \25B2'; }
+  th.l, td.l { text-align: left; }
+  /* team + match stay put while swiping sideways */
+  th:nth-child(1), td:nth-child(1) { position: sticky; left: 0; background: #f3eadf; text-align: left; font-weight: bold; z-index: 1; box-sizing: border-box; width: 72px; min-width: 72px; max-width: 72px; }
+  th:nth-child(2), td:nth-child(2) { position: sticky; left: 72px; background: #f3eadf; z-index: 1; }
+  th:nth-child(1), th:nth-child(2) { z-index: 3; }
+  tr.r { cursor: pointer; } tr.r:hover td, tr.r.open td { background: #efe3d6; }
+  tr.r:focus-visible { outline: 2px solid #7a1f2e; outline-offset: -2px; }
+  tr.off td { color: #a08d8f; }
+  td.txt { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  tr.det td { position: static; width: auto; max-width: none; padding: 0; text-align: left; white-space: normal; font-weight: normal; background: #fffaf2; }
+  .scan { position: sticky; left: 0; box-sizing: border-box; width: var(--w, 100%); padding: 10px 12px; }
+  h2 { font-size: 17px; margin: 12px 0 6px; }
   .tag { font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 4px; min-width: 72px; text-align: center; }
   .COUNTED { background: #166534; color: #dcfce7; } .REPLACED { background: #d8c6b8; color: #4a2a2f; }
   .REMOVED { background: #7f1d1d; color: #fee2e2; } .SUSPECT { background: #a16207; color: #fff; }
-  .what { font-weight: bold; font-size: 16px; }
-  .ev { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px; background: #e8d9cc; color: #5a1822; }
   .meta { color: #7a5a5f; font-size: 13px; }
   .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; margin: 8px 0; }
   .fgrid .f { min-width: 0; }
@@ -56,7 +70,7 @@
   .b-count { background: #166534; color: #fff; } .b-move { background: #dccdbf; color: #4a2a2f; }
   .acts select { font-size: 14px; padding: 6px; }
   #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
-  @media (max-width: 600px) { body { padding: 10px; } }
+  @media (max-width: 600px) { body { padding: 10px; } table { font-size: 14px; } th, td { padding: 8px 7px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -95,6 +109,7 @@
     <input id="q" type="search" placeholder="Search scout, notes, any text">
   </div>
   <div class="note" id="count"></div>
+  <div class="note">Tap a column to sort, or a scan to edit, remove, restore or move it.</div>
   <div id="list"></div>
 </div>
 
@@ -184,7 +199,7 @@ function fieldList(s) {
   const m = maps[s.kind === 'pit' ? 'pit' : 'match'];
   if (!m || !m.fields || !s.raw) return null;
   const parts = s.raw.split(','), extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
-  return m.fields.map(f => ({ label: f.label, type: f.type, wide: f.pos === m.greedy,
+  return m.fields.map(f => ({ name: f.name, label: f.label, type: f.type, wide: f.pos === m.greedy,
     value: (f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',') : (parts[f.pos - 1 + (m.greedy && f.pos > m.greedy ? extra : 0)] || '')).trim() }));
 }
 
@@ -218,7 +233,7 @@ function editScan(s, box, grid, fl) {
   const note = document.createElement('div'); note.className = 'why'; note.textContent = 'Change any value, then Save. The original stays on record, marked replaced.';
   acts.before(note);
   const save = document.createElement('button'); save.textContent = 'Save changes'; save.className = 'b-restore';
-  const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.onclick = () => draw();
+  const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.onclick = () => box.replaceWith(detail(s));
   acts.append(save, cancel);
   save.onclick = async () => {
     let bad = 0;
@@ -237,6 +252,25 @@ function editScan(s, box, grid, fl) {
   };
 }
 
+const LIMIT = 1000;
+let sort = store.get('fixSort', {});           // per kind: { match: { col, asc }, pit: { col, asc } }
+const opened = new Set();                       // scans whose details are showing
+const FIRST = ['scout_name', 'scouter', 'scout'];
+
+// Columns for one kind of scan: team, match, status, scout, every scanned value, then when it was scanned
+function columns(kind) {
+  const m = maps[kind], c = [{ key: 'team_number', label: 'Team', num: true, asc: true, get: s => s.team_number }];
+  if (kind === 'match') c.push({ key: 'match_number', label: 'Match', num: true, asc: true, get: s => s.match_number });
+  c.push({ key: '_status', label: 'Status', l: true, asc: true, get: statusOf });
+  if (eventKey === '*') c.push({ key: '_event', label: 'Event', l: true, asc: true, get: s => s.event_key });
+  const fields = (m && m.fields || []).filter(f => f.name !== 'team_number' && f.name !== 'match_number');
+  for (const f of [...fields.filter(f => FIRST.includes(f.name)), ...fields.filter(f => !FIRST.includes(f.name))])
+    c.push({ key: f.name, label: f.label, num: f.type !== 'text', l: f.type === 'text', txt: f.type === 'text', asc: f.type === 'text', get: (s, v) => v[f.name] });
+  if (!fields.length) c.push({ key: '_raw', label: 'Scan', l: true, txt: true, asc: true, get: s => s.raw });
+  c.push({ key: '_when', label: 'Scanned', get: s => s.id, show: s => when(s.client_ts || s.scanned_at) });
+  return c;
+}
+
 function draw() {
   const team = $('team').value.trim(), match = $('match').value.trim(), kind = $('kind').value, st = $('status').value;
   const q = $('q').value.trim().toLowerCase();
@@ -244,57 +278,100 @@ function draw() {
     (!team || String(s.team_number ?? '') === team) && (!match || String(s.match_number ?? '') === match) &&
     (!kind || s.kind === kind) && (!st || statusOf(s) === st) &&
     (!q || (s.raw + ' ' + JSON.stringify(s.data || {})).toLowerCase().includes(q)));
-  $('count').textContent = shown.length + ' of ' + scans.length + ' scans ' + (eventKey === '*' ? 'across all events' : 'at ' + eventKey) + ', newest first.';
+  $('count').textContent = shown.length + ' of ' + scans.length + ' scans ' + (eventKey === '*' ? 'across all events' : 'at ' + eventKey) + '.';
   const list = $('list'); list.innerHTML = '';
-  for (const s of shown.slice(0, 300)) {
-    const may = canFix && (!myEvent || s.event_key === myEvent);
-    const st = statusOf(s);
-    const box = document.createElement('div'); box.className = 'scan';
-    const scout = s.data?.scout_name || s.data?.scouter || s.data?.robot_name || '';
-    box.innerHTML = '<div class="row1"><span class="tag"></span><span class="ev"></span><span class="what"></span><span class="meta"></span></div>' +
-                    '<div class="why"></div><div class="raw"></div><div class="acts"></div>';
-    const tag = box.querySelector('.tag'); tag.className = 'tag ' + st; tag.textContent = st;
-    box.querySelector('.ev').textContent = s.event_key || 'No event';
-    box.querySelector('.what').textContent = whatOf(s);
-    box.querySelector('.meta').textContent = [scout, when(s.client_ts || s.scanned_at), s.station, '#' + s.id].filter(Boolean).join(' · ');
-    const why = st === 'REPLACED' ? 'Replaced by scan #' + s.replaced_by + ' (a newer scan of the same robot)'
-              : st === 'REMOVED' ? 'Removed from stats' : st === 'SUSPECT' ? 'Suspect: ' + s.suspect + ', not counted' : '';
-    box.querySelector('.why').textContent = why;
-    box.querySelector('.raw').textContent = s.raw;
-    const fl = fieldList(s);
-    if (fl) {
-      const grid = document.createElement('div'); grid.className = 'fgrid';
-      for (const f of fl) {
-        const c = document.createElement('div'); c.className = 'f' + (f.wide || f.value.length > 24 ? ' wide' : '');
-        const l = document.createElement('div'); l.className = 'fl'; l.textContent = f.label;
-        const v = document.createElement('div'); v.className = 'fv'; v.textContent = f.value === '' ? '-' : f.value;
-        c.append(l, v); grid.appendChild(c);
-      }
-      box.querySelector('.raw').before(grid);
-      if (may && (st === 'COUNTED' || st === 'SUSPECT')) box._edit = () => editScan(s, box, grid, fl);
-    }
-    const acts = box.querySelector('.acts');
-    if (box._edit) { const eb = document.createElement('button'); eb.textContent = 'Edit values'; eb.onclick = box._edit; acts.appendChild(eb); }
-    const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.disabled = !may; b.onclick = fn; acts.appendChild(b); };
-    if (st === 'COUNTED' || st === 'SUSPECT')
-      btn('Remove from stats', 'b-remove', () => act(s, 'remove_scan', 'Remove ' + whatOf(s) + ' from the stats? It stays in the record and can be restored.'));
-    if (st === 'SUSPECT')
-      btn('Count it', 'b-count', () => act(s, 'accept_scan', 'Count ' + whatOf(s) + ' in the stats? Only do this if the scan really is right.'));
-    if (st === 'REMOVED' || st === 'REPLACED')
-      btn('Restore', 'b-restore', () => act(s, 'restore_scan', 'Put ' + whatOf(s) + ' back into the stats?' +
-        (st === 'REPLACED' ? ' The scan that replaced it stays counted too (for a match, both are averaged).' : '')));
-    // move to another event
-    const others = events.filter(e => e.event_key !== s.event_key);
-    if (others.length && !myEvent) {
-      const sel = document.createElement('select'); sel.disabled = !canFix;
-      sel.innerHTML = '<option value="">Move to event...</option>' + others.map(e => '<option></option>').join('');
-      others.forEach((e, i) => { sel.options[i + 1].value = e.event_key; sel.options[i + 1].textContent = e.event_key; });
-      sel.onchange = () => { const to = sel.value; sel.value = ''; if (to) move(s, to); };
-      acts.appendChild(sel);
-    }
-    list.appendChild(box);
+  const kinds = [['match', 'Match scans', shown.filter(s => s.kind !== 'pit')], ['pit', 'Pit scans', shown.filter(s => s.kind === 'pit')]].filter(k => k[2].length);
+  for (const [k, title, rows] of kinds) {
+    if (kinds.length > 1) { const h = document.createElement('h2'); h.textContent = title + ' (' + rows.length + ')'; list.appendChild(h); }
+    list.appendChild(table(k, rows));
+    if (rows.length > LIMIT) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Showing the first ' + LIMIT + '. Narrow the filters to see others.'; list.appendChild(n); }
   }
-  if (shown.length > 300) { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'Showing the newest 300. Narrow the filters to see others.'; list.appendChild(n); }
+  fit();
+}
+
+function table(kind, rows) {
+  const cols = columns(kind), by = cols.find(c => c.key === (sort[kind] || {}).col) || cols[cols.length - 1];
+  const asc = by.key === (sort[kind] || {}).col ? sort[kind].asc : false;
+  const wrap = document.createElement('div'); wrap.className = 'wrap';
+  const t = document.createElement('table'), head = t.createTHead().insertRow(), body = t.createTBody(); wrap.appendChild(t);
+  for (const c of cols) {
+    const th = document.createElement('th'); th.textContent = c.label;
+    th.className = (c.l ? 'l' : '') + (c === by ? ' on' + (asc ? ' asc' : '') : '');
+    th.onclick = () => { sort[kind] = { col: c.key, asc: c === by ? !asc : !!c.asc }; store.set('fixSort', sort); draw(); };
+    head.appendChild(th);
+  }
+  const items = rows.map(s => ({ s, v: Object.fromEntries((fieldList(s) || []).map(f => [f.name, f.value])) }));
+  const blank = x => x == null || x === '';
+  items.sort((a, b) => {
+    const x = by.get(a.s, a.v), y = by.get(b.s, b.v);
+    if (blank(x) || blank(y)) return blank(x) - blank(y) || b.s.id - a.s.id;       // blanks last either way
+    const nx = Number(x), ny = Number(y), d = by.l || isNaN(nx) || isNaN(ny) ? String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }) : nx - ny;
+    return (asc ? d : -d) || b.s.id - a.s.id;
+  });
+  for (const { s, v } of items.slice(0, LIMIT)) {
+    const st = statusOf(s), tr = body.insertRow(); tr.tabIndex = 0;
+    tr.className = 'r' + (st === 'REMOVED' || st === 'REPLACED' ? ' off' : '');
+    for (const c of cols) {
+      const td = tr.insertCell(), x = c.show ? c.show(s) : c.get(s, v);
+      td.className = (c.l ? 'l' : '') + (c.txt ? ' txt' : '');
+      if (c.key === '_status') { const g = document.createElement('span'); g.className = 'tag ' + st; g.textContent = st; td.appendChild(g); continue; }
+      td.textContent = blank(x) ? '-' : x; if (c.txt && !blank(x)) td.title = x;
+    }
+    const show = () => { const d = document.createElement('tr'); d.className = 'det'; const td = d.insertCell(); td.colSpan = cols.length; td.appendChild(detail(s)); tr.after(d); tr.classList.add('open'); tr.setAttribute('aria-expanded', 'true'); };
+    const toggle = () => {
+      if (opened.delete(s.id)) { tr.nextSibling.remove(); tr.classList.remove('open'); tr.setAttribute('aria-expanded', 'false'); }
+      else { opened.add(s.id); show(); }
+    };
+    tr.setAttribute('aria-expanded', 'false');
+    tr.onclick = () => { if (!String(getSelection())) toggle(); };
+    tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    if (opened.has(s.id)) show();
+  }
+  return wrap;
+}
+
+// Keep the open details as wide as the visible part of the table
+function fit() { for (const w of document.querySelectorAll('.wrap')) w.style.setProperty('--w', w.clientWidth + 'px'); }
+window.addEventListener('resize', fit);
+
+// What opens under a scan: why it isn't counted, its full text, and the buttons
+function detail(s) {
+  const may = canFix && (!myEvent || s.event_key === myEvent);
+  const st = statusOf(s);
+  const box = document.createElement('div'); box.className = 'scan';
+  box.innerHTML = '<div class="meta"></div><div class="why"></div><div class="fgrid"></div><div class="raw"></div><div class="acts"></div>';
+  box.querySelector('.meta').textContent = [whatOf(s), s.event_key || 'No event', s.station, 'scan #' + s.id].filter(Boolean).join(' \u00B7 ');
+  box.querySelector('.why').textContent = st === 'REPLACED' ? 'Replaced by scan #' + s.replaced_by + ' (a newer scan of the same robot)'
+            : st === 'REMOVED' ? 'Removed from stats' : st === 'SUSPECT' ? 'Suspect: ' + s.suspect + ', not counted' : '';
+  box.querySelector('.raw').textContent = s.raw;
+  const fl = fieldList(s), grid = box.querySelector('.fgrid');
+  for (const f of (fl || []).filter(f => f.value && (f.wide || f.value.length > 24))) {   // long text is cut short in the table
+    const c = document.createElement('div'); c.className = 'f wide';
+    const l = document.createElement('div'); l.className = 'fl'; l.textContent = f.label;
+    const v = document.createElement('div'); v.className = 'fv'; v.textContent = f.value;
+    c.append(l, v); grid.appendChild(c);
+  }
+  if (fl && may && (st === 'COUNTED' || st === 'SUSPECT')) box._edit = () => editScan(s, box, grid, fl);
+  const acts = box.querySelector('.acts');
+  if (box._edit) { const eb = document.createElement('button'); eb.textContent = 'Edit values'; eb.onclick = box._edit; acts.appendChild(eb); }
+  const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.disabled = !may; b.onclick = fn; acts.appendChild(b); };
+  if (st === 'COUNTED' || st === 'SUSPECT')
+    btn('Remove from stats', 'b-remove', () => act(s, 'remove_scan', 'Remove ' + whatOf(s) + ' from the stats? It stays in the record and can be restored.'));
+  if (st === 'SUSPECT')
+    btn('Count it', 'b-count', () => act(s, 'accept_scan', 'Count ' + whatOf(s) + ' in the stats? Only do this if the scan really is right.'));
+  if (st === 'REMOVED' || st === 'REPLACED')
+    btn('Restore', 'b-restore', () => act(s, 'restore_scan', 'Put ' + whatOf(s) + ' back into the stats?' +
+      (st === 'REPLACED' ? ' The scan that replaced it stays counted too (for a match, both are averaged).' : '')));
+  // move to another event
+  const others = events.filter(e => e.event_key !== s.event_key);
+  if (others.length && !myEvent) {
+    const sel = document.createElement('select'); sel.disabled = !canFix;
+    sel.innerHTML = '<option value="">Move to event...</option>' + others.map(e => '<option></option>').join('');
+    others.forEach((e, i) => { sel.options[i + 1].value = e.event_key; sel.options[i + 1].textContent = e.event_key; });
+    sel.onchange = () => { const to = sel.value; sel.value = ''; if (to) move(s, to); };
+    acts.appendChild(sel);
+  }
+  return box;
 }
 
 async function act(s, fn, question) {
