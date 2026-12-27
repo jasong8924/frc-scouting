@@ -57,7 +57,11 @@ Create:
 Skip this if admins will set everyone's password on **User Admin**. Signed-in people can change their
 own password (start page > **Change Password**) without it.
 
-1. **Authentication** > **Emails** > **SMTP Settings**: enter your mail server.
+**The templates below are a manual step.** `install.sql` and app updates don't touch them, so paste them into
+the Supabase dashboard yourself. You need the sign-up link for `CODE`, so finish step 6 and sign in to the app first.
+
+1. **Authentication** > **Emails** > **SMTP Settings**: enter your own mail server. Do this before the templates: on
+   the Free plan, projects created since June 3, 2026 can't edit them while using Supabase's built-in email.
 2. **Authentication** > **URL Configuration**: set **Site URL** to your app's address, ending in `/app/`.
 3. **Authentication** > **Emails** > **Templates**: in **Invite user** and **Reset password**, replace the
    link `{{ .ConfirmationURL }}` with the ones below. Use your app's address, and for `CODE` the text after
