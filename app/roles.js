@@ -40,7 +40,7 @@
   if (lib.createClient !== wrapped) window.supabase = Object.assign({}, lib, { createClient: wrapped });
 })();
 
-// ---- Logins: sign up, create, set password, decline (the "accounts" Edge Function) ----
+// ---- Logins: sign up, create, set password, decline, disable (the "accounts" Edge Function) ----
 window.ScoutAccounts = async function (sb, body) {
   const { data, error } = await sb.functions.invoke('accounts', { body });
   if (!error) return data;

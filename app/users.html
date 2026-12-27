@@ -37,6 +37,8 @@
   .roles button.on { background: #7a1f2e; border-color: #7a1f2e; color: #fff; }
   .roles button.on::before { content: '\2713  '; }
   .roles button:disabled { opacity: .5; cursor: wait; }
+  .user.off { background: #ece7e1; border-color: #cfc6bc; } .user.off .email { color: #7a5a5f; }
+  .offTag { font-size: 13px; color: #991b1b; margin-top: 6px; }
   .none { font-size: 13px; color: #b45309; margin-top: 6px; }
   table.legend { border-collapse: collapse; font-size: 14px; margin: 6px 0 14px; max-width: 820px; }
   table.legend td { padding: 4px 10px 4px 0; vertical-align: top; } table.legend td:first-child { font-weight: bold; white-space: nowrap; }
@@ -147,7 +149,8 @@ async function load() {
 }
 
 // ---- Sign-ups waiting for an answer ----
-const waiting = () => signups.filter(s => s.status !== 'approved');
+const isOff = email => users.some(u => u.disabled_at && (u.email || '').toLowerCase() === (email || '').toLowerCase());
+const waiting = () => signups.filter(s => s.status !== 'approved' && !isOff(s.email));
 const field = (label, el) => { const l = document.createElement('label'); l.append(label, el); return l; };
 function eventOptions(s) {
   s.add(new Option('Picks the event on the Scan Station', ''));
@@ -178,7 +181,7 @@ function renderWaiting() {
     });
     no.onclick = () => { if (confirm('Decline ' + s.email + ' (team ' + s.team_number + ')?\n\nIts login is deleted. They can sign up again later.'))
       run([ok, no], async () => (await window.ScoutAccounts(sb, { action: 'decline', user_id: s.user_id })).message); };
-    row.append(ok, no); box.append(field('Role', role), evL, row); list.appendChild(box);
+    row.append(ok, no, disableButton(s)); box.append(field('Role', role), evL, row); list.appendChild(box);
   }
 }
 async function run(buttons, work) {
@@ -261,11 +264,27 @@ function linkButton(u) {
   return b;
 }
 
+// Disable: can't sign in, see data, or sign up again with that email. Enable puts it back as it was.
+const stamp = t => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+function disableButton(u) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'act alt'; b.textContent = 'Disable';
+  b.onclick = () => { if (confirm('Disable ' + u.email + '?\n\nIt can\'t sign in or see any data, and nobody can sign up again with that email. Its scans stay. You can enable it again later.'))
+    run([b], async () => (await window.ScoutAccounts(sb, { action: 'disable', email: u.email })).message); };
+  return b;
+}
+function enableButton(u) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'act alt'; b.textContent = 'Enable';
+  b.onclick = () => { if (confirm('Enable ' + u.email + ' again?\n\nIt can sign in with its old password' + ((u.roles || []).length ? ' and gets these roles back: ' + u.roles.join(', ') : '') + '.'))
+    run([b], async () => (await window.ScoutAccounts(sb, { action: 'enable', email: u.email })).message); };
+  return b;
+}
+
 function render() {
   const q = $('filter').value.trim().toLowerCase(), list = $('list');
   list.textContent = '';
   const hold = new Set(waiting().map(s => (s.email || '').toLowerCase()));
-  for (const u of users) {
+  const on = users.filter(u => !u.disabled_at), off = users.filter(u => u.disabled_at);
+  for (const u of [...on, ...off]) {                          // disabled logins go last
     if (hold.has((u.email || '').toLowerCase())) continue;      // listed above
     if (q && !(u.email || '').toLowerCase().includes(q) && !(u.display_name || '').toLowerCase().includes(q)) continue;
     const box = document.createElement('div'); box.className = 'user' + ((u.email || '').toLowerCase() === me ? ' me' : '');
@@ -273,8 +292,14 @@ function render() {
     const em = document.createElement('div'); em.className = 'email'; em.textContent = u.email;
     if (u.display_name) { const s = document.createElement('small'); s.textContent = ' · ' + u.display_name; em.appendChild(s); }
     if ((u.email || '').toLowerCase() === me) { const s = document.createElement('small'); s.textContent = ' (you)'; em.appendChild(s); }
-    const seen = document.createElement('div'); seen.className = 'seen'; seen.textContent = when(u.last_sign_in_at);
+    const seen = document.createElement('div'); seen.className = 'seen';
+    seen.textContent = (u.created_at ? 'created ' + stamp(u.created_at) + ' · ' : '') + when(u.last_sign_in_at);
     top.append(em, seen);
+    if (u.disabled_at) {
+      const t = document.createElement('div'); t.className = 'offTag';
+      t.textContent = 'Disabled ' + stamp(u.disabled_at) + (u.disabled_by ? ' by ' + u.disabled_by : '') + ((u.roles || []).length ? '. Roles it had: ' + u.roles.join(', ') : '');
+      box.classList.add('off'); box.append(top, t, enableButton(u)); list.appendChild(box); continue;
+    }
     const roles = document.createElement('div'); roles.className = 'roles';
     for (const r of ROLES) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = r;
@@ -292,6 +317,7 @@ function render() {
     pw.onclick = () => { pw.replaceWith(passwordBox(u)); };
     box.appendChild(pw);
     box.append(emailButton(u), linkButton(u));
+    if ((u.email || '').toLowerCase() !== me) { const d = document.createElement('div'); d.append(disableButton(u)); box.append(d); }
     list.appendChild(box);
   }
 }

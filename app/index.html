@@ -376,7 +376,7 @@
     try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('pickDrafts'); } catch {}
     window.ScoutRoles.clear();
     const res = await sb.auth.signInWithPassword({ email, password });
-    if (res.error) { authMsg('Sign-in failed: ' + res.error.message, 'bad'); return; }
+    if (res.error) { authMsg(res.error.code === 'user_banned' || /banned/i.test(res.error.message) ? 'This login has been disabled. Ask an admin if you still need it.' : 'Sign-in failed: ' + res.error.message, 'bad'); return; }
     cfg.email = email; store.set('cfg', cfg);
     authMsg('Signed in.', 'ok');
     location.reload();

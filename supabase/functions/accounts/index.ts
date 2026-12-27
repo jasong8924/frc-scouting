@@ -3,6 +3,7 @@
 //   create        admin: make a login that works right away
 //   set_password  admin: give a login a new password
 //   decline       admin: turn down a sign-up and delete its login
+//   disable       admin: block a login (its email can't sign in or sign up again); enable undoes it
 // Deploy with "Verify JWT" OFF: people signing up have no login yet. Every admin action below is
 // checked by the database using the caller's own sign-in.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
@@ -97,6 +98,18 @@ Deno.serve(async (req) => {
       const r = await root.auth.admin.deleteUser(b.user_id);
       if (r.error) throw new Refused("Declined, but the login couldn't be deleted: " + r.error.message);
       return reply({ ok: true, message: 'Sign-up declined and its login deleted' });
+    }
+    if (b.action === 'disable' || b.action === 'enable') {
+      const off = b.action === 'disable', who = email(b.email);
+      const { data: id, error } = await me.rpc('set_login_disabled', { p_email: who, p_disabled: off });
+      if (error) throw new Refused(error.message);
+      const r = await root.auth.admin.updateUserById(id, { ban_duration: off ? '876000h' : 'none' });    // 100 years
+      if (r.error) {
+        if (off) throw new Refused(who + " can't see any data now, but its sign-in couldn't be blocked. Tap Disable again. (" + r.error.message + ')');
+        await me.rpc('set_login_disabled', { p_email: who, p_disabled: true });                            // leave it as it was
+        throw new Refused("Couldn't enable " + who + ': ' + r.error.message);
+      }
+      return reply({ ok: true, message: who + (off ? ' is disabled' : ' is enabled again, with the roles it had') });
     }
     return reply({ error: 'Unknown action' }, 400);
   } catch (e) {

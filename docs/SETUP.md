@@ -166,7 +166,9 @@ which events are marked **This weekend**, and each scanning login has its own ev
    opens up on its own within about 20 seconds.
 
 Sign-ups don't send any email, so nobody is notified and email addresses aren't checked: approve only
-people you recognize. **Decline** deletes the login.
+people you recognize. **Decline** deletes the login, and that email can sign up again later.
+**Disable** (on a sign-up, or on any login in the list) blocks it instead: it can't sign in or see any
+data, and its email can't sign up again. Its scans stay, and **Enable** puts it back as it was.
 
 ### Two events on the same weekend, or partner teams scanning for you
 
