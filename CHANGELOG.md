@@ -9,7 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
-| (not yet numbered) | 2026-12-26 | Scan Station: a station name is required. It asks once per device, starting with the login's team number. Without a name nothing is saved, and a scan gets a clear "Enter a station name first" message. The name can be changed under Station but not left blank |
+| 2.61 | 2026-12-26 | User Admin: **Resend email** on any login that has never signed in. It emails a link to choose a password, which also confirms the address |
+| 2.61 | 2026-12-26 | Scan Station: a station name is required. It asks once per device, starting with the login's team number. Without a name nothing is saved, and a scan gets a clear "Enter a station name first" message. The name can be changed under Station but not left blank |
 | 2.60 | 2026-12-26 | "Us" now follows the login: a partner team sees its own team marked on Match Plan, Match Results, Team Overview, Statistics, Charts and Picklist, instead of the database's team. It uses the team number from sign-up; User Admin has a team number box for each login and on Add a login. Database: `sql/upgrade-login-teams.sql` (applied to the live database) |
 | 2.60 | 2026-12-26 | Fix a Scan: scans are listed in a table like Statistics, one row each. Tap a column to sort, or a scan to open its buttons (edit, remove, restore, count, move) and full notes. Match and pit scans get their own tables, removed and replaced scans are grayed out, and up to 1,000 show at once (was 300). The event picker no longer runs off the edge on phones |
 | 2.60 | 2026-12-26 | New Edit Teams page (`app/teams.html`, start-page button, admins only): change a team's name, school or affiliation, town and notes, and name numbers that were scanned or posted to an event but have no name. Team numbers can't be changed. Notes show only on this page. Database: `sql/upgrade-edit-teams.sql` (applied to the live database) |

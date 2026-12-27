@@ -103,7 +103,7 @@
   <input id="filter" type="text" placeholder="Find a login" autocapitalize="off">
   <div id="list"></div>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.60 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.61 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const ROLES = ['scanner', 'viewer', 'scout_lead', 'strategy', 'admin'];
@@ -222,6 +222,22 @@ function passwordBox(u) {
   return f;
 }
 
+// For a login that has never been used: emails a link to choose a password. Opening it also confirms
+// the address. (Supabase's own confirm email can't be resent while its sign-ups are turned off.)
+function emailButton(u) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.textContent = 'Resend email';
+  b.onclick = async () => {
+    if (!confirm('Email ' + u.email + ' a link to choose a password?\n\nIt also confirms their address. An earlier link stops working.')) return;
+    b.disabled = true; msg('Sending...');
+    let error; try { ({ error } = await sb.auth.resetPasswordForEmail(u.email)); } catch (x) { error = x; }
+    b.disabled = false;
+    if (error) msg(error.status === 429 ? 'Too many emails were sent just now. Wait a few minutes and try again.' : "Couldn't send the email: " + error.message, true);
+    else msg('Email sent to ' + u.email + '. If it doesn\'t arrive, have them check their junk folder.');
+  };
+  return b;
+}
+
 function render() {
   const q = $('filter').value.trim().toLowerCase(), list = $('list');
   list.textContent = '';
@@ -252,6 +268,7 @@ function render() {
     const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'small'; pw.textContent = 'Set a new password';
     pw.onclick = () => { pw.replaceWith(passwordBox(u)); };
     box.appendChild(pw);
+    if (!u.last_sign_in_at) box.appendChild(emailButton(u));
     list.appendChild(box);
   }
 }
