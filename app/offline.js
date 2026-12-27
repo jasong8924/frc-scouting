@@ -135,6 +135,12 @@
     });
   }
   async function answer(key, args) {
+    // Background save: many pages ask for the same things (teams, events, settings). Whatever this
+    // save already fetched is used again; anything older is fetched fresh.
+    if (key && window.name === 'offlineSave') {
+      const hit = await saved(key), run = +localStorage.getItem('savedRun') || 0;
+      if (hit && run && +hit.headers.get('x-saved-at') >= run) return hit;
+    }
     // Already known to be offline: answer from the saved copy without waiting
     if (key && offline()) {
       const hit = await saved(key);

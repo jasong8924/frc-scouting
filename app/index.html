@@ -193,10 +193,12 @@
     try {
       progress(1, 'Saving for offline use');
       const list = await saveList(all), n = list.length;
-      for (let i = 0; i < n && navigator.onLine; i++) {
-        progress((i + 0.3) / n * 100, 'Saving ' + list[i][1] + ' (' + (i + 1) + ' of ' + n + ')');
-        await saveOne(list[i][0]);
-      }
+      // four pages at a time; reads they share are fetched once per save (see offline.js)
+      let next = 1, done = 0;
+      const step = async i => { await saveOne(list[i][0]); done++; progress(done / n * 100, 'Saved ' + list[i][1] + ' (' + done + ' of ' + n + ')'); };
+      if (n) await step(0);                // first page alone: it saves what the others share
+      const worker = async () => { while (next < n && navigator.onLine) await step(next++); };
+      await Promise.all(Array.from({ length: 4 }, worker));
       if (all && n && navigator.onLine) try { localStorage.setItem('savedOld', String(Date.now())); } catch {}
       progress(100, navigator.onLine ? 'Saved for offline use' : 'Connection lost before everything was saved');
     } catch { progress(100, 'Could not save everything. Try Save now again.'); }
