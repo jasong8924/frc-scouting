@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| (not yet numbered) | 2026-12-26 | User Admin: **Resend email** is now **Email a password link** and is on every login, not just ones that have never signed in |
 | 2.61 | 2026-12-26 | User Admin: **Resend email** on any login that has never signed in. It emails a link to choose a password, which also confirms the address |
 | 2.61 | 2026-12-26 | Scan Station: a station name is required. It asks once per device, starting with the login's team number. Without a name nothing is saved, and a scan gets a clear "Enter a station name first" message. The name can be changed under Station but not left blank |
 | 2.60 | 2026-12-26 | "Us" now follows the login: a partner team sees its own team marked on Match Plan, Match Results, Team Overview, Statistics, Charts and Picklist, instead of the database's team. It uses the team number from sign-up; User Admin has a team number box for each login and on Add a login. Database: `sql/upgrade-login-teams.sql` (applied to the live database) |

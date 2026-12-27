@@ -68,8 +68,9 @@ own password (start page > **Change Password**) without it.
 
 Someone invited from Supabase has no role, so they see no data until an admin gives them one on **User Admin**.
 
-If someone never got their email, open **User Admin** and click **Resend email** under their login. It shows on
-logins that have never signed in, and sends the **Reset password** email, which also confirms the address.
+If someone never got their email, open **User Admin** and click **Email a password link** under their login.
+It sends the **Reset password** email, and using the link also confirms the address. It works for a forgotten
+password too.
 
 ## 5. Give everyone roles
 

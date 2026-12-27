@@ -222,13 +222,14 @@ function passwordBox(u) {
   return f;
 }
 
-// For a login that has never been used: emails a link to choose a password. Opening it also confirms
-// the address. (Supabase's own confirm email can't be resent while its sign-ups are turned off.)
+// Emails a link to choose a password. Using it also confirms the address, so it works for someone who
+// never got their first email. (Supabase's own confirm email can't be resent while sign-ups are off.)
 function emailButton(u) {
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.textContent = 'Resend email';
+  b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.textContent = 'Email a password link';
   b.onclick = async () => {
-    if (!confirm('Email ' + u.email + ' a link to choose a password?\n\nIt also confirms their address. An earlier link stops working.')) return;
+    if (!confirm('Email ' + u.email + ' a link to choose a password?\n\n' + (u.last_sign_in_at ? 'Their current password works until they save a new one. Then every other device using this login has to sign in again.'
+      : 'Using it also confirms their address.') + ' Any earlier link stops working.')) return;
     b.disabled = true; msg('Sending...');
     let error; try { ({ error } = await sb.auth.resetPasswordForEmail(u.email)); } catch (x) { error = x; }
     b.disabled = false;
@@ -268,7 +269,7 @@ function render() {
     const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'small'; pw.textContent = 'Set a new password';
     pw.onclick = () => { pw.replaceWith(passwordBox(u)); };
     box.appendChild(pw);
-    if (!u.last_sign_in_at) box.appendChild(emailButton(u));
+    box.appendChild(emailButton(u));
     list.appendChild(box);
   }
 }
