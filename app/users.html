@@ -62,6 +62,7 @@
   .small { font-size: 13px; background: none; border: 0; padding: 0; color: #7a1f2e; text-decoration: underline; cursor: pointer; margin-top: 10px; }
   .teamPick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: #6b4a4f; }
   .teamPick input { width: 76px; font-size: 16px; padding: 6px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; box-sizing: border-box; } .teamPick .act { margin: 0; }
+  .own { margin-top: 6px; padding: 8px 10px; border: 1px solid #d97706; border-radius: 8px; background: #fdf0cf; color: #6b3f05; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -73,9 +74,9 @@
   <summary>What each role can do</summary>
   <table class="legend">
     <tr><td>scanner</td><td>The Scan Station tablet: scans QR codes, Statistics, Charts, Team Overview, fixes scans as it scans</td></tr>
-    <tr><td>viewer</td><td>Teammates: read-only Statistics, Charts, Team Overview, Match Planning and Picklist</td></tr>
+    <tr><td>viewer</td><td>Teammates: read-only Statistics, Charts, Team Overview, Match Planning and their own team's Picklist</td></tr>
     <tr><td>scout_lead</td><td>Scouting lead: everything a viewer sees, plus Fix a Scan and Advanced Settings</td></tr>
-    <tr><td>strategy</td><td>Drive team / strategy: everything a viewer sees, plus can change the Picklist</td></tr>
+    <tr><td>strategy</td><td>Drive team / strategy: everything a viewer sees, plus can change their own team's Picklist. Give this to a partner team that wants its own picks</td></tr>
     <tr><td>admin</td><td>Mentors: everything, including this page</td></tr>
   </table>
 </details>
@@ -99,7 +100,7 @@
       <input id="suLink" type="text" readonly style="width:100%"><button class="act" id="suCopy" type="button">Copy Link</button></div>
   </details>
   <h2>Logins</h2>
-  <div class="note">Tap a role to give it or take it away. The team number is the team marked "us" when that login looks at matches and stats.</div>
+  <div class="note">Tap a role to give it or take it away. The team number is the team marked "us", and the team whose picklist that login sees.</div>
   <input id="filter" type="text" placeholder="Find a login" autocapitalize="off">
   <div id="list"></div>
 </div>
@@ -163,6 +164,7 @@ function renderWaiting() {
     add('email', 'Team ' + s.team_number + (nick ? ' ' + nick : ''));
     add('', s.person + ' · ' + s.email);
     if (s.note) add('note', '"' + s.note + '"');
+    if (s.team_number === dbTeam) add('own', 'This person says they are on your own team. Any role except scanner lets them see your picklist, so be sure you know them.');
     add('seen', 'Asked ' + new Date(s.requested_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }));
     const role = document.createElement('select'); for (const r of ROLES) if (r !== 'admin') role.add(new Option(r, r));
     const ev = document.createElement('select'); ev.add(new Option('Choose...', '?')); eventOptions(ev);
@@ -294,7 +296,7 @@ function render() {
   }
 }
 
-// The team this login belongs to: marked "us" on its pages. Empty puts it back to the usual one.
+// The team this login belongs to: marked "us" on its pages, and whose picklist it sees. Empty puts it back to the usual one.
 const validTeam = t => /^\d{1,5}$/.test(t) && +t > 0;
 function teamBox(u) {
   const f = document.createElement('form'), l = document.createElement('label'), i = document.createElement('input'), b = document.createElement('button'), nick = document.createElement('span');
@@ -306,6 +308,8 @@ function teamBox(u) {
   f.onsubmit = e => {
     e.preventDefault(); const t = i.value.trim();
     if (t && !validTeam(t)) { msg('Enter a team number, like 1712.', true); return; }
+    const to = t ? +t : null;
+    if (!confirm(u.email + ' will see ' + (to ? 'Team ' + to + '\'s' : 'its usual team\'s') + ' picklist and lists' + (was ? ' instead of Team ' + was + '\'s' : '') + '. Change it?')) return;
     run([b], async () => { const { data, error } = await sb.rpc('set_user_team', { p_email: u.email, p_team: t ? +t : null }); if (error) throw error; return data; });
   };
   return f;

@@ -1,6 +1,6 @@
 -- ---------- Which team each login belongs to ("us" on the pages follows the login) ----------
 -- The team is, in order: the one an admin set on the User Admin page, the one given at sign-up, or
--- the database's own team. It only changes what is marked "us", never what a login may see. Safe to re-run.
+-- the database's own team. It decides what is marked "us" and whose picklist the login sees (upgrade-team-picks.sql). Safe to re-run.
 create table if not exists public.user_teams (
   user_id     uuid primary key references auth.users(id) on delete cascade,
   team_number int  not null check (team_number between 1 and 99999),

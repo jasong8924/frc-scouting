@@ -91,7 +91,7 @@
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="picks"></nav></div>
 <div id="who" class="note whoLine"></div>
 <div class="head"><h1 id="title">Picklist</h1><button id="dl" class="edit" type="button" style="display:none">Download Picklist</button></div>
-<div class="sub" id="sub">Our pick order for alliance selection, shared by every device.</div>
+<div class="sub" id="sub">Your team's pick order for alliance selection. Other teams can't see it.</div>
 
 <div id="msg"></div>
 
@@ -133,7 +133,7 @@
       </div>
       <div id="padMsg" role="status"></div>
       <textarea id="padBody" maxlength="20000" placeholder="Type your list here" aria-label="List"></textarea>
-      <div class="note" style="margin:0">Only strategy and admin logins can see these lists.</div>
+      <div class="note" style="margin:0"><span id="padWho">Only strategy and admin logins can see these lists.</span></div>
     </aside>
   </div>
 </div>
@@ -180,10 +180,15 @@ async function start() {
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   views = t;
   [myTeam] = await Promise.all([ScoutTeams.mine(sb, t.team_number), ScoutTeams.load(sb)]);
+  // each team has its own picklist and lists (the database only gives this login its own team's)
+  if (myTeam) {
+    $('title').textContent = 'Team ' + myTeam + ' Picklist';
+    $('padWho').textContent = 'Only Team ' + myTeam + '\'s strategy and admin logins can see these lists.';
+  }
   document.querySelectorAll('.edit').forEach(e => e.style.display = canEdit ? '' : 'none');
   $('mode').textContent = canEdit
     ? 'Check a team to add it to the list open in Our Lists, then tap Save List. Avail / Taken / Rejected and notes save right away.'
-    : 'View only. Strategy and admin logins can change the list.';
+    : 'View only. ' + (myTeam ? 'Team ' + myTeam + '\'s strategy' : 'Strategy') + ' and admin logins can change the list.';
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) {
     const o = document.createElement('option'); o.value = e.event_key;
@@ -529,7 +534,7 @@ $('dl').addEventListener('click', async () => {
     const noTable = error && /PGRST205|42P01/.test(error.code || '');
     if (error && !noTable) { msg('Not downloaded: ' + error.message, true); return; }
     const when = window.dataTime ? window.dataTime() : new Date(), name = $('event').selectedOptions[0]?.textContent.replace(' (this weekend)', '') || ev;
-    const rows = [['Picklist', name], ['Data from', when.toLocaleString()], [],
+    const rows = [['Picklist', name], ['Team', myTeam || ''], ['Data from', when.toLocaleString()], [],
       ['Order', 'Team', 'Name', 'Status', overall(0).name, 'Matches', 'Notes']];
     list.forEach((x, i) => { const o = overall(x.team_number);
       rows.push([i + 1, x.team_number, ScoutTeams.name(x.team_number) || '', STATUS.find(z => z[0] === tierOf(x))?.[1] || x.tier, o.total, o.matches, x.notes]); });
@@ -537,7 +542,7 @@ $('dl').addEventListener('click', async () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(q => q.map(csv).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' }));
     const d = new Date(), two = n => String(n).padStart(2, '0');
-    a.download = 'picklist-' + ev.replace(/[^A-Za-z0-9_-]+/g, '_') + '-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.csv';
+    a.download = 'picklist-' + (myTeam ? myTeam + '-' : '') + ev.replace(/[^A-Za-z0-9_-]+/g, '_') + '-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     $('saving').textContent = 'Downloaded ' + list.length + ' teams and ' + (data || []).length + ' typed list' + ((data || []).length === 1 ? '' : 's');

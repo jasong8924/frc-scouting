@@ -178,7 +178,7 @@ partner team, give the event its own login so it can't scan anywhere else:
 2. On the start page open **User Admin**, find the login, and set **Scans at** to that event.
 3. Sign in with it on the device going to that event, while online.
 
-That login always scans to its own event, and can only add or fix scans there. It can see scans and stats from every event, but not the Picklist or team notes. Partner
+That login always scans to its own event, and can only add or fix scans there. It can see scans and stats from every event, but not any Picklist or team notes. Partner
 scouts must make their QR codes with the same scouting app and format as yours.
 
 ## 8. Connect your devices
@@ -295,7 +295,9 @@ every stat with the best and worst of the six marked, the chance at least one ro
 alliance does each yes/no task, and pit facts. The address can be shared, so one person can set
 up the next match and send it to the drive team. Use it before every match you play.
 
-**Picklist** (start page) is your pick order for alliance selection, shared by every device.
+**Picklist** (start page) is your team's pick order for alliance selection, shared by your team's devices.
+Each team has its own: a login sees only the picklist of its team number (**User Admin**), so partner
+teams can't see yours or each other's. Give a partner login the `strategy` role to let it make one.
 **Add All Scouted Teams** starts it in Rankings order, and teams stay in that order; mark them
 **Avail**, **Taken** or **Rejected**, and add notes. To write your own order, type it under
 **Our Lists** at the side: **New List**, **Save List** and **Delete List**, as many lists per event as
@@ -316,8 +318,8 @@ opened online, and the app opens with no connection at all.
 - **Before an event:** on each device, sign in, open the start page and tap **Save now**. Wait for
   "Saved for offline use".
 - **When offline:** Events, Statistics, Charts, Team Overview, Match Results, Match Planning and Picklist show the saved copy
-  under an amber line, **Offline: showing data saved (time)**. Nothing can be changed (no Picklist
-  edits) until the connection is back, and **Fix a Scan** needs a connection. Pages reload with
+  under an amber line, **Offline: showing data saved (time)**. Picklist changes are kept on
+  the device and upload when the connection is back. Other changes, and **Fix a Scan**, need a connection. Pages reload with
   fresh data on their own when the connection returns.
 - The Scan Station always works offline: scans wait on the device and upload later.
 - Open the app from the Home Screen icon (on an iPad, added from Safari). Signing out (or signing in as someone else)

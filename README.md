@@ -21,7 +21,7 @@ live over cellular to your team's own database.
   Events, Statistics, Charts, Team Overview, Match Results, Match Planning and Picklist show the data last saved on the
   device, with an amber "Offline" line so nobody mistakes it for live data.
 - **Strategy tools.** Match Planning lines up both alliances for any match; the Picklist
-  is a shared pick order for alliance selection that only strategy and admin logins can change.
+  is each team's own pick order for alliance selection, which only its strategy and admin logins can change.
 - **Runs on any device.** The Scan Station works on a phone, tablet, PC or Mac with a QR code
   reader (a Bluetooth or USB scanner). Use cellular data so you don't depend on venue Wi-Fi.
 
@@ -48,7 +48,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/team.html` | Team Overview: one team's summary, pit scouting and every match |
 | `app/match.html` | Match Results: what the scouts recorded in one match, six robots (any login) |
 | `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts |
-| `app/picks.html` | Picklist: shared pick order for alliance selection (strategy and admin edit) |
+| `app/picks.html` | Picklist: each team's own pick order for alliance selection (strategy and admin edit) |
 | `app/picksync.js` | Keeps Picklist changes on the device and sends them when there's a connection |
 | `app/offline.js` | Shared by the data pages: saves what they read so they work offline (amber "showing data saved" line), or "No Data Available (Offline)" if nothing is saved |
 | `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
