@@ -106,6 +106,7 @@
 <a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
 <a class="btn" id="picksLink" href="picks.html">Picklist<div class="sub">Our pick order for alliance selection. Strategy and admin logins can change it.</div></a>
 <a class="btn needs-online" id="fixLink" href="fix.html">Fix a Scan<div class="sub">Remove a wrong scan from the stats, restore one, or move it to the right event</div></a>
+<a class="btn settings needs-online" id="teamsLink" href="teams.html">Edit Teams<div class="sub">Change team names, schools and notes. Admins only.</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.59 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
@@ -243,7 +244,7 @@
   if (!cfg.url || !cfg.key) $('serverBox').open = true;
 
   // Buttons: only what this login may use (the database still decides what it can really do)
-  const LINKS = { scanLink: 'scan', statsLink: 'stats', chartsLink: 'charts', teamLink: 'team', eventsLink: 'events', matchLink: 'match', planLink: 'plan', picksLink: 'picks', fixLink: 'fix', dataLink: 'data', usersLink: 'users' };
+  const LINKS = { scanLink: 'scan', statsLink: 'stats', chartsLink: 'charts', teamLink: 'team', eventsLink: 'events', matchLink: 'match', planLink: 'plan', picksLink: 'picks', fixLink: 'fix', dataLink: 'data', teamsLink: 'teams', usersLink: 'users' };
   function applyButtons() {
     for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';
     const st = window.ScoutRoles.state();

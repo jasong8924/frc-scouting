@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scouting Edit Teams">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Scouting Edit Teams</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<script src="roles.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
+  a { color: #7a1f2e; text-decoration: none; }
+  h1 { margin: 10px 0 2px; font-size: 22px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  #event { flex: 1 1 220px; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
+  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .row label { font-size: 14px; color: #6b4a4f; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #7a1f2e; }
+  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+  #find { flex: 1 1 220px; }
+  input, textarea { font: inherit; font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; }
+  textarea { min-height: 90px; }
+  h2 { margin-top: 18px; }
+  .tm { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
+  .tm.none { border-color: #d9a441; }
+  .tm .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tm .nm { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+  .tm .meta { color: #7a5a5f; font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+  .tm .nt { font-size: 14px; margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .form label { font-size: 13px; color: #6b4a4f; display: block; } .form .wide { grid-column: 1 / -1; }
+  .form input, .form textarea { margin-top: 4px; }
+  @media (max-width: 600px) { .form { grid-template-columns: 1fr; } }
+  button.main { background: #8b2635; color: #fff; }
+  .err { color: #b91c1c; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="teams"></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1>Edit Teams</h1>
+<div class="sub" id="sub"></div>
+<div id="msg"></div>
+<div id="main" style="display:none">
+  <div id="controls"><input id="find" type="search" placeholder="Find a number, name, school or town" aria-label="Find a team"></div>
+  <div class="note">Notes are for our own team. Partner teams' scanner logins can't see them.</div>
+  <div id="list"></div>
+</div>
+
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Edit Teams rev 2.59 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
+const FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+let sb = null, teams = [], open = null;     // open = the team number being edited
+
+function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link.", true); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", true); return; }
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { msg('Sign in on the start page first.', true); return; }
+  $('who').textContent = 'Signed in: ' + data.session.user.email;
+  await load();
+}
+
+async function load() {
+  const next = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.rpc('admin_teams').range(from, from + 999);
+    if (error) { msg('Could not load teams: ' + error.message, true); return false; }
+    next.push(...data); if (data.length < 1000) break;
+  }
+  teams = next; $('main').style.display = 'block'; draw(); return true;
+}
+
+function draw() {
+  const q = $('find').value.trim().toLowerCase(), list = $('list'); list.textContent = '';
+  const hit = t => !q || [t.team_number, t.nickname, t.school, t.city, t.state].some(v => String(v ?? '').toLowerCase().includes(q));
+  const none = teams.filter(t => !t.nickname), named = teams.filter(t => t.nickname);
+  $('sub').textContent = named.length + ' teams' + (none.length ? ', ' + none.length + ' numbers with no name' : '');
+  const section = (title, note, rows) => {
+    if (!rows.length) return;
+    list.append(el('h2', '', title)); if (note) list.append(el('div', 'note', note));
+    for (const t of rows) list.append(card(t));
+  };
+  section('No name yet', 'These numbers were scanned or are on an event list. Name the real teams. If a number is a typing mistake, correct the scan instead.', none.filter(hit));
+  section('Teams', '', named.filter(hit));
+  if (!teams.some(hit)) list.append(el('div', 'note', 'No teams match.'));
+}
+
+function card(t) {
+  const c = el('div', 'tm' + (t.nickname ? '' : ' none')), top = el('div', 'top'); c.append(top);
+  top.append(el('span', 'nm', t.team_number + (t.nickname ? ' ' + t.nickname : '')));
+  const town = [t.city, t.state].filter(Boolean).join(', ');
+  const meta = t.nickname ? [t.school, town] : [t.scans ? t.scans + (t.scans === 1 ? ' scan' : ' scans') : 'On an event list, no scans', t.events];
+  if (meta.some(Boolean)) c.append(el('div', 'meta', meta.filter(Boolean).join(' \u00B7 ')));
+  if (open === t.team_number) { c.append(form(t)); return c; }
+  if (t.note) c.append(el('div', 'nt', t.note));
+  const b = el('button', 'needs-online', t.nickname ? 'Edit' : 'Add name'); b.type = 'button';
+  b.setAttribute('aria-label', b.textContent + ' ' + t.team_number);
+  b.onclick = () => {
+    if (dirty() && !confirm('Team ' + open + ' has changes that are not saved. Leave them?')) return;
+    open = t.team_number; draw(); document.querySelector('.form input').focus();
+  };
+  top.append(b); return c;
+}
+
+const dirty = () => [...document.querySelectorAll('.form input, .form textarea')].some(i => i.value !== i.defaultValue);
+function form(t) {
+  const f = el('form', 'form'), box = {};
+  for (const [k, label, wide, max] of [['nickname', 'Team name', 1, 120], ['school', 'School or affiliation', 1, 300], ['city', 'City', 0, 100], ['state', 'State', 0, 100], ['note', 'Notes', 1, 5000]]) {
+    const l = el('label', wide ? 'wide' : '', label), i = document.createElement(k === 'note' ? 'textarea' : 'input');
+    i.defaultValue = t[k] || ''; i.maxLength = max; l.append(i); f.append(l); box[k] = i;
+  }
+  const err = el('div', 'err wide'), row = el('div', 'row wide');
+  const sv = el('button', 'main needs-online', 'Save'), x = el('button', '', 'Cancel'); x.type = 'button';
+  row.append(sv, x); f.append(err, row);
+  x.onclick = () => { open = null; draw(); };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    if (!box.nickname.value.trim()) { err.textContent = 'Enter a team name.'; box.nickname.focus(); return; }
+    sv.disabled = true; err.textContent = '';
+    const { error } = await sb.rpc('save_team', { p_team: t.team_number, p_name: box.nickname.value, p_school: box.school.value, p_city: box.city.value, p_state: box.state.value, p_note: box.note.value });
+    sv.disabled = false;
+    if (error) { err.textContent = 'Not saved: ' + error.message; return; }
+    open = null;
+    if (await load()) msg('Saved team ' + t.team_number + '.');
+    window.ScoutTeams.load(sb);      // the names other pages show on this device
+  };
+  return f;
+}
+
+// Searching redraws the list, so finish the open edit first
+$('find').addEventListener('input', () => {
+  if (dirty() && !confirm('Team ' + open + ' has changes that are not saved. Leave them?')) { $('find').value = ''; return; }
+  open = null; draw();
+});
+window.addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
+start();
+</script>
+</body>
+</html>
