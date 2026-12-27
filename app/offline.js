@@ -5,8 +5,8 @@
 // Saved data: every time a page reads from the database, the answer is kept on
 // this device. When the device is offline (no connection, or Wi-Fi that can't
 // reach the database), the page shows that saved copy with an amber line
-// "Offline: showing data saved <time>". Changes (picklist edits, fixes) can't be
-// saved while offline. Fix a Scan never uses saved data (load it with data-live).
+// "Offline: showing data saved <time>". Picklist changes are kept on the device and
+// sent later (picksync.js); other changes can't be saved while offline. Fix a Scan never uses saved data (load it with data-live).
 //
 // If a page has nothing saved, it shows "No Data Available (Offline)".
 // When the connection comes back, the page reloads itself.
@@ -59,7 +59,7 @@
     if (off) wasOffline = true;
     const bar = document.getElementById('savedBar');
     if (bar && savedAt) bar.textContent = 'Offline: showing data saved ' + when(savedAt) +
-      '. Changes can\'t be saved until the connection is back.';
+      '. ' + (window.offlineNote || 'Changes can\'t be saved until the connection is back.');
   }
   function when(t) {
     const d = new Date(t), today = new Date().toDateString() === d.toDateString();

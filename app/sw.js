@@ -5,7 +5,7 @@
 const SHELL = 'scout-pages-v6';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 const PAGES = ['./', 'index.html', 'scan.html', 'log.html', 'stats.html', 'charts.html', 'events.html', 'match.html', 'team.html', 'plan.html', 'picks.html',
-  'fix.html', 'data.html', 'scout.html', 'users.html', 'teams.html', 'password.html', 'config.js', 'offline.js', 'roles.js', 'qrcode.js',
+  'fix.html', 'data.html', 'scout.html', 'users.html', 'teams.html', 'password.html', 'config.js', 'offline.js', 'picksync.js', 'roles.js', 'qrcode.js',
   'manifest.webmanifest', 'icons/favicon.ico', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

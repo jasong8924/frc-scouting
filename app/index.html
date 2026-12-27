@@ -58,6 +58,7 @@
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="offline.js"></script>
+<script src="picksync.js"></script>
 <script src="roles.js"></script>
 </head>
 <body>
@@ -109,7 +110,7 @@
 <a class="btn settings needs-online" id="teamsLink" href="teams.html">Edit Teams<div class="sub">Change team names, schools and notes. Admins only.</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.61 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.62 &middot; 2026-12-27</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {
@@ -365,9 +366,10 @@
     location.reload();
   });
   $('signout').addEventListener('click', async () => {
-    const waiting = store.get('queue', []).length;
+    const waiting = store.get('queue', []).length, picks = PickSync.total();
     if (!confirm('Sign out on this device?\n\nThe scan history and log saved on this device will be cleared.' +
-        (waiting ? '\n\n' + waiting + ' scan(s) have not uploaded yet. They are kept and upload after someone signs in again.' : ''))) return;
+        (waiting ? '\n\n' + waiting + ' scan(s) have not uploaded yet. They are kept and upload after someone signs in again.' : '') +
+        (picks ? '\n\n' + picks + ' picklist change(s) have not uploaded yet. They are kept and upload the next time the same login signs in here.' : ''))) return;
     if (connect()) await sb.auth.signOut();
     // with no connection the library keeps the saved login: remove it here so this device is really signed out
     for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k);
@@ -388,6 +390,8 @@
       if (!navigator.onLine) return;
       const { data: mine } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
       if (mine && !mine.length) return;                      // not approved yet: nothing to save
+      const sendPicks = () => PickSync.flush(sb, data.session.user.id);      // picklist changes made with no connection
+      if (mine && mine.some(r => /^(strategy|admin)$/.test(r.role))) { await sendPicks(); window.addEventListener('online', sendPicks); }
       if (mine && mine.some(r => r.role === 'admin')) {
         const { count } = await sb.from('signups').select('user_id', { count: 'exact', head: true }).eq('status', 'pending');
         if (count) { $('waiting').textContent = count + ' waiting'; $('waiting').style.display = ''; }

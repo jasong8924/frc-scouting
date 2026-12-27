@@ -16,6 +16,7 @@
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="offline.js"></script>
+<script src="picksync.js"></script>
 <script src="roles.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
@@ -74,6 +75,8 @@
   #padMsg { font-size: 13px; color: #7a5a5f; min-height: 18px; } #padMsg.warn { color: #92400e; font-weight: bold; } #padMsg.bad { color: #b91c1c; font-weight: bold; }
   @media (max-width: 700px) { #cols { flex-direction: column; align-items: stretch; } #left { flex: none; } #pad { flex: none; position: static; order: -1; } #padBody { height: 240px; min-height: 160px; } }
   @media (max-width: 600px) { body { padding: 10px; } }
+  #waitBar, #newsBar { display: none; margin: 10px 0; padding: 10px 14px; border: 2px solid #d97706; border-radius: 10px; background: #fdf0cf; color: #6b3f05; font-size: 15px; }
+  #waitBar.on, #newsBar.on { display: block; } #waitBar button, #newsBar button { margin-left: 10px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -101,6 +104,8 @@
 </div>
 
 <div id="main" style="display:none">
+  <div id="waitBar" role="status"></div>
+  <div id="newsBar" role="status"></div>
   <div id="controls">
     <select id="event"></select>
     <span class="edit"><input id="add" type="text" inputmode="numeric" placeholder="Team #"> <button id="addBtn" type="button">Add</button></span>
@@ -123,7 +128,7 @@
       <input id="padTitle" type="text" maxlength="80" placeholder="List name" aria-label="List name">
       <div class="padBtns">
         <button id="padNew" type="button">New List</button>
-        <button id="padSave" class="needs-online" type="button">Save List</button>
+        <button id="padSave" type="button">Save List</button>
         <button id="padDel" class="needs-online" type="button">Delete List</button>
       </div>
       <div id="padMsg" role="status"></div>
@@ -133,7 +138,7 @@
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.61 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.62 &middot; 2026-12-27</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -149,9 +154,11 @@ const STATUS = [['', 'Avail'], ['picked', 'Taken'], ['declined', 'Rejected']];
 const tierOf = x => x.tier === 'dnp' ? 'declined' : x.tier || '';     // older lists could say Do Not Pick: shown as Rejected
 let sb = null, myTeam = null, views = {}, canEdit = false, busy = 0;
 let eventKey = new URLSearchParams(location.search).get('event') || store.get('picksEvent', '') || cfg.event || '';
+let me = null, base = [], baseAt = 0;                    // this login; the team list as the database has it, and when that was read
 let list = [], stats = {}, cols = [], sortCol = null;
 $('hide').checked = store.get('picksHide', false); $('only').checked = store.get('picksOnly', false);
 
+window.offlineNote = 'Changes are kept on this device and upload when the connection is back.';
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const isMedian = c => /(^|_)(median|mdn)(_|$)/.test(c) && !/stdev/.test(c);
 
@@ -161,7 +168,7 @@ async function start() {
   sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
   const { data } = await sb.auth.getSession();
   if (!data.session) { $('login').style.display = 'block'; $('email').value = cfg.email || ''; return; }
-  $('login').style.display = 'none';
+  $('login').style.display = 'none'; me = data.session.user.id;
   const [{ data: roles }, { data: t }, { data: ev }] = await Promise.all([
     sb.from('user_roles').select('role').eq('user_id', data.session.user.id),
     sb.from('team_settings').select('team_number, stats_view').maybeSingle(),
@@ -187,21 +194,28 @@ async function start() {
   sel.value = eventKey;
   $('main').style.display = 'block';
   await load();
+  tellNews(); send();
 }
 
+const isOff = () => !navigator.onLine || document.body.classList.contains('is-offline');
+let loadNo = 0;
 async function load(quiet) {
+  const no = ++loadNo, began = Date.now(), ev = eventKey;
   if (canEdit) padLoad();
   const [p, s] = await Promise.all([
     sb.from('pick_list').select('team_number, rank, tier, notes').eq('event_key', eventKey).order('rank', { ascending: true, nullsFirst: false }).range(0, 999),
     views.stats_view ? sb.from(views.stats_view).select('*').eq('event_key', eventKey).range(0, 999) : Promise.resolve({ data: [] })
   ]);
+  if (no !== loadNo || ev !== eventKey) return;            // a newer read is on its way
   if (p.error) { msg('Could not load the picklist: ' + p.error.message, true); return; }
   if (!quiet) msg('');
-  list = p.data || [];
+  base = p.data || []; baseAt = isOff() ? +dataTime() : began;
+  if (!isOff()) PickSync.settle(me, ev, began, false);
+  list = PickSync.overlay(base, me, eventKey, baseAt);
   stats = {}; for (const r of s.data || []) stats[r.team_number] = r;
   cols = (s.data || []).length ? Object.keys(s.data[0]) : [];
   sortCol = cols.find(c => isMedian(c) && /teleop/.test(c)) || cols.find(isMedian) || null;
-  draw();
+  draw(); waitBar();
 }
 
 // overall numbers only: the medians added up (as on Match Plan), and how many matches that's based on
@@ -247,7 +261,7 @@ function draw() {
     if (canEdit || x.notes) {
       const nt = document.createElement('input'); nt.type = 'text'; nt.className = 'notes'; nt.value = x.notes || '';
       nt.setAttribute('aria-label', 'Notes for team ' + t);
-      if (canEdit) { nt.placeholder = 'Notes'; nt.onchange = () => save([{ team_number: t, notes: nt.value.trim() || null }], () => x.notes = nt.value.trim() || null); }
+      if (canEdit) { nt.placeholder = 'Notes'; nt.onchange = () => change([{ do: 'set', team: t, notes: nt.value.trim() || null }]); }
       else nt.readOnly = true;
       info.appendChild(nt);
     }
@@ -257,7 +271,7 @@ function draw() {
       for (const [v, name] of STATUS) {
         const l = document.createElement('label'), o = document.createElement('input');
         o.type = 'radio'; o.name = 'st' + t; o.value = v; o.checked = tier === v;
-        o.onchange = () => save([{ team_number: t, tier: v || null }], () => x.tier = v || null);
+        o.onchange = () => change([{ do: 'set', team: t, tier: v || null }]);
         l.append(o, name); side.appendChild(l);
       }
     } else if (tier) side.innerHTML = '<span class="stat ' + tier + '">' + STATUS.find(s => s[0] === tier)[1] + '</span>';
@@ -277,47 +291,51 @@ function draw() {
   padChecks();
 }
 
-// write changed rows; each change carries the event and team so a new team is added too
-async function save(rows, apply) {
-  busy++; $('saving').textContent = 'Saving…';
-  const { error } = await sb.from('pick_list').upsert(rows.map(r => ({ event_key: eventKey, ...r })), { onConflict: 'event_key,team_number' });
-  busy--;
-  if (error) { $('saving').textContent = ''; msg('Not saved: ' + error.message, true); await load(true); return false; }
-  if (apply) { apply(); draw(); }
-  $('saving').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-  return true;
+// Every change is kept on this device first, then sent (picksync.js), so it works the same with no connection
+function change(ops) {
+  let kept = true;
+  for (const o of ops) kept = !!PickSync.push({ uid: me, ev: eventKey, ...o }) && kept;
+  if (!kept) { msg('Not saved: this device is out of storage space.', true); load(true); return; }
+  list = PickSync.overlay(base, me, eventKey, baseAt); draw(); waitBar();
+  return send();
+}
+let refused = null;                          // the database said no (not a connection problem)
+async function send() {
+  if (!canEdit || !PickSync.waiting(me).length) { waitBar(); return; }
+  busy++; if (!isOff()) $('saving').textContent = 'Saving…';
+  const r = await PickSync.flush(sb, me, padSent);
+  busy--; refused = r.bad || null;
+  $('saving').textContent = r.sent && !PickSync.waiting(me).length ? 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '';
+  waitBar(); tellNews();
+  if (r.sent) await load(true);
+}
+function waitBar() {
+  const n = PickSync.waiting(me).length, b = $('waitBar'), on = n && (refused || isOff() || !busy);
+  b.className = on ? 'on' : ''; if (!on) return;
+  b.textContent = n + (n === 1 ? ' change' : ' changes') + ' waiting to upload. ' + (refused ? 'The database refused: ' + refused + '.'
+    : 'Other devices can\'t see ' + (n === 1 ? 'it' : 'them') + ' yet.');
+  if (refused) { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Discard';
+    x.onclick = () => { if (confirm('Discard ' + n + ' waiting change(s) on this device?')) { PickSync.discard(me); refused = null; load(true); } }; b.appendChild(x); }
+}
+function tellNews() {
+  const n = PickSync.showNews(), b = $('newsBar'); b.className = n.length ? 'on' : ''; b.textContent = [...new Set(n)].join(' ');
+  if (n.length) { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'OK'; x.onclick = () => { PickSync.clearNews(); tellNews(); }; b.appendChild(x); }
 }
 
-async function renumber() {
-  const changed = [];
-  list.forEach((r, i) => { if (r.rank !== i + 1) { r.rank = i + 1; changed.push({ team_number: r.team_number, rank: i + 1 }); } });
-  draw();
-  if (changed.length) await save(changed);
-}
-
-async function add(t) {
+function add(t) {
   if (!t) return;
+  if (t < 1 || t > 99999) { msg('Enter a team number, like 1712.', true); return; }
   if (list.some(x => x.team_number === t)) { msg('Team ' + t + ' is already on the list.', true); return; }
-  msg('');
-  if (await save([{ team_number: t, rank: list.length + 1 }])) { list.push({ team_number: t, rank: list.length + 1, tier: null, notes: null }); draw(); }
+  msg(''); change([{ do: 'add', team: t }]);
 }
+const remove = t => change([{ do: 'remove', team: t }]);
 
-async function remove(t) {
-  busy++;
-  const { error } = await sb.from('pick_list').delete().eq('event_key', eventKey).eq('team_number', t);
-  busy--;
-  if (error) { msg('Not removed: ' + error.message, true); return; }
-  list = list.filter(x => x.team_number !== t);
-  await renumber();   // close the gap in the numbering
-}
-
-$('seed').addEventListener('click', async () => {
+$('seed').addEventListener('click', () => {
   const have = new Set(list.map(x => x.team_number));
   const add = Object.values(stats).filter(s => !have.has(s.team_number))
     .sort((a, b) => (+(b[sortCol]) || 0) - (+(a[sortCol]) || 0) || a.team_number - b.team_number);
   if (!add.length) { msg('Every scouted team is already on the list.'); return; }
-  const rows = add.map((s, i) => ({ team_number: s.team_number, rank: list.length + i + 1 }));
-  if (await save(rows)) load(true);
+  change(add.map(s => ({ do: 'add', team: s.team_number })));
 });
 $('addBtn').addEventListener('click', () => { add(parseInt($('add').value, 10)); $('add').value = ''; });
 $('add').addEventListener('keydown', e => { if (e.key === 'Enter') $('addBtn').click(); });
@@ -350,9 +368,9 @@ function padMenu() {
   const sel = $('padPick'); sel.innerHTML = '';
   const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
   if (!pad.id) opt('', pads.length ? 'New list (' + pads.length + ' saved)' : 'New list');
-  for (const p of pads) opt(p.id, p.title);
+  for (const p of pads) opt(p.id, p.title + (p.wait ? ' (not uploaded yet)' : ''));
   sel.value = pad.id || '';
-  $('padDel').disabled = !pad.id;
+  $('padDel').disabled = typeof pad.id !== 'number';
 }
 // A team is checked when a line of the open list starts with its number ("341", "341 good climber", "2. 341")
 const lineTeam = l => { const m = /^\s*(?:\d+[.)]\s*)?(\d+)\b/.exec(l); return m ? +m[1] : null; };
@@ -381,7 +399,7 @@ function padToggle(t, on) {
   if (on) b.scrollTop = b.scrollHeight;
 }
 async function padLoad() {
-  const ev = eventKey;
+  const ev = eventKey, began = Date.now();
   if (padEvent !== ev) {                     // another event: its own lists, and its own unsaved typing
     padEvent = ev; pads = []; pad = store.get('pickDrafts', {})[ev] || null;
     const typed = !!pad; if (!pad) pad = blankPad();
@@ -394,12 +412,13 @@ async function padLoad() {
     $('pad').hidden = false; padChecks(); padMsg('Could not load the saved lists: ' + error.message, 'bad'); return;
   }
   const first = $('pad').dataset.ev !== ev; $('pad').dataset.ev = ev;
-  $('pad').hidden = false; pads = data || []; padChecks();
+  if (!isOff()) PickSync.settle(me, ev, began, true);
+  $('pad').hidden = false; pads = PickSync.overlayNotes(data || [], me, ev, isOff() ? +dataTime() : began); padChecks();
   if (first && !pad.id && !pad.dirty && pads.length) { pad = fromRow(pads[pads.length - 1]); padShow(); return; }
   const now = pad.id && pads.find(p => p.id === pad.id), typing = [$('padBody'), $('padTitle')].includes(document.activeElement);
   if (!pad.dirty && !typing && pad.id) {     // nothing typed here: follow changes from other devices
     if (!now) { pad = blankPad(); padShow(); padMsg('That list was deleted on another device.'); return; }
-    if (now.updated_at !== pad.at) { pad = fromRow(now); padShow(); padMsg('Updated from another device'); return; }
+    if (now.updated_at !== pad.at || now.body !== pad.body || now.title !== pad.title) { pad = fromRow(now); padShow(); padMsg('Updated from another device'); return; }
   }
   // keep an open list in the menu even if another device just deleted it, so the typing isn't lost
   if (pad.id && !now) pads.push({ id: pad.id, title: pad.title || 'List', body: pad.body, updated_at: pad.at });
@@ -421,46 +440,66 @@ $('padNew').addEventListener('click', () => {
   if (padBusy || !padLeave()) return;
   pad = blankPad(); padDraft(); padShow(); padMsg('New list: type, then tap Save List'); $('padTitle').focus();
 });
+// A list kept on this device was uploaded: the open list follows it
+function padSent(op, row) {
+  if (op.ev !== padEvent) return;
+  const old = pads.find(p => p.id === op.list), was = pad.id === op.list;
+  if (old) Object.assign(old, row, { wait: false });
+  if (was) {
+    pad.id = row.id; pad.at = row.updated_at;
+    if (!pad.dirty) { pad.title = row.title; pad.body = row.body; $('padTitle').value = row.title; padMsg('Uploaded ' + clock()); }
+  }
+  padMenu();
+}
+const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const whoAmI = () => cfg.station || (cfg.email || '').split('@')[0] || 'copy';
 $('padSave').addEventListener('click', async () => {
   if (padBusy) return;
   const title = $('padTitle').value.trim(), body = $('padBody').value;
   if (!title && !body.trim()) { padMsg('Type something first.', 'warn'); return; }
   let name = title;
   if (!name) { let n = 1; while (pads.some(p => p.title === 'List ' + n)) n++; name = 'List ' + n; }
-  const mine = pad, ev = padEvent;
-  padBusy = true; padMsg('Saving…');
-  let q;
-  if (mine.id) {                             // only if nobody else saved it since it was opened here
-    q = sb.from('pick_notes').update({ title: name, body }).eq('id', mine.id);
-    q = mine.at ? q.eq('updated_at', mine.at) : q.is('updated_at', null);
-  } else q = sb.from('pick_notes').insert({ event_key: ev, title: name, body });
-  const { data, error } = await q.select(PADCOLS);
-  let other = null;
-  if (!error && !data.length) other = await sb.from('pick_notes').select(PADCOLS).eq('id', mine.id).maybeSingle();
-  padBusy = false;
-  if (ev !== padEvent || mine !== pad) { if (ev === padEvent) padLoad(); return; }
-  if (error || (other && other.error)) { padMsg('Not saved: ' + (error || other.error).message, 'bad'); return; }
-  if (other) {
-    mine.dirty = true;
-    if (other.data) {
-      mine.at = other.data.updated_at;
-      padMsg('Not saved: this list was changed on another device. Tap Save List again to replace that version with yours.', 'bad');
-    } else {
-      pads = pads.filter(p => p.id !== mine.id); mine.id = null; mine.at = null; padMenu();
-      padMsg('Not saved: this list was deleted on another device. Tap Save List again to save yours as a new list.', 'bad');
-    }
-    padDraft(); return;
+  const mine = pad, ev = padEvent, key = PickSync.newId();
+  const waits = PickSync.waiting(me).some(o => o.do === 'note' && o.ev === ev && o.list === mine.id);
+  let r = { net: true };
+  if (!isOff() && !waits) {                  // connected: ask first if someone else changed it
+    padBusy = true; padMsg('Saving…');
+    r = await PickSync.call(sb, 'save_pick_note', { p_event: ev, p_id: typeof mine.id === 'number' ? mine.id : null, p_base: mine.at, p_key: key, p_title: name, p_body: body, p_copy: false, p_who: whoAmI() });
+    padBusy = false;
   }
-  const row = data[0], same = $('padBody').value === body && $('padTitle').value.trim() === title;
+  if (r.net) {                               // no connection: keep it here and send it later
+    const list = mine.id || 'L' + key;
+    if (!PickSync.push({ id: key, uid: me, ev, do: 'note', list, base: mine.at, title: name, body, who: whoAmI() })) { padMsg('Not saved: this device is out of storage space.', 'bad'); return; }
+    mine.id = list; let p = pads.find(x => x.id === list);
+    if (!p) pads.push(p = { id: list, updated_at: mine.at });
+    Object.assign(p, { title: name, body, wait: true });
+    if (ev === padEvent && mine === pad) {
+      if ($('padBody').value === body && $('padTitle').value.trim() === title) { mine.title = name; mine.body = body; mine.dirty = false; $('padTitle').value = name; }
+      padDraft(); padMenu(); padMsg(mine.dirty ? 'Not saved yet' : 'Saved on this device. It uploads when the connection is back.', 'warn');
+    }
+    waitBar(); if (!isOff()) send(); return;
+  }
+  if (ev !== padEvent || mine !== pad) { if (ev === padEvent) padLoad(); return; }
+  if (r.error) { padMsg('Not saved: ' + r.error, 'bad'); return; }
+  const { did, row } = r.data;
+  if (did === 'conflict') {
+    mine.dirty = true; mine.at = row.updated_at; padDraft();
+    padMsg('Not saved: this list was changed on another device. Tap Save List again to replace that version with yours.', 'bad'); return;
+  }
+  if (did === 'deleted') {
+    mine.dirty = true; pads = pads.filter(p => p.id !== mine.id); mine.id = null; mine.at = null; padMenu(); padDraft();
+    padMsg('Not saved: this list was deleted on another device. Tap Save List again to save yours as a new list.', 'bad'); return;
+  }
+  const same = $('padBody').value === body && $('padTitle').value.trim() === title;
   mine.id = row.id; mine.at = row.updated_at;
   const i = pads.findIndex(p => p.id === row.id); if (i < 0) pads.push(row); else pads[i] = row;
   if (same) { mine.title = row.title; mine.body = row.body; mine.dirty = false; $('padTitle').value = row.title; }
   padDraft(); padMenu();
-  if (same) padMsg('Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+  if (same) padMsg('Saved ' + clock());
   else padMsg('Not saved yet', 'warn');      // more was typed while it was saving
 });
 $('padDel').addEventListener('click', async () => {
-  if (padBusy || !pad.id || !confirm('Delete "' + (pad.title || 'this list') + '" for everyone?')) return;
+  if (padBusy || typeof pad.id !== 'number' || !confirm('Delete "' + (pad.title || 'this list') + '" for everyone?')) return;
   const mine = pad, ev = padEvent;
   padBusy = true; padMsg('Deleting…');
   const { error } = await sb.from('pick_notes').delete().eq('id', mine.id);
@@ -480,6 +519,7 @@ const csv = v => {
 $('dl').addEventListener('click', async () => {
   const ev = eventKey;
   if (!ev) { msg('Choose an event first.', true); return; }
+  if (PickSync.waiting(me).length && !confirm('Some changes have not uploaded yet, so typed lists in the file may be out of date. Download anyway?')) return;
   if (pad && pad.dirty && !confirm('The list you are typing is not saved, so those changes will not be in the file. Download anyway?')) return;
   $('dl').disabled = true;
   try {
@@ -509,6 +549,11 @@ setInterval(() => {
   const a = document.activeElement;
   if (sb && !busy && !(a && (a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/checkbox|radio/.test(a.type))))) load(true);
 }, 20000);
+// send waiting changes as soon as there's a connection again
+const resend = () => { if (sb && me && !busy && navigator.onLine) send(); };
+setInterval(resend, 15000);
+window.addEventListener('online', resend); window.addEventListener('offline', () => { if (me) waitBar(); });
+window.addEventListener('offlinechange', () => { if (me) waitBar(); });
 start();
 </script>
 </body>
