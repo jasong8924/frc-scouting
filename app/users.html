@@ -39,6 +39,9 @@
   .roles button:disabled { opacity: .5; cursor: wait; }
   .user.off { background: #ece7e1; border-color: #cfc6bc; } .user.off .email { color: #7a5a5f; }
   .offTag { font-size: 13px; color: #991b1b; margin-top: 6px; }
+  /* Disable sits after the roles but isn't one: square, outlined in red */
+  .roles button.cut { margin-left: 10px; border-radius: 6px; border: 1px solid #b91c1c; background: transparent; color: #b91c1c; font-weight: bold; }
+  .roles button.cut:hover { background: #fef2f2; }
   .none { font-size: 13px; color: #b45309; margin-top: 6px; }
   table.legend { border-collapse: collapse; font-size: 14px; margin: 6px 0 14px; max-width: 820px; }
   table.legend td { padding: 4px 10px 4px 0; vertical-align: top; } table.legend td:first-child { font-weight: bold; white-space: nowrap; }
@@ -307,6 +310,7 @@ function render() {
       b.onclick = () => toggle(u, r, on, b);
       roles.appendChild(b);
     }
+    if ((u.email || '').toLowerCase() !== me) { const d = disableButton(u); d.className = 'cut'; roles.append(d); }
     box.append(top, roles);
     box.appendChild(teamBox(u));
     if (canScan(u) || u.event_key) box.appendChild(eventPicker(u));
@@ -317,7 +321,6 @@ function render() {
     pw.onclick = () => { pw.replaceWith(passwordBox(u)); };
     box.appendChild(pw);
     box.append(emailButton(u), linkButton(u));
-    if ((u.email || '').toLowerCase() !== me) { const d = document.createElement('div'); d.append(disableButton(u)); box.append(d); }
     list.appendChild(box);
   }
 }
