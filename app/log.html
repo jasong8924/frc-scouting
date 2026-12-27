@@ -77,7 +77,7 @@ const FILTERS = [
   ['UPDATED', 'Updated', e => e.label === 'UPDATED'],
   ['DUP', 'Duplicates', e => e.label === 'DUP'],
   ['SUSPECT', 'Suspect', e => e.label === 'SUSPECT'],
-  ['DISCARDED', 'Discarded', e => e.label === 'DISCARDED'],
+  ['DISCARDED', 'Discarded', e => e.label === 'DISCARDED' || e.label === 'NOT SAVED'],
   ['INFO', 'Messages', e => e.label === 'INFO']
 ];
 let filter = 'all';

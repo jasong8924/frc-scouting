@@ -187,7 +187,8 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
    - **Other phones and tablets:** use the browser menu > **Add to Home screen** (or **Install app**).
 3. Connect the QR scanner by Bluetooth or USB. Most scanners act as a keyboard and need their
    "Enter after scan" (CR suffix) setting turned on; see the scanner's manual.
-4. Under **Station**, fill in **Station name**. The event being scanned always shows at the top
+4. The first time it opens, the Scan Station asks for a **station name** (such as "Team 1712 iPad").
+   It can't save scans without one. To change it later, open **Station**. The event being scanned always shows at the top
    of the screen (amber if none is set). Tap **Change** to pick another.
 5. Use cellular data or a hotspot if you can: venue Wi-Fi is often unreliable or blocked.
 

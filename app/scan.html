@@ -120,6 +120,14 @@
   #evBox .pick small { display: block; font-size: 13px; color: #7a5a5f; margin-top: 2px; }
   #evBox .pick.top { background: #8b2635; border-color: #8b2635; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
   #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; cursor: pointer; }
+  #stAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 11; align-items: center; justify-content: center; padding: 20px; }
+  #stAsk.show { display: flex; }
+  #stBox { background: #fffaf2; border: 3px solid #8b2635; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #stBox h2 { margin: 0 0 4px; font-size: 22px; } #stSub { font-size: 15px; color: #6b4a4f; margin-bottom: 14px; }
+  #stName { font-size: 20px !important; padding: 12px !important; border: 1px solid #b9a595; border-radius: 10px; }
+  #stErr { color: #b91c1c; font-size: 16px; font-weight: bold; margin-top: 10px; } #stErr:empty { display: none; }
+  #stSave { background: #8b2635; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
+  #stLater { background: none; border: 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; }
   #askWait { margin-top: 14px; font-size: 14px; color: #b45309; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -147,12 +155,17 @@
 <details id="secEvent" class="sec" style="margin-top:0">
   <summary>Station <span id="sumEvent" class="sumv"></span></summary>
   <label>Station name</label><input type="text" id="cfgStation" placeholder="e.g. pit-ipad">
-  <div class="hint">Pick the event at the top of this page (Change). If an admin tied this login to one event on the User Admin page, it always uses that one. Station name labels this device's scans (e.g. "Scan Station iPad").</div>
+  <div class="hint">Pick the event at the top of this page (Change). If an admin tied this login to one event on the User Admin page, it always uses that one. The station name labels this device's scans (e.g. "Team 1712 iPad"). It is required: nothing can be scanned without one.</div>
 </details>
 <div id="stats">
   <div><span class="lbl">This device:</span><span id="statDev"></span></div>
   <div><span class="lbl" id="statDbLbl">In database:</span><span id="statDb">sign in to see</span></div>
 </div>
+<div id="stAsk"><form id="stBox" novalidate><h2>Name this station</h2>
+  <div id="stSub">Every scan from this device is labeled with this name. Add something that tells your devices apart, like "iPad" or "laptop 2".</div>
+  <input id="stName" type="text" maxlength="60" autocomplete="off" aria-label="Station name" placeholder="e.g. Team 1712 iPad">
+  <div id="stErr" role="alert"></div>
+  <button id="stSave" type="submit">Save</button><button id="stLater" type="button">Not now</button></form></div>
 <div id="evAsk"><div id="evBox"><h2>Which event are you scanning at?</h2><div id="evSub"></div><div id="evList"></div></div></div>
 <div id="ask">
   <div id="askBox">
@@ -413,7 +426,7 @@ function render() {
          if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' (' + rosterOf(cfg.event).length + ' teams)' : ' (no team list: teams not checked)'); }
   if (!signedInAs) ev.className = 'off';
   $('evChange').style.display = picks() ? 'inline-block' : 'none';
-  $('sumEvent').textContent = cfg.station || 'no station name';
+  $('sumEvent').textContent = cfg.station || 'no station name'; $('sumEvent').className = 'sumv' + (cfg.station ? '' : ' bad');
 }
 function flash(cls, msg) {
   const s = $('status'); s.className = cls; s.textContent = msg;
@@ -538,7 +551,7 @@ function drawFields(row, box, editing) {
   const btns = document.createElement('div'); btns.className = 'fbtns'; box.appendChild(btns);
   const btn = (text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text;
     if (cls) b.className = cls; b.addEventListener('click', e => { e.stopPropagation(); fn(); }); btns.appendChild(b); return b; };
-  const editable = !['DUP', 'DISCARDED', 'EDITED (OLD)'].includes(sc.label);
+  const editable = !['DUP', 'DISCARDED', 'NOT SAVED', 'EDITED (OLD)'].includes(sc.label);
   if (editing) {
     note.textContent = 'Change any value, then Save. The original stays on record, marked replaced.';
     const save = btn('Save Changes', 'save', () => saveEdit(row, box, list, note, save));
@@ -634,7 +647,7 @@ if (myEvent) cfg.event = myEvent;
 const picks = () => !!signedInAs && canUpload() && !myEvent;                  // may this login pick its event?
 const mustPick = () => picks() && events.length > 0 && (!cfg.event || cfg.evDay !== ScoutEvents.day() || cfg.evBy !== signedInAs);
 let evReady = false, evDone = null, evWait = null;        // evReady: this login's event setting has been checked
-function checkEvent() { if (evReady && myRoles !== null && mustPick() && !document.hidden) pickEvent(); }
+function checkEvent() { if (!namingStation() && evReady && myRoles !== null && mustPick() && !document.hidden) pickEvent(); }
 // Show the event list; the promise ends when one is picked (scans made meanwhile wait for it)
 function pickEvent(cancel) {
   if (evWait) return evWait;
@@ -686,8 +699,41 @@ function setEvent(key) {
   }
   render(); renderTable(); loadDbStats(); flush();
 }
+// ---- Station name: required, asked once per device. No scan is saved without one. ----
+// The scanner types like a keyboard, so a code scanned while a name box is active lands in it: anything
+// with a comma is taken as a scan, never as a name.
+const NEED_NAME = 'Enter a station name first. That scan was NOT saved: scan it again after you save the name.';
+const namingStation = () => $('stAsk').classList.contains('show');
+let nameHint = '';                          // the login's team, e.g. "Team 1819"
+function askStation(err) {
+  if (!namingStation()) { $('stName').value = nameHint; $('stAsk').classList.add('show'); }
+  $('stErr').textContent = err || ''; $('stName').focus();
+}
+function setStation(name) {
+  cfg.station = name; store.set('cfg', cfg); $('cfgStation').value = name; render(); log('Station name set to ' + name);
+}
+function refuseScan(raw) { flash('err', 'NOT saved: enter a station name first'); logScan('NOT SAVED', 'disc', raw, 'no station name yet'); }
+function closeStation() { $('stAsk').classList.remove('show'); $('stName').blur(); checkEvent(); refocus(); if (cfg.station) idle(); }
+$('stBox').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('stName').value.trim();
+  if (v.includes(',')) { refuseScan(nameHint && v.startsWith(nameHint) ? v.slice(nameHint.length).trim() : v); $('stName').value = nameHint; askStation(NEED_NAME); return; }
+  if (!v) { askStation('Enter a name for this station.'); return; }
+  setStation(v); closeStation();
+});
+$('stName').addEventListener('keydown', e => { if (e.key === 'Tab' && $('stName').value.includes(',')) { e.preventDefault(); $('stBox').requestSubmit(); } });
+$('stName').addEventListener('input', () => { if ($('stErr').textContent && !$('stName').value.includes(',')) $('stErr').textContent = ''; });
+$('stLater').onclick = closeStation;
+async function suggestStation() {           // put the login's team in the box, unless someone is already typing
+  if (cfg.station) return;
+  const n = await ScoutTeams.mine(sb, null), was = nameHint; if (!n) return;
+  nameHint = 'Team ' + n + ' '; if (namingStation() && $('stName').value === was) $('stName').value = nameHint;
+}
 $('cfgStation').addEventListener('change', () => {
-  cfg.station = $('cfgStation').value.trim(); store.set('cfg', cfg); render(); log('Station name set to ' + (cfg.station || '(none)'));
+  const v = $('cfgStation').value.trim();
+  if (v && !v.includes(',')) { setStation(v); return; }
+  $('cfgStation').value = cfg.station || '';               // can't be cleared, and a scan isn't a name
+  flash('err', v ? 'NOT saved: that was a scan. Tap outside the name box and scan it again' : 'The station name can\'t be blank');
 });
 // first = page just opened: scans wait for this, so nothing is saved under an old event.
 // Later changes wait their turn behind scans already made, which stay with the event they were scanned at.
@@ -743,6 +789,7 @@ async function connect() {
   showWho(data.session.user.email);
   log('Connected as ' + data.session.user.email);
   loadTeam();
+  suggestStation().catch(() => {});
   loadMaps().catch(() => {});
   const ready = loadEvents(true).catch(() => {}).then(() => { evReady = true; checkEvent(); });
   chain = chain.then(() => Promise.race([ready, new Promise(r => setTimeout(r, 4000))]));
@@ -923,6 +970,7 @@ let chain = Promise.resolve();
 function handleScan(raw) {
   raw = raw.trim();
   if (!raw) return;
+  if (!cfg.station) { refuseScan(raw); askStation(NEED_NAME); return; }
   waiting++; $('askWait').textContent = waiting > 1 ? (waiting - 1) + ' more scan(s) waiting' : '';
   chain = chain.then(() => processScan(raw)).catch(e => log('Error: ' + e.message))
                .finally(() => { waiting--; });
@@ -1040,6 +1088,7 @@ $('scan').addEventListener('paste', e => {
 // unless someone has clicked into a settings field to type in it.
 function refocus() {
   const a = document.activeElement;
+  if (namingStation()) { if (a !== $('stName')) $('stName').focus(); return; }
   if ($('ask').classList.contains('show') && a === $('askTeamIn')) return;   // typing a corrected team number
   if (!$('ask').classList.contains('show') && !$('evAsk').classList.contains('show') && a && a !== $('scan') && a.matches('input, select, textarea')) return;
   $('scan').focus();
@@ -1066,7 +1115,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
 setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-idle(); render(); connect(); refocus(); renderTable();
+idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); renderTable();
 </script>
 </body>
 </html>
