@@ -60,6 +60,8 @@
   .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
   .act.alt { background: #e8d9cc; color: #5a1822; } .act:disabled { opacity: .5; }
   .small { font-size: 13px; background: none; border: 0; padding: 0; color: #7a1f2e; text-decoration: underline; cursor: pointer; margin-top: 10px; }
+  .teamPick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: #6b4a4f; }
+  .teamPick input { width: 76px; font-size: 16px; padding: 6px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; box-sizing: border-box; } .teamPick .act { margin: 0; }
 </style>
 </head>
 <body>
@@ -86,6 +88,7 @@
       <label>Password (8 or more)<input id="nPass" type="text" autocapitalize="off" autocomplete="off" minlength="8" required></label>
       <label>Name (optional)<input id="nName" type="text" maxlength="80" placeholder="Team 1712 Scouts" autocomplete="off"></label>
       <label>Role<select id="nRole"></select></label>
+      <label>Team number<input id="nTeam" type="text" inputmode="numeric" maxlength="5" autocomplete="off"></label>
       <label id="nEventL">Scans at<select id="nEvent"></select></label>
       <div class="note">It works right away. Give the email and password to whoever will use it.</div>
       <button class="act" id="nGo" type="submit">Add Login</button>
@@ -96,18 +99,18 @@
       <input id="suLink" type="text" readonly style="width:100%"><button class="act" id="suCopy" type="button">Copy Link</button></div>
   </details>
   <h2>Logins</h2>
-  <div class="note">Tap a role to give it or take it away.</div>
+  <div class="note">Tap a role to give it or take it away. The team number is the team marked "us" when that login looks at matches and stats.</div>
   <input id="filter" type="text" placeholder="Find a login" autocapitalize="off">
   <div id="list"></div>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.59 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.60 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const ROLES = ['scanner', 'viewer', 'scout_lead', 'strategy', 'admin'];
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
-let sb = null, me = '', users = [], events = [], signups = [];
+let sb = null, me = '', users = [], events = [], signups = [], dbTeam = null;
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 function when(t) {
@@ -130,9 +133,11 @@ async function start() {
 }
 
 async function load() {
-  const [{ data, error }, ev, su] = await Promise.all([sb.rpc('list_users'),
+  const [{ data, error }, ev, su, ts] = await Promise.all([sb.rpc('list_users'),
     sb.from('events').select('event_key, name').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
-    sb.from('signups').select('user_id, email, person, team_number, note, status, requested_at').order('requested_at', { ascending: true })]);
+    sb.from('signups').select('user_id, email, person, team_number, note, status, requested_at').order('requested_at', { ascending: true }),
+    sb.from('team_settings').select('team_number').maybeSingle()]);
+  dbTeam = ts.data && ts.data.team_number;
   signups = su.data || [];
   events = ev.data || [];
   if (error) { msg("Couldn't load users: " + error.message, true); return; }
@@ -183,16 +188,23 @@ async function run(buttons, work) {
 
 function setupAdd() {
   for (const r of ROLES) $('nRole').add(new Option(r, r));
-  eventOptions($('nEvent'));
+  eventOptions($('nEvent')); $('nTeam').value = dbTeam || '';
   $('nRole').onchange = () => { $('nEventL').style.display = scans($('nRole').value) ? '' : 'none'; };
 }
 $('addForm').onsubmit = async e => {
   e.preventDefault();
-  const role = $('nRole').value, email = $('nEmail').value.trim();
+  const role = $('nRole').value, email = $('nEmail').value.trim(), team = $('nTeam').value.trim();
+  if (team && !validTeam(team)) { msg('Enter the team number, like 1712.', true); return; }
   if (role === 'admin' && !confirm('Make ' + email + ' an admin?\n\nAdmins can change everything, including other logins.')) return;
-  if (await run([$('nGo')], async () => (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
-    name: $('nName').value, role, event: scans(role) && $('nEvent').value || null })).message)) {
+  if (await run([$('nGo')], async () => {
+    const made = (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
+      name: $('nName').value, role, event: scans(role) && $('nEvent').value || null })).message;
+    if (!team || +team === dbTeam) return made;
+    const { error } = await sb.rpc('set_user_team', { p_email: email, p_team: +team });
+    return made + (error ? ", but its team number wasn't saved (" + error.message + '). Set it in the list below.' : ', for team ' + team);
+  })) {
     for (const k of ['nEmail', 'nPass', 'nName']) $(k).value = '';
+    $('nTeam').value = dbTeam || '';
     $('addBox').open = false;
   }
 };
@@ -232,6 +244,7 @@ function render() {
       roles.appendChild(b);
     }
     box.append(top, roles);
+    box.appendChild(teamBox(u));
     if (canScan(u) || u.event_key) box.appendChild(eventPicker(u));
     if (!(u.roles || []).length) { const n = document.createElement('div'); n.className = 'none'; n.textContent = 'No role: this login can sign in but can\'t see any team data.'; box.appendChild(n); }
     const who = signups.find(s => (s.email || '').toLowerCase() === (u.email || '').toLowerCase());
@@ -241,6 +254,23 @@ function render() {
     box.appendChild(pw);
     list.appendChild(box);
   }
+}
+
+// The team this login belongs to: marked "us" on its pages. Empty puts it back to the usual one.
+const validTeam = t => /^\d{1,5}$/.test(t) && +t > 0;
+function teamBox(u) {
+  const f = document.createElement('form'), l = document.createElement('label'), i = document.createElement('input'), b = document.createElement('button'), nick = document.createElement('span');
+  f.className = 'teamPick'; l.append('Team ', i); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 5; i.autocomplete = 'off';
+  const was = String(u.team_number || ''); i.value = was;
+  b.className = 'act'; b.textContent = 'Save';
+  const show = () => { nick.textContent = window.ScoutTeams.name(+i.value.trim()) || ''; b.style.display = i.value.trim() === was ? 'none' : ''; };
+  i.oninput = show; show(); f.append(l, nick, b);
+  f.onsubmit = e => {
+    e.preventDefault(); const t = i.value.trim();
+    if (t && !validTeam(t)) { msg('Enter a team number, like 1712.', true); return; }
+    run([b], async () => { const { data, error } = await sb.rpc('set_user_team', { p_email: u.email, p_team: t ? +t : null }); if (error) throw error; return data; });
+  };
+  return f;
 }
 
 // Which event this login scans at: it picks one on the Scan Station, or it is tied to one here

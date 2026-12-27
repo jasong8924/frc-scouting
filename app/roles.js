@@ -267,6 +267,12 @@ window.ScoutScan = {
         names = out; try { localStorage.setItem(TK, JSON.stringify(out)); } catch (e) {}
       } catch (e) {}
       return names;
+    },
+    // The team this login belongs to: the one marked "us". A GET, so offline.js keeps it with the other data.
+    // The database's own team stands in if it can't be read (such as a database without this upgrade).
+    async mine(sb, fallback) {
+      try { const { data, error } = await sb.rpc('my_team', {}, { get: true }); return !error && data || fallback; }
+      catch (e) { return fallback; }
     }
   };
   window.ScoutTeams = ScoutTeams;

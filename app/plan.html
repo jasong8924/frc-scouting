@@ -110,7 +110,7 @@
   <div id="out"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.59 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.60 &middot; 2026-12-26</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -157,8 +157,8 @@ async function start() {
     sb.from('events').select('event_key, name, start_date, end_date').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
-  myTeam = t.team_number; views = t;
-  await ScoutTeams.load(sb);
+  views = t;
+  [myTeam] = await Promise.all([ScoutTeams.mine(sb, t.team_number), ScoutTeams.load(sb)]);
   if (!t.stats_view) { msg("No stats view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) {
