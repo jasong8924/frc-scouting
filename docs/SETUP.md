@@ -75,6 +75,21 @@ If someone never got their email, open **User Admin** and click **Email a passwo
 It sends the **Reset password** email, and using the link also confirms the address. It works for a forgotten
 password too.
 
+**Email the app link** (also on **User Admin**) sends someone the app's address with your server filled in,
+without changing their password. It uses the **Magic link** email, so replace that template first:
+
+- Subject: `Your link to the scouting app`
+- Body (`CODE` is the same as above):
+
+```html
+<h2>Scouting app</h2>
+<p>Open this link on the phone, tablet or computer you will use. It connects the device to our scouting database.</p>
+<p><a href="https://YOUR-APP/app/index.html?connect=CODE">Open the scouting app</a></p>
+<p>Then sign in as <strong>{{ .Email }}</strong> with your password. If you don't know it, tap <strong>Forgot password?</strong></p>
+```
+
+After this, **Send magic link** in the Supabase dashboard sends the same email.
+
 ## 5. Give everyone roles
 
 | Role | Who | Can |

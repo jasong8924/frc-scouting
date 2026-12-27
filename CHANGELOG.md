@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| (not yet numbered) | 2026-12-27 | User Admin: **Email the app link** on every login sends the app's address with the server filled in, without changing the password. Needs the Magic link email template replaced in Supabase (setup guide, step 4b) |
 | (not yet numbered) | 2026-12-26 | Password page: shows which login the emailed link is for, before and after saving. Needs `&email={{ .Email }}` added to the end of the links in the Supabase email templates (setup guide, step 4b); older links still work without the name |
 | (not yet numbered) | 2026-12-26 | User Admin: **Resend email** is now **Email a password link** and is on every login, not just ones that have never signed in |
 | 2.61 | 2026-12-26 | User Admin: **Resend email** on any login that has never signed in. It emails a link to choose a password, which also confirms the address |
