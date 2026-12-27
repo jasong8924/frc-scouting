@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| (not yet numbered) | 2026-12-26 | Password page: shows which login the emailed link is for, before and after saving. Needs `&email={{ .Email }}` added to the end of the links in the Supabase email templates (setup guide, step 4b); older links still work without the name |
 | (not yet numbered) | 2026-12-26 | User Admin: **Resend email** is now **Email a password link** and is on every login, not just ones that have never signed in |
 | 2.61 | 2026-12-26 | User Admin: **Resend email** on any login that has never signed in. It emails a link to choose a password, which also confirms the address |
 | 2.61 | 2026-12-26 | Scan Station: a station name is required. It asks once per device, starting with the login's team number. Without a name nothing is saved, and a scan gets a clear "Enter a station name first" message. The name can be changed under Station but not left blank |

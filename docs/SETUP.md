@@ -63,8 +63,11 @@ own password (start page > **Change Password**) without it.
    link `{{ .ConfirmationURL }}` with the ones below. Use your app's address, and for `CODE` the text after
    `connect=` in your sign-up link (**User Admin** > **Sign-up link for other teams**).
 
-   - Invite user: `https://YOUR-APP/app/password.html#type=invite&connect=CODE&token_hash={{ .TokenHash }}`
-   - Reset password: `https://YOUR-APP/app/password.html#type=recovery&connect=CODE&token_hash={{ .TokenHash }}`
+   - Invite user: `https://YOUR-APP/app/password.html#type=invite&connect=CODE&token_hash={{ .TokenHash }}&email={{ .Email }}`
+   - Reset password: `https://YOUR-APP/app/password.html#type=recovery&connect=CODE&token_hash={{ .TokenHash }}&email={{ .Email }}`
+
+   The email at the end lets the page show whose login it is. Say it in the message too, for example:
+   `This is for the scouting login {{ .Email }}.`
 
 Someone invited from Supabase has no role, so they see no data until an admin gives them one on **User Admin**.
 
