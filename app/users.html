@@ -136,7 +136,7 @@ async function start() {
   if (!data.session) { msg('Sign in on the start page first.', true); return; }
   me = (data.session.user.email || '').toLowerCase();
   const code = btoa(JSON.stringify({ u: cfg.url, k: cfg.key })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  $('suLink').value = location.href.replace(/[^/]*$/, '') + 'index.html?signup=1&connect=' + code;
+  $('suLink').value = location.href.replace(/[^/]*$/, '') + 'index.html?signup=1' + (cfg.url === FILE.url && cfg.key === FILE.key ? '' : '&connect=' + code);   // config.js already knows this server
   await window.ScoutTeams.load(sb);
   await load(); setupAdd();
 }

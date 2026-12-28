@@ -65,7 +65,8 @@ the Supabase dashboard yourself. You need the sign-up link for `CODE`, so finish
 2. **Authentication** > **URL Configuration**: set **Site URL** to your app's address, ending in `/app/`.
 3. **Authentication** > **Emails** > **Templates**: in **Invite user** and **Reset password**, replace the
    link `{{ .ConfirmationURL }}` with the ones below. Use your app's address, and for `CODE` the text after
-   `connect=` in your sign-up link (**User Admin** > **Sign-up link for other teams**).
+   `connect=` in your sign-up link (**User Admin** > **Sign-up link for other teams**). If your `app/config.js` is
+   filled in, that link has no code: leave `connect=CODE&` (or `?connect=CODE`) out of the templates.
 
    - Invite user: `https://YOUR-APP/app/password.html#type=invite&connect=CODE&token_hash={{ .TokenHash }}&email={{ .Email }}`
    - Reset password: `https://YOUR-APP/app/password.html#type=recovery&connect=CODE&token_hash={{ .TokenHash }}&email={{ .Email }}`

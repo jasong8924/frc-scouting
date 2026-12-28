@@ -258,7 +258,11 @@
 
   // A setup link (?connect=...) fills in the server
   (function readSetupLink() {
-    const q = new URLSearchParams(location.search), p = q.get('connect'); if (!p) return;
+    const q = new URLSearchParams(location.search), p = q.get('connect');
+    if (!p) {                                                 // ?signup=1 alone: this site already knows its server
+      if (q.has('signup')) { wantSignup = !!((cfg.url || FILE.url) && (cfg.key || FILE.key)); window.history.replaceState(null, '', location.pathname); }
+      return;
+    }
     try {
       const s = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));
       if (s.u && s.k) { cfg.url = s.u; cfg.key = s.k; store.set('cfg', cfg); if (q.has('signup')) wantSignup = true; else setTimeout(() => authMsg('Server filled in from the setup link. Now sign in.', 'ok'), 0); }

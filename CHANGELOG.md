@@ -11,6 +11,7 @@ is updated to match.
 |---|---|---|
 | not yet numbered | 2026-12-27 | Start page: a save for offline use that was cut short (page closed, reloaded or connection lost) carries on the next time the start page opens. Before, it waited 10 minutes, and the page said "Saved for offline" after only the first few items. It now says so only when every page was saved, and otherwise "Not finished saving for offline use" |
 | not yet numbered | 2026-12-27 | Offline: a page whose data was never saved says "No Data Available (Offline)" right away, instead of staying blank and then blaming the login's role |
+| 2.65 | 2026-12-28 | The website knows its database (`app/config.js`), so a new device needs only the web address: open it and sign in, or tap **Sign Up**. Setup links still work. Copies of the app at another address ignore it and need their own details. The sign-up link on User Admin is now short |
 | 2.65 | 2026-12-28 | User Admin: **Add a note** on every login, waiting sign-up and disabled login, with who wrote it and when. Only admins see notes, and Find a login searches them. Database: `sql/upgrade-login-notes.sql` |
 | 2.65 | 2026-12-28 | Camera scans are now ordinary Scan Station scans: they show in its history, counts, log and backup, use its event and station name, and get the same questions (team not on the list, already scanned, cut off). Camera scans made earlier on a device are added to its history |
 | 2.65 | 2026-12-28 | scout_lead logins can open the Scan Station, and the camera page from it, to fill in when the scanner isn't available |

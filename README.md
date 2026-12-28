@@ -64,7 +64,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/jsqr.js` | QR code reader used by the camera where the phone has none built in (jsQR, Apache 2.0) |
 | `app/log.html` | Full activity log for a Scan Station device (filter, search, download) |
 | `app/icons/`, `app/manifest.webmanifest` | Browser tab and Home Screen icon (WatchDawg bulldog) |
-| `app/config.js` | Optional server details for self-hosted copies |
+| `app/config.js` | Which database the website uses, so devices need no setup link. Counts only at the address written in it |
 | `supabase/functions/accounts/` | Login service: sign-ups, new logins and passwords (setup step 4) |
 | `android/` | WatchDawg, Team 1712's Android scouting app that makes the QR codes (open in Android Studio) |
 | `docs/SETUP.md` | Team setup checklist |
@@ -74,7 +74,8 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 ## Hosting your own copy
 
 The app is static files. Deploy the `app/` folder to Netlify, GitHub Pages, or any web
-host, and optionally fill in `app/config.js`.
+host, and put your address, Supabase URL and publishable key in `app/config.js` so nobody
+needs a setup link.
 
 ## Security
 
