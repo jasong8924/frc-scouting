@@ -252,11 +252,15 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
   - Replaced scans are never deleted, only left out of the stats.
 - **Correcting a scan:** have the scout fix it in their app and scan the new QR code. Pit
   scans and same-scout match scans replace the old one automatically. If the **team or match
-  number** itself was wrong, the corrected scan is added as new: open **Fix a Scan** (start
-  page, or the link above the activity list) and tap **Remove from stats** on the wrong one.
-- **See or edit a scan's fields:** tap any scan in Recent activity to see each value with its
-  name (Team, Match, Auto fuel, Notes...). Signed in as the scanner or a scout lead, open **Fix a Scan** and tap
-  **Edit values** (admins can also tap **Edit** here), change the values and tap **Save changes**. A scan still waiting to upload is changed before
+  number** itself was wrong, the corrected scan is added as new: tap the
+  wrong one in the tables below (or in **Fix a Scan**) and tap **Remove from stats**.
+- **All scans at the event:** the tables at the bottom of the Scan Station list every match and
+  pit scan from every device, the same as **Fix a Scan**. Filter by team, match, type, status or
+  any text, and tap a column to sort. New scans from other devices appear within about 30 seconds.
+  Scans not uploaded yet say **Waiting**. Offline, it shows the last list this device had.
+- **See or edit a scan's fields:** tap a scan in the tables, tap **Edit values**, change the
+  values and tap **Save changes**. The same place has **Remove from stats**, **Restore**,
+  **Count it** and **Move to event**. A scan still waiting to upload is changed before
   it goes; an uploaded scan is saved again as the edited version, and the original stays on
   record, marked replaced (Fix a Scan can restore it). Editing an uploaded scan needs a connection.
 - **A scan that looks wrong** (too few fields, two codes read as one, or extra pieces

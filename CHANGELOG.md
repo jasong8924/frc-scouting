@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| not yet numbered | 2026-12-28 | Scan Station: shows every scan at the event from every device, match and pit, in the same tables as Fix a Scan. Tap a scan to edit its values, remove, restore, count or move it. Scans not uploaded yet are listed as **Waiting** and can be edited too. Offline it shows the last list the device had. Replaces the "Scans entered at this event (this device)" table |
+| not yet numbered | 2026-12-28 | Fix a Scan: opening it no longer spoils the QR layout the Scan Station keeps on the same device for telling match and pit scans apart offline |
 | not yet numbered | 2026-12-27 | Start page: a save for offline use that was cut short (page closed, reloaded or connection lost) carries on the next time the start page opens. Before, it waited 10 minutes, and the page said "Saved for offline" after only the first few items. It now says so only when every page was saved, and otherwise "Not finished saving for offline use" |
 | not yet numbered | 2026-12-27 | Offline: a page whose data was never saved says "No Data Available (Offline)" right away, instead of staying blank and then blaming the login's role |
 | 2.65 | 2026-12-28 | The website knows its database (`app/config.js`), so a new device needs only the web address: open it and sign in, or tap **Sign Up**. Setup links still work. Copies of the app at another address ignore it and need their own details. The sign-up link on User Admin is now short |

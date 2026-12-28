@@ -20,6 +20,7 @@
 <script src="config.js"></script>
 <script src="roles.js"></script>
 <script src="camera.js"></script>
+<script src="scantable.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f0e6; color: #2b1519; }
   h1 { margin: 0 0 12px; font-size: 22px; }
@@ -35,7 +36,7 @@
   .ok { background: #16a34a !important; color: #fff; border-color: #16a34a !important; font-weight: bold; }
   .dup { background: #a67c00 !important; border-color: #a67c00 !important; }
   .err { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff; }
-  #scan { position: absolute; left: -9999px; }
+  #scan { position: fixed; top: 0; left: -9999px; }   /* fixed: giving it focus must not scroll the page */
   #bar { display: flex; gap: 16px; font-size: 16px; margin-bottom: 12px; flex-wrap: wrap; }
   a.home { color: #7a1f2e; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
   #logHead { display: flex; justify-content: space-between; font-size: 13px; color: #8a6a6f; margin: 4px 0 2px; }
@@ -66,17 +67,13 @@
   .fnote { font-size: 13px; color: #7a5a5f; margin-top: 8px; } .fnote.bad { color: #b91c1c; }
   .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
   .fbtns .save { background: #8b2635; color: #fff; border: 0; border-radius: 6px; }
-  #tblHead { display: flex; justify-content: space-between; font-size: 13px; color: #8a6a6f; margin: 22px 0 4px; }
-  .tblName { font-size: 15px; font-weight: bold; color: #2b1519; margin: 12px 0 4px; }
-  .tblWrap { overflow-x: auto; border: 1px solid #dccdbf; border-radius: 6px; }
-  table.scans { border-collapse: collapse; width: 100%; font-size: 13px; white-space: nowrap; }
-  table.scans th { position: sticky; top: 0; background: #efe3d6; color: #7a5a5f; font-size: 11px; font-weight: normal;
-                   text-transform: uppercase; letter-spacing: .03em; text-align: left; padding: 6px 8px; border-bottom: 1px solid #d8c6b8; }
-  table.scans td { padding: 5px 8px; border-bottom: 1px solid #e8dccf; color: #2b1519; }
-  table.scans td.t { color: #8a6a6f; font-family: ui-monospace, monospace; font-size: 12px; }
-  table.scans td.n { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
-  table.scans tr.sus td { background: #fbeeb8; }
-  table.scans tr:hover td { background: #efe3d6; } table.scans tr.sus:hover td { background: #f6e39a; }
+  #lsHead { font-size: 18px; margin: 24px 0 4px; }
+  #lsCtl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  #lsCtl input, #lsCtl select { width: auto; padding: 8px; font-size: 16px; border: 1px solid #dccdbf; border-radius: 6px; background: #fff; color: #2b1519; box-sizing: border-box; }
+  #lsCtl #lsTeam, #lsCtl #lsMatch { width: 100px; } #lsCtl #lsQ { flex: 1 1 180px; min-width: 0; }
+  #lsCtl button { margin: 0; padding: 8px 14px; border: 0; border-radius: 6px; background: #dccdbf; color: #4a2a2f; }
+  #lsMsg { display: none; padding: 12px; border-radius: 10px; margin: 8px 0; } #lsMsg.bad { display: block; background: #450a0a; color: #fecaca; } #lsMsg.ok { display: block; background: #14532d; color: #dcfce7; }
+  #lsNote { font-size: 13px; color: #7a5a5f; margin: 6px 0; } #lsNote.old { color: #b45309; font-weight: bold; }
   details { margin-top: 20px; background: #fffaf2; padding: 12px; border-radius: 8px; }
   details.sec { margin-top: 12px; } details.sec > summary { font-size: 18px; cursor: pointer; }
   .sumv { font-size: 14px; color: #7a5a5f; margin-left: 8px; } .sumv.bad { color: #b91c1c; font-weight: bold; }
@@ -192,8 +189,19 @@
 <input id="scan" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
 <div id="logHead"><span>Recent activity (last 25)</span><span><a href="data.html">Device Backup</a> &middot; <a href="log.html" id="logLink">View Full Log &rsaquo;</a></span></div>
 <div id="log"></div>
-<div id="tblHead"><span>Scans entered at this event (this device)</span><span id="tblCount"></span></div>
-<div id="tbls"></div>
+<h2 id="lsHead">All scans at this event</h2>
+<div id="lsMsg" role="status"></div>
+<div id="lsCtl">
+  <input id="lsTeam" type="text" inputmode="numeric" autocomplete="off" placeholder="Team #" aria-label="Team number">
+  <input id="lsMatch" type="text" inputmode="numeric" autocomplete="off" placeholder="Match #" aria-label="Match number">
+  <select id="lsKind" aria-label="Match or pit"><option value="">Match + pit</option><option value="match">Match only</option><option value="pit">Pit only</option></select>
+  <select id="lsStatus" aria-label="Status"><option value="">Any status</option><option value="COUNTED">Counted</option><option value="REPLACED">Replaced</option>
+    <option value="REMOVED">Removed</option><option value="SUSPECT">Suspect</option><option value="WAITING">Waiting to upload</option></select>
+  <input id="lsQ" type="search" autocomplete="off" placeholder="Search scout, notes, any text" aria-label="Search">
+  <button id="lsRefresh" type="button" tabindex="-1">Refresh</button>
+</div>
+<div id="lsNote"></div>
+<div id="lsList"></div>
 
 
 
@@ -470,45 +478,119 @@ function logScan(label, cls, raw, why) {
            d.addEventListener('click', () => toggleFields(d)); }
 }
 
-// ---- Table of every scan entered at this event on this device: one row per scan, one column per field ----
-// (history = [time, kind, event, raw], newest last). Match and pit scans have different fields, so each gets its own table.
-const TABLE_MAX = 200;
-function valuesFor(raw, m) {
-  const parts = raw.split(',');
-  if (!m || !m.fields) return parts.map(p => p.trim());
-  const extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
-  return m.fields.map(f => f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',').trim() : (fieldAt(parts, m, f.pos) ?? ''));
+// ---- Every scan at this event, from every device, plus this device's scans that haven't uploaded yet ----
+// Same tables and buttons as Fix a Scan (scantable.js). The whole list is read once; after that only what is
+// new or changed is asked for, so it stays light on cellular. A copy is kept for when there is no connection.
+const LS_COLS = 'id, event_key, kind, data:parsed, station, client_ts, scanned_at, raw, replaced_by, suspect, updated_at';
+const LS_COPY = 'station-scans';                 // kept with the pages' saved data, which signing out clears
+let ls = { ev: null, rows: new Map(), at: '', time: 0, saved: false };   // at: newest change seen (database time); time: when it was read; saved: from the kept copy
+let lsRun = null, lsAgain = false;
+const table = ScanTable({ list: $('lsList'), sortKey: 'stationSort', bothKinds: true, maps: () => maps, events: () => events, myEvent: () => myEvent,
+  canFix: () => canEdit(), sb: () => sb, msg: lsMsg, reload: () => { loadList(); clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800); },
+  why: () => isOnline() ? '' : 'Changing an uploaded scan needs a connection',
+  // asked in the page's own box, in turn with the scans: the scanner's Enter key can't answer it
+  confirm: (q, yes) => new Promise(ok => { chain = chain.then(async () => ok(await ask(q, '', { replace: yes, keep: null, discard: 'Cancel' }) === 'replace')); }),
+  saveWaiting: editWaiting });
+function lsMsg(text, cls) {
+  $('lsMsg').textContent = text || ''; $('lsMsg').className = text ? cls || 'ok' : '';
+  clearTimeout(lsMsg.t); if (cls !== 'bad') lsMsg.t = setTimeout(() => lsMsg(''), 6000);
 }
-function renderTable() {
-  const box = $('tbls'); if (!box) return;
+const teamOf = (d, k) => { const v = d && d[k]; return v == null || v === '' ? null : Number(v); };
+function lsPut(r) { ls.rows.set(r.id, { ...r, team_number: teamOf(r.data, 'team_number'), match_number: teamOf(r.data, 'match_number') });
+  for (const t of [r.scanned_at, r.updated_at]) if (t && (!ls.at || Date.parse(t) > Date.parse(ls.at))) ls.at = t; }
+// full: read everything again (Refresh); otherwise only what changed since last time
+async function loadList(full) {
+  if (lsRun) { lsAgain = lsAgain || (full ? 'full' : 'new'); return lsRun; }
+  lsRun = readList(full).catch(() => {}).finally(() => {
+    lsRun = null; const again = lsAgain; lsAgain = false; if (again) loadList(again === 'full');
+  });
+  return lsRun;
+}
+async function readList(full) {
   const ev = cfg.event || '';
-  const mine = history.filter(h => (h[2] || '') === ev);
-  $('tblCount').textContent = mine.length + ' scan' + (mine.length === 1 ? '' : 's') + (ev ? ' at ' + ev : '');
-  box.innerHTML = '';
-  if (!mine.length) { box.innerHTML = '<div class="hint">Nothing scanned yet for this event on this device.</div>'; return; }
-  for (const kind of ['match', 'pit']) {
-    const rows = mine.filter(h => h[1] === kind).reverse();   // newest first
-    if (!rows.length) continue;
-    const m = maps[kind], shown = rows.slice(0, TABLE_MAX);
-    const vals = shown.map(h => valuesFor(h[3], m));
-    const heads = m && m.fields ? m.fields.map(f => f.label) : Array.from({ length: Math.max(...vals.map(v => v.length)) }, (_, i) => 'Field ' + (i + 1));
-    const nm = document.createElement('div'); nm.className = 'tblName';
-    nm.textContent = (kind === 'pit' ? 'Pit scans' : 'Match scans') + ' (' + rows.length + ')' + (rows.length > TABLE_MAX ? ', newest ' + TABLE_MAX + ' shown' : '');
-    box.appendChild(nm);
-    const wrap = document.createElement('div'); wrap.className = 'tblWrap';
-    const tb = document.createElement('table'); tb.className = 'scans';
-    const hr = tb.createTHead().insertRow();
-    for (const t of ['Time', ...heads]) { const th = document.createElement('th'); th.textContent = t; hr.appendChild(th); }
-    const body = tb.createTBody();
-    shown.forEach((h, i) => {
-      const tr = body.insertRow();
-      const why = suspectReason(h[3], kind) || teamProblem(h[3], kind, ev);
-      if (why) { tr.className = 'sus'; tr.title = 'Looks wrong: ' + why; }
-      const t = tr.insertCell(); t.className = 't'; t.textContent = new Date(h[0]).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-      vals[i].forEach((v, j) => { const c = tr.insertCell(); c.textContent = v; if (m && m.fields && m.fields[j] && m.fields[j].type === 'text') c.className = 'n'; });
-    });
-    wrap.appendChild(tb); box.appendChild(wrap);
+  if (ls.ev !== ev) {
+    ls = { ev, rows: new Map(), at: '', time: 0, saved: false }; drawList(true);
+    if (ev && signedInAs) await lsFromCopy(ev);
   }
+  if (!ev || !sb || !signedInAs || !isOnline()) { drawList(); return; }
+  const whole = full || ls.saved || !ls.time || !ls.at, got = [], started = ls;
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from('scans_raw').select(LS_COLS);
+    if (whole) q = q.eq('event_key', ev);
+    else {   // two minutes of overlap, for changes that were still being saved last time. Any event: a scan may have moved away
+      const since = new Date(Date.parse(ls.at || 0) - 120000).toISOString();
+      q = q.or('scanned_at.gt."' + since + '",updated_at.gt."' + since + '"');
+    }
+    const { data, error } = await q.order('id', { ascending: false }).range(from, from + 999);
+    if (ls !== started) { lsAgain = lsAgain || 'new'; return; }              // the event changed meanwhile
+    if (error) { ls.err = error.message; drawList(); return; }
+    got.push(...data); if (data.length < 1000) break;
+  }
+  if (cfg.event !== ev) { lsAgain = lsAgain || 'new'; return; }
+  const before = whole ? null : JSON.stringify(got.map(r => [r.event_key, ls.rows.get(r.id)?.raw, ls.rows.get(r.id)?.replaced_by, ls.rows.get(r.id)?.suspect, ls.rows.get(r.id)?.kind]));
+  if (whole) ls.rows = new Map();
+  for (const r of got) if (r.event_key === ev) lsPut(r); else ls.rows.delete(r.id);
+  const same = before !== null && !ls.err && before === JSON.stringify(got.map(r => [r.event_key, ls.rows.get(r.id)?.raw, ls.rows.get(r.id)?.replaced_by, ls.rows.get(r.id)?.suspect, ls.rows.get(r.id)?.kind]));
+  ls.time = Date.now(); ls.saved = false; ls.err = '';
+  if (same) lsNote(); else { drawList(); lsKeep(); }
+}
+async function lsKeep() {
+  if (!window.caches) return;
+  try { await (await caches.open('scout-data-v2')).put(LS_COPY, new Response(JSON.stringify({ ev: ls.ev, time: ls.time, rows: [...ls.rows.values()] }), { headers: { 'content-type': 'application/json' } })); } catch {}
+}
+async function lsFromCopy(ev) {
+  if (!window.caches) return;
+  try {
+    const hit = await (await caches.open('scout-data-v2')).match(LS_COPY), c = hit && await hit.json();
+    if (!c || c.ev !== ev || ls.ev !== ev) return;
+    c.rows.forEach(r => lsPut(r)); ls.time = c.time; ls.saved = true; drawList();
+  } catch {}
+}
+// This device's scans that are still waiting, shaped like the database's rows
+function waitingRows() {
+  return queue.map((q, i) => ({ q, i })).filter(({ q }) => (q.event_key || '') === (cfg.event || '')).map(({ q, i }) => {
+    const kind = detectKind(q.raw), k = keyOf(q.raw, kind), num = v => /^\d+$/.test(v || '') ? +v : null;
+    return { id: 'w' + q.client_ts + q.raw, waiting: i + 1, kind, raw: q.raw, event_key: q.event_key, station: q.station, client_ts: q.client_ts, team_number: num(k.team), match_number: num(k.match) };
+  });
+}
+function drawList(drop) {
+  clearTimeout(drawList.t); drawList.t = 0;
+  const wait = waitingRows(), db = signedInAs && ls.ev === (cfg.event || '') ? [...ls.rows.values()] : [], all = [...wait, ...db];
+  const team = $('lsTeam').value.trim(), match = $('lsMatch').value.trim(), kind = $('lsKind').value, st = $('lsStatus').value, q = $('lsQ').value.trim().toLowerCase();
+  const shown = all.filter(s => (!team || String(s.team_number ?? '') === team) && (!match || String(s.match_number ?? '') === match) &&
+    (!kind || s.kind === kind) && (!st || table.statusOf(s) === st) && (!q || s.raw.toLowerCase().includes(q)));
+  $('lsHead').textContent = 'All scans at ' + (cfg.event || 'this event');
+  drawList.text = (shown.length === all.length ? '' : shown.length + ' of ') + all.length + ' scan' + (all.length === 1 ? '' : 's') + ' from every device' + (wait.length ? ', ' + wait.length + ' waiting on this one' : '');
+  lsNote();
+  return table.draw(shown, drop);
+}
+function lsNote() {
+  const n = $('lsNote'), t = ls.time ? new Date(ls.time).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  n.className = '';
+  if (!signedInAs) n.textContent = 'Sign in to see every scan at this event. Only scans waiting on this device are shown.';
+  else if (!cfg.event) n.textContent = 'Pick an event to see its scans.';
+  else if (!isOnline() || ls.saved) { n.className = isOnline() && !ls.err ? '' : 'old'; n.textContent = isOnline() && !ls.err ? 'Loading...' : (t ? 'Offline: showing the list from ' + t + '. ' : 'No list saved on this device yet. ') + (drawList.text || ''); }
+  else if (ls.err) { n.className = 'old'; n.textContent = 'Could not load the scans: ' + ls.err; }
+  else if (!ls.time) n.textContent = 'Loading...';
+  else n.textContent = (drawList.text || '') + '. Tap a column to sort, or a scan to ' + (canEdit() ? 'edit, remove, restore or move it.' : 'see it.');
+}
+// Soon, not now: the scan's own message comes first
+function renderTable() { if (!drawList.t) drawList.t = setTimeout(() => drawList(), 300); }
+// An edit to a scan that is still waiting on this device: change it before it uploads
+function editWaiting(s, raw) {
+  const q = queue.find(x => x.raw === s.raw && x.client_ts === s.client_ts);
+  if (!q) throw new Error('it has just uploaded. Cancel, then open it again to edit it.');
+  if (flushing) throw new Error('it is uploading right now. Try again in a moment.');
+  return changeWaiting(s, raw, q);
+}
+async function changeWaiting(s, raw, q) {
+  const kind = detectKind(raw), tp = suspectReason(raw, kind) || teamProblem(raw, kind, s.event_key);
+  if (tp && !await table.ask('This scan ' + tp + '. Save it anyway? It stays out of the stats until it is accepted.', 'Save Anyway')) throw new Error('fix it, or tap Save again.');
+  if (flushing || !queue.includes(q)) throw new Error('it is uploading right now. Cancel, then open it again in a moment.');
+  q.raw = raw; store.set('queue', queue);
+  const h = history.find(x => x[0] === s.client_ts && x[3] === s.raw); if (h) { h[3] = raw; store.set('history', history); }
+  seen.add((s.event_key || '') + '\u241F' + raw); store.set('seen', [...seen].slice(-2000));
+  logScan('EDITED', 'upd', raw, 'changed before upload'); flush();
 }
 
 // ---- Tap a recent scan: each field with its name; scout leads can edit it ----
@@ -611,7 +693,7 @@ async function saveEdit(row, box, list, note, saveBtn) {
     const tag = row.querySelector('.tag'); if (tag) { tag.textContent = 'EDITED (OLD)'; tag.className = 'tag disc'; }
     logScan('EDITED', 'upd', raw, 'changed: ' + changed + (q ? ' (before upload)' : '; original kept, marked replaced'));
     flash('upd', 'Edit saved');
-    if (q) flush(); else { clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800); }
+    if (q) flush(); else { clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800); loadList(); }
     refocus();
   } catch (e) {
     saveBtn.disabled = false; note.className = 'fnote bad'; note.textContent = 'Not saved: ' + e.message;
@@ -631,7 +713,7 @@ async function loadRoles() {
       log('This login (' + roleName() + ') can\'t upload scans' + (n ? '; ' + n + ' waiting scan(s) are now held' : '') +
           '. Sign in with the scanning login.');
     }
-    render(); if (!flash.t) idle(); checkEvent();
+    render(); if (!flash.t) idle(); checkEvent(); renderTable();
     if (canUpload()) { reviewHeld(); flush(); }
   } catch {}
 }
@@ -640,6 +722,7 @@ function showWho(email) {
   signedInAs = email || null;
   render();
   if (!flash.t) idle();
+  renderTable();
   if (signedInAs) { loadDbStats(); if (myRoles === null) loadRoles(); else if (canUpload()) { reviewHeld(); flush(); } }
 }
 
@@ -702,7 +785,7 @@ function setEvent(key) {
     }
     if (orphans.length) { store.set('queue', queue); store.set('history', history); store.set('seen', [...seen].slice(-2000)); }
   }
-  render(); renderTable(); loadDbStats(); flush();
+  render(); loadList(); loadDbStats(); flush();
 }
 // ---- Station name: required, asked once per device. No scan is saved without one. ----
 // The scanner types like a keyboard, so a code scanned while a name box is active lands in it: anything
@@ -799,6 +882,7 @@ async function connect() {
   const ready = loadEvents(true).catch(() => {}).then(() => { evReady = true; checkEvent(); });
   chain = chain.then(() => Promise.race([ready, new Promise(r => setTimeout(r, 4000))]));
   loadRosters().catch(() => {});
+  loadList();
   ScoutTeams.load(sb);
   flush();
 }
@@ -832,6 +916,7 @@ async function flush() {
       log('Uploaded ' + n + (batch.length - n ? ' (' + (batch.length - n) + ' already in database)' : ''), true);
       flush.lastErr = null; ok = true;
       clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800);
+      loadList().then(() => drawList());
     }
   } catch (e) {
     if (flush.lastErr !== 'net') log('Network error, retrying every 10s');
@@ -1096,7 +1181,7 @@ function refocus() {
   if (namingStation()) { if (a !== $('stName')) $('stName').focus(); return; }
   if ($('ask').classList.contains('show') && a === $('askTeamIn')) return;   // typing a corrected team number
   if (!$('ask').classList.contains('show') && !$('evAsk').classList.contains('show') && a && a !== $('scan') && a.matches('input, select, textarea')) return;
-  $('scan').focus();
+  $('scan').focus({ preventScroll: true });
 }
 document.addEventListener('click', () => setTimeout(refocus, 0));
 $('scan').addEventListener('blur', () => setTimeout(refocus, 100));
@@ -1106,17 +1191,45 @@ $('conn').addEventListener('click', () => {
   cfg.offline = !cfg.offline; store.set('cfg', cfg);
   log(cfg.offline ? 'Switched to offline mode: scans stay on this device' : 'Back online: uploading waiting scans');
   render(); if (!flash.t) idle();
-  if (!cfg.offline) { flush(); loadDbStats(); loadEvents().catch(() => {}); }
+  if (!cfg.offline) { flush(); loadDbStats(); loadEvents().catch(() => {}); loadList(); } else drawList();
   refocus();
 });
 $('cfgStation').value = cfg.station || '';
 
-window.addEventListener('online', () => { render(); if (!flash.t) idle(); flush(); loadEvents().catch(() => {}); });
-window.addEventListener('offline', () => { render(); if (!flash.t) idle(); });
+// ---- The list's filters and buttons ----
+const lsFilter = () => { if (!drawList()) lsMsg('Save or cancel the open edit to see the new filter.', 'bad'); };
+['lsTeam', 'lsMatch', 'lsQ'].forEach(id => $(id).addEventListener('input', lsFilter));
+['lsKind', 'lsStatus'].forEach(id => $(id).addEventListener('change', () => { $(id).blur(); lsFilter(); }));
+$('lsRefresh').onclick = () => { lsMsg(''); ls.err = ''; loadList(true); loadDbStats(); };
+// A code scanned while someone is in one of the list's boxes belongs to the Scan Station, not to the box.
+// The scanner types much faster than a person, so the box is put back as it was and the code is scanned.
+let typed = null;
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (!el.closest || !el.closest('#lsCtl, #lsList')) return;
+  if (el.matches('select')) {                    // letters would change the choice: hand them to the scan box
+    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); $('scan').focus({ preventScroll: true }); $('scan').value += e.key; }
+    return;
+  }
+  if (!el.matches('input')) return;
+  const now = Date.now();
+  if (!typed || typed.el !== el || now - typed.last > 250) typed = { el, value: el.value, at: el.selectionStart ?? el.value.length };
+  typed.last = now;
+  if (e.key !== 'Enter' && e.key !== 'Tab') return;
+  const code = el.value.slice(typed.at, el.selectionStart ?? el.value.length);
+  if ((code.match(/,/g) || []).length < 5) return;
+  e.preventDefault(); e.stopPropagation();
+  el.value = typed.value; typed = null; el.dispatchEvent(new Event('input', { bubbles: true }));
+  handleScan(code);
+}, true);
+
+window.addEventListener('online', () => { render(); if (!flash.t) idle(); flush(); loadEvents().catch(() => {}); loadList(); });
+window.addEventListener('offline', () => { render(); if (!flash.t) idle(); drawList(); });
 setInterval(flush, 10000);
 setInterval(loadDbStats, 60000);
+setInterval(() => { if (!document.hidden) loadList(); }, 30000);
 setInterval(() => loadEvents().catch(() => {}), 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkEvent(); loadEvents().catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkEvent(); loadEvents().catch(() => {}); loadList(); } });
 setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -1145,7 +1258,7 @@ $('camLink').onclick = () => { if (stationCam) stationCam.open(); };
   }
   if (JSON.stringify(store.get('history', [])) === JSON.stringify(history) && JSON.stringify(store.get('queue', [])) === JSON.stringify(queue)) { localStorage.removeItem('camLog'); localStorage.removeItem('camQueue'); }
 })();
-idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); renderTable();
+idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); drawList();
 </script>
 </body>
 </html>
