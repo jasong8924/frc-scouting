@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Camera Scan">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Camera Scan (test)</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="roles.js"></script>
+<script src="jsqr.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0 auto; padding: 14px; max-width: 640px; background: #f7f0e6; color: #2b1519; }
+  .nav { margin-bottom: 4px; } .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; } .tabs { display: none; }
+  h1 { margin: 8px 0 2px; font-size: 24px; }
+  .test { font-size: 13px; background: #fef3c7; color: #78350f; border-radius: 999px; padding: 3px 10px; vertical-align: middle; font-weight: normal; }
+  .note { color: #7a5a5f; font-size: 14px; margin: 4px 0 10px; }
+  label { display: block; font-size: 13px; color: #7a5a5f; margin: 8px 0 3px; }
+  select { width: 100%; font-size: 16px; padding: 9px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; color: #2b1519; box-sizing: border-box; }
+  #evNote { font-size: 14px; margin: 5px 0 0; color: #7a5a5f; } #evNote.real { color: #991b1b; font-weight: bold; }
+  #view { position: relative; margin-top: 12px; border-radius: 12px; overflow: hidden; background: #1f1214; aspect-ratio: 1; max-height: 62vh; width: 100%; }
+  #video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #aim { position: absolute; inset: 12%; border: 3px solid rgba(255,255,255,.85); border-radius: 14px; pointer-events: none; display: none; }
+  #view.live #aim { display: block; }
+  #start { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; color: #fff; font-size: 20px; font-weight: bold; cursor: pointer; padding: 20px; }
+  #start small { display: block; font-weight: normal; font-size: 14px; margin-top: 8px; color: #e8d9cc; }
+  #view.live #start { display: none; }
+  #status { margin-top: 10px; padding: 14px; border-radius: 10px; font-size: 18px; font-weight: bold; text-align: center; background: #e8d9cc; color: #4a2a2f; }
+  #status.ok { background: #166534; color: #fff; } #status.pit { background: #6d28d9; color: #fff; }
+  #status.dup { background: #fbbf24; color: #3b2300; } #status.bad { background: #991b1b; color: #fff; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .row button { font-size: 15px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #5a1822; cursor: pointer; }
+  #tech { font-size: 12px; color: #8a6a6f; margin-top: 8px; }
+  h2 { font-size: 17px; margin: 18px 0 6px; }
+  #list div.r { border-top: 1px solid #e3d3c4; padding: 7px 0; font-size: 15px; } #list .raw { color: #8a6a6f; font: 12px ui-monospace, monospace; overflow-wrap: anywhere; }
+  .tag { display: inline-block; font-size: 11px; font-weight: bold; padding: 2px 7px; border-radius: 4px; margin-right: 6px; background: #d8c6b8; color: #4a2a2f; }
+  .tag.saved { background: #166534; color: #fff; } .tag.waiting { background: #b45309; color: #fff; } .tag.suspect { background: #991b1b; color: #fff; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="cam"></nav></div>
+<h1>Camera Scan <span class="test">test page</span></h1>
+<div class="note">Reads scouting QR codes with this device's rear camera. The Scan Station is separate and works as before.</div>
+<label for="event">Save codes to</label><select id="event"></select>
+<div id="evNote"></div>
+<div id="view"><video id="video" playsinline muted></video><div id="aim"></div><button id="start" type="button">Tap to Start Camera<small id="startNote">Your device will ask to use the camera: choose Allow</small></button></div>
+<div id="status" role="status" aria-live="polite">Camera is off</div>
+<div class="row"><button id="stop" type="button" style="display:none">Stop Camera</button><button id="torch" type="button" style="display:none">Light On</button></div>
+<div id="camBox" style="display:none"><label for="cam">Camera</label><select id="cam"></select></div>
+<div id="tech"></div>
+<h2>Codes read <span id="counts" style="font-weight:normal;font-size:14px;color:#7a5a5f"></span></h2>
+<div id="list"></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Camera Scan rev 2.64 &middot; 2026-12-28</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<script>
+// Test page: scans with the camera instead of a Bluetooth scanner. It keeps its own list on the device
+// (camQueue, camLog) and never touches the Scan Station's.
+const $ = id => document.getElementById(id);
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const cfg = get('cfg', {}), FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+const READ_ONLY = '-';                          // "don't save"
+const IDLE_MS = 90000;                          // camera turns itself off after this long without a code
+let sb = null, maps = get('maps', {}), events = get('events', []), mine = get('myEvent', '');
+let queue = get('camQueue', []), log = get('camLog', []);      // log: newest first, { id, raw, ev, at, what, state, why }
+
+// ---- Where codes are saved ----
+let picked = '';                                // what the person chose, if they did
+function fillEvents() {
+  const s = $('event'); s.textContent = '';
+  const list = mine ? events.filter(e => e.event_key === mine) : events;
+  const tests = list.filter(e => ScoutEvents.isTest(e)), real = list.filter(e => !ScoutEvents.isTest(e));
+  for (const e of [...tests, ...real]) s.add(new Option(e.event_key + (e.name && e.name !== e.event_key ? ' - ' + e.name : '') + (ScoutEvents.isTest(e) ? ' (test event)' : ''), e.event_key));
+  s.add(new Option("Don't save, just read codes", READ_ONLY));
+  // always opens on the test event, or on not saving: a real event has to be picked on purpose
+  s.value = picked && [...s.options].some(o => o.value === picked) ? picked : tests.length ? tests[0].event_key : READ_ONLY;
+  eventNote();
+}
+function eventNote() {
+  const v = $('event').value, n = $('evNote'), real = v && v !== READ_ONLY && !ScoutEvents.isTest({ event_key: v });
+  n.className = real ? 'real' : '';
+  n.textContent = real ? 'Real event: codes scanned here count in its stats.' : v === READ_ONLY ? 'Nothing is saved to the database.' : 'Test event: codes are saved, but stay out of real events.';
+}
+$('event').onchange = () => { picked = $('event').value; eventNote(); };
+
+// ---- What a code says (same rules as the Scan Station) ----
+function fit(parts, m) {
+  let score = 0, extra = 0; const n = parts.length;
+  if (n < m.count) score -= 20;
+  if (n > m.count) { if (m.greedy) extra = n - m.count; else score -= 5 * (n - m.count); }
+  for (const [pos, type] of Object.entries(m.types || {})) {
+    const p = +pos, v = (parts[p - 1 + (m.greedy && p > m.greedy ? extra : 0)] || '').trim();
+    if (!v || type === 'text') continue;
+    const ok = type === 'int' ? /^-?\d+$/.test(v) : type === 'number' ? /^-?(\d+\.?\d*|\.\d+)$/.test(v) : /^(1|0|true|false|t|f|yes|no|y|n)$/i.test(v);
+    score += ok ? 1 : -10;
+  }
+  return score;
+}
+function describe(raw) {
+  const parts = raw.split(','), kind = maps.pit && maps.match && maps.pit.format !== maps.match.format && fit(parts, maps.pit) > fit(parts, maps.match) ? 'pit' : 'match', m = maps[kind];
+  if (!m) return { kind, text: raw.slice(0, 40), scouting: parts.length > 4 };
+  const at = pos => pos ? (parts[pos - 1 + (m.greedy && pos > m.greedy && parts.length > m.count ? parts.length - m.count : 0)] || '').trim() : '';
+  return { kind, text: (kind === 'pit' ? 'Pit' : 'Match ' + (at(m.match) || '?')) + ' · Team ' + (at(m.team) || '?'), scouting: parts.length > 4 && fit(parts, m) > -30 };
+}
+
+// ---- One code read ----
+let lastRaw = '', lastSeen = 0, reads = 0;
+function onCode(raw) {
+  raw = raw.trim(); if (!raw) return;
+  const now = Date.now();
+  if (raw === lastRaw && now - lastSeen < 2000) { lastSeen = now; return; }    // the same code is still in view
+  lastRaw = raw; lastSeen = lastUse = now; reads++;
+  const ev = $('event').value, d = describe(raw);
+  if (!d.scouting) { say('bad', 'Not a scouting code'); beep(false); return; }
+  if (ev === READ_ONLY) { say(d.kind === 'pit' ? 'pit' : 'ok', 'Read: ' + d.text + ' (not saved)'); beep(true); add({ raw, ev: '', what: d.text, state: 'read' }); return; }
+  if (log.some(l => l.ev === ev && l.raw === raw)) { say('dup', 'Already scanned: ' + d.text); beep(false); return; }
+  const id = now + '-' + reads;
+  queue.push({ id, row: { raw, kind: 'auto', dup_action: null, event_key: ev, station: 'Camera test', client_ts: new Date().toISOString() } });
+  if (!put('camQueue', queue)) { queue.pop(); say('bad', 'NOT saved: this device is out of storage'); beep(false); return; }
+  add({ id, raw, ev, what: d.text, state: 'waiting' });
+  say(d.kind === 'pit' ? 'pit' : 'ok', 'Got it: ' + d.text); beep(true);
+  flush();
+}
+function add(l) { log.unshift({ at: new Date().toISOString(), ...l }); log = log.slice(0, 300); put('camLog', log); render(); }
+function render() {
+  $('counts').textContent = log.length ? '(' + log.filter(l => l.state === 'saved' || l.state === 'suspect').length + ' saved' + (queue.length ? ', ' + queue.length + ' waiting to upload' : '') + ')' : '';
+  const box = $('list'); box.textContent = '';
+  if (!log.length) { box.textContent = 'None yet.'; return; }
+  const LABEL = { waiting: 'WAITING', saved: 'SAVED', suspect: 'SUSPECT', dup: 'ALREADY IN DATABASE', read: 'READ ONLY' };
+  for (const l of log.slice(0, 40)) {
+    const r = document.createElement('div'); r.className = 'r';
+    const t = document.createElement('span'); t.className = 'tag ' + l.state; t.textContent = LABEL[l.state] || l.state;
+    const raw = document.createElement('div'); raw.className = 'raw'; raw.textContent = l.raw;
+    r.append(t, l.what + (l.ev ? ' · ' + l.ev : '') + ' · ' + new Date(l.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + (l.why ? ' · ' + l.why : ''), raw);
+    box.appendChild(r);
+  }
+}
+let sayT = null;
+function say(cls, text, stay) {
+  $('status').className = cls; $('status').textContent = text; clearTimeout(sayT);
+  if (!stay) sayT = setTimeout(() => { $('status').className = ''; $('status').textContent = stream ? 'Ready: point at a QR code' : 'Camera is off'; }, 2500);
+}
+
+// ---- Upload: a code leaves the waiting list only once the database has answered ----
+let flushing = false, lastErr = '';
+async function flush() {
+  if (!sb || flushing || !queue.length || !navigator.onLine || window.ScoutRoles.state().who !== 'in' || !window.ScoutRoles.can('cam')) return;
+  // a login tied to one event can't upload another event's codes; those wait for a login that can
+  const batch = queue.filter(q => !mine || q.row.event_key === mine).slice(0, 25); if (!batch.length) return;
+  flushing = true; let good = false;
+  try {
+    const { data, error } = await sb.from('scans_raw').upsert(batch.map(q => q.row), { onConflict: 'raw_hash', ignoreDuplicates: true }).select('id, raw, event_key, suspect');
+    if (error) throw error;
+    const sent = new Set(batch.map(q => q.id)); queue = queue.filter(q => !sent.has(q.id)); put('camQueue', queue);
+    for (const l of log) if (sent.has(l.id)) {
+      const row = data.find(r => r.raw === l.raw && r.event_key === l.ev);
+      l.state = !row ? 'dup' : row.suspect ? 'suspect' : 'saved'; l.why = row && row.suspect ? row.suspect + ', left out of stats' : '';
+    }
+    put('camLog', log); lastErr = ''; good = true;
+  } catch (e) {
+    const m = /row-level security/i.test(e.message) ? "this login can't add scans" : e.message;
+    if (m !== lastErr) say('bad', 'Upload problem: ' + m + '. Codes are kept on this device.', true);
+    lastErr = m;
+  }
+  flushing = false; render(); if (good && queue.length) setTimeout(flush, 300);
+}
+
+// ---- Sound: a high beep for a good read, a low one otherwise (plus a buzz where the phone allows it) ----
+let audio = null;
+function beep(good) {
+  try { if (navigator.vibrate) navigator.vibrate(good ? 80 : [60, 60, 60]); } catch {}
+  try {
+    if (!audio) return; if (audio.state !== 'running') audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = good ? 1100 : 300; g.gain.value = .15;
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + (good ? .12 : .3));
+  } catch {}
+}
+
+// ---- Camera ----
+let stream = null, starting = false, wanted = false, lastUse = 0, native = null, run = 0, frame = { t: -1, at: 0, retried: false };
+const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+const WHY = {
+  NotAllowedError: "The camera is blocked. Allow it for this site in the phone's browser settings, then try again.",
+  NotFoundError: 'No camera was found on this device.', OverconstrainedError: 'That camera is not available. Try again.',
+  NotReadableError: 'Another app is using the camera. Close it and try again.'
+};
+function release() {
+  run++; if (stream) for (const t of stream.getTracks()) t.stop();
+  stream = null; $('video').srcObject = null; $('view').classList.remove('live');
+  $('stop').style.display = $('torch').style.display = 'none';
+}
+async function start(id) {
+  if (starting) return;
+  if (window.ScoutRoles.state().who !== 'in' || !window.ScoutRoles.can('cam')) { say('bad', "Still checking this login. Try again in a moment."); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('bad', 'This browser can\'t use the camera here. Open the page at its https address in Safari or Chrome.', true); return; }
+  starting = wanted = true; release();
+  const turn = run;                              // release() moves run on: this start was overtaken (app left, or Stop)
+  say('', 'Starting camera...', true);
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 } }, saved = id || get('camId', '');
+  try {
+    let s;
+    try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video: saved ? { deviceId: { exact: saved }, ...size } : { facingMode: { ideal: 'environment' }, ...size } }); }
+    catch (e) {                                   // the remembered camera is gone (iPhones change the ids): use the rear one
+      if (!saved || (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError')) throw e;
+      localStorage.removeItem('camId');
+      s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...size } });
+    }
+    if (turn !== run) { for (const t of s.getTracks()) t.stop(); return; }
+    stream = s; $('video').srcObject = s; await $('video').play();
+    if (turn !== run) return;
+    lastUse = Date.now(); frame = { t: -1, at: Date.now(), retried: frame.retried };
+    $('view').classList.add('live'); $('stop').style.display = '';
+    const track = s.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
+    track.addEventListener('ended', () => { if (stream === s && wanted) { release(); restart(); } });
+    if (caps.torch) { $('torch').style.display = ''; $('torch').textContent = 'Light On'; $('torch').onclick = async () => {
+      const on = $('torch').textContent === 'Light On'; try { await track.applyConstraints({ advanced: [{ torch: on }] }); $('torch').textContent = on ? 'Light Off' : 'Light On'; } catch {} }; }
+    listCameras(track).catch(() => {});
+    say('', 'Ready: point at a QR code', true);
+    loop(++run);
+  } catch (e) {
+    if (turn !== run) return;
+    wanted = false; release(); say('bad', WHY[e.name] || 'The camera could not start: ' + e.message, true);
+  } finally { starting = false; if (wanted && !stream) restart(); }
+}
+function stop(why) { wanted = false; release(); say('', why || 'Camera is off', true); }
+function restart() { if (wanted && !document.hidden) start(); }
+async function listCameras(track) {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && !/front|user/i.test(d.label));
+  const cur = track.getSettings ? track.getSettings().deviceId : ''; $('camBox').style.display = cams.length > 1 ? '' : 'none';
+  $('cam').textContent = ''; cams.forEach((c, i) => $('cam').add(new Option(c.label || 'Camera ' + (i + 1), c.deviceId))); if (cur) $('cam').value = cur;
+}
+$('cam').onchange = () => { put('camId', $('cam').value); start($('cam').value); };
+
+// Read the square the person sees. The phone's own reader where there is one, otherwise jsQR.
+async function decode(v) {
+  const side = Math.min(v.videoWidth, v.videoHeight); if (!side) return '';
+  const out = Math.min(side, 640); if (canvas.width !== out) canvas.width = canvas.height = out;
+  ctx.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, out, out);
+  if (native) { try { const r = await native.detect(canvas); return r.length === 1 ? r[0].rawValue : ''; } catch { native = null; } }
+  const r = jsQR(ctx.getImageData(0, 0, out, out).data, out, out, { inversionAttempts: 'attemptBoth' });
+  if (!r) return '';
+  return r.data || String.fromCharCode(...(r.binaryData || []));     // accented letters arrive as plain bytes
+}
+async function loop(mine) {
+  const v = $('video'); let shown = 0;
+  while (mine === run && stream) {
+    const now = Date.now();
+    if (v.currentTime !== frame.t) { frame.t = v.currentTime; frame.at = now; if (now - lastUse > 5000) frame.retried = false; }
+    else if (now - frame.at > 4000 && !document.hidden) {       // picture frozen (iPhones do this in a Home Screen app)
+      if (frame.retried) { stop('The camera froze. Tap to start it again; if that fails, close the app and reopen it.'); return; }
+      frame.retried = true; release(); restart(); return;
+    }
+    if (now - lastUse > IDLE_MS) { stop('Camera turned off to save battery. Tap to start it again.'); return; }
+    const t0 = performance.now(); let code = '';
+    try { code = await decode(v); } catch {}
+    if (mine !== run) return;
+    if (code) onCode(code);
+    if (now - shown > 1000) { shown = now; $('tech').textContent = 'Reader: ' + (native ? 'built in' : 'jsQR') + ' · ' + Math.round(performance.now() - t0) + ' ms · picture ' + v.videoWidth + ' x ' + v.videoHeight; }
+    await new Promise(r => setTimeout(r, 70));
+  }
+}
+$('start').onclick = () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} frame.retried = false; start(); };
+$('stop').onclick = () => stop();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (stream) release(); } else restart(); });
+window.addEventListener('pagehide', release);
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+// ---- Page ----
+async function init() {
+  fillEvents(); render();
+  try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) native = new BarcodeDetector({ formats: ['qr_code'] }); } catch {}
+  if (!cfg.url || !cfg.key || typeof supabase === 'undefined') return;
+  sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession(); if (!data.session) return;
+  if (navigator.onLine) {
+    const [m, e, my] = await Promise.all([ScoutScan.maps(sb), ScoutScan.events(sb), ScoutScan.myEvent(sb)].map(p => p.catch(() => null)));
+    if (m) maps = m; if (e) events = e; if (my !== null) mine = my; fillEvents();
+  }
+  flush();
+}
+// Someone without the right role never gets a live camera, even if roles arrive after the tap
+window.onScoutRoles = () => { if (!window.ScoutRoles.can('cam') && stream) stop(); else flush(); };
+window.addEventListener('online', flush); setInterval(flush, 10000);
+init();
+</script>
+</body>
+</html>

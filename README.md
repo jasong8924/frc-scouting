@@ -59,6 +59,8 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/roles.js` | Which tabs and pages each role sees (the database still enforces what each login can do) |
 | `app/settings.html` | Old address: forwards to the start page (sign-in lives there now) |
 | `app/fix.html` | Fix a Scan: scout leads remove, restore, count or move scans |
+| `app/camera.html` | Camera Scan (test page): reads QR codes with a phone's rear camera; scanner, scout_lead and admin only |
+| `app/jsqr.js` | QR code reader used by Camera Scan where the phone has none built in (jsQR, Apache 2.0) |
 | `app/log.html` | Full activity log for a Scan Station device (filter, search, download) |
 | `app/icons/`, `app/manifest.webmanifest` | Browser tab and Home Screen icon (WatchDawg bulldog) |
 | `app/config.js` | Optional server details for self-hosted copies |
