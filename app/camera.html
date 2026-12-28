@@ -48,14 +48,14 @@
 </style>
 </head>
 <body>
-<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="cam"></nav></div>
+<div class="nav"><a class="home" id="back" href="scan.html">&lsaquo; Scan Station</a><nav class="tabs" data-page="cam"></nav></div>
 <h1>Camera Scan <span class="test">test page</span></h1>
 <div class="note">Reads scouting QR codes with this device's rear camera. The Scan Station is separate and works as before.</div>
 <label for="event">Save codes to</label><select id="event"></select>
 <div id="evNote"></div>
-<div id="view"><video id="video" playsinline muted></video><div id="aim"></div><button id="start" type="button">Tap to Start Camera<small id="startNote">Your device will ask to use the camera: choose Allow</small></button></div>
+<div id="view"><video id="video" autoplay playsinline muted></video><div id="aim"></div><button id="start" type="button">Tap to Start Camera<small id="startNote">Your device will ask to use the camera: choose Allow</small></button></div>
 <div id="status" role="status" aria-live="polite">Camera is off</div>
-<div class="row"><button id="stop" type="button" style="display:none">Stop Camera</button><button id="torch" type="button" style="display:none">Light On</button></div>
+<div class="row"><button id="close" type="button">Close</button><button id="stop" type="button" style="display:none">Stop Camera</button><button id="torch" type="button" style="display:none">Light On</button></div>
 <div id="camBox" style="display:none"><label for="cam">Camera</label><select id="cam"></select></div>
 <div id="tech"></div>
 <h2>Codes read <span id="counts" style="font-weight:normal;font-size:14px;color:#7a5a5f"></span></h2>
@@ -187,11 +187,12 @@ function beep(good) {
 }
 
 // ---- Camera ----
-let stream = null, starting = false, wanted = false, lastUse = 0, native = null, run = 0, frame = { t: -1, at: 0, retried: false };
+let stream = null, starting = 0, began = 0, wanted = false, lastUse = 0, native = null, run = 0, frame = { t: -1, at: 0, retried: false };
 const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
 const WHY = {
   NotAllowedError: "The camera is blocked. Allow it for this site in the phone's browser settings, then try again.",
   NotFoundError: 'No camera was found on this device.', OverconstrainedError: 'That camera is not available. Try again.',
+  NoPicture: 'The camera opened but sent no picture. Swipe the app closed, reopen it and try again.',
   NotReadableError: 'Another app is using the camera. Close it and try again.'
 };
 function release() {
@@ -199,27 +200,51 @@ function release() {
   stream = null; $('video').srcObject = null; $('view').classList.remove('live');
   $('stop').style.display = $('torch').style.display = 'none';
 }
+const step = t => { $('tech').textContent = 'Step: ' + t; };        // small gray line: where it is, for working out a phone that sticks
+const open = video => navigator.mediaDevices.getUserMedia({ audio: false, video });
+// The first picture, or false if none comes. Never waits on play(): on some iPhones its answer never arrives.
+function firstPicture(v, ms, turn) {
+  return new Promise(done => {
+    const t0 = Date.now(), t = setInterval(() => {
+      if (turn !== run) { clearInterval(t); done(false); }
+      else if (v.videoWidth > 16 && v.readyState >= 2 && stream && stream.getVideoTracks()[0].readyState === 'live') { clearInterval(t); done(true); }     // (a dead camera shows a 2 x 2 blank)
+      else if (Date.now() - t0 > ms) { clearInterval(t); done(false); }
+      else if (v.paused) v.play().catch(() => {});
+    }, 100);
+  });
+}
 async function start(id) {
   if (starting) return;
   if (window.ScoutRoles.state().who !== 'in' || !window.ScoutRoles.can('cam')) { say('bad', "Still checking this login. Try again in a moment."); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('bad', 'This browser can\'t use the camera here. Open the page at its https address in Safari or Chrome.', true); return; }
-  starting = wanted = true; release();
-  const turn = run;                              // release() moves run on: this start was overtaken (app left, or Stop)
-  say('', 'Starting camera...', true);
-  const size = { width: { ideal: 1280 }, height: { ideal: 720 } }, saved = id || get('camId', '');
+  wanted = true; release();
+  const turn = starting = run; began = Date.now();    // release() moves run on: this start was overtaken (app left, or Stop)
+  say('', 'Starting camera...', true); $('stop').style.display = '';
+  const slow = setTimeout(() => { if (turn === run && !stream) say('bad', 'Still waiting for the phone to open the camera. If you already tapped Allow, tap Stop Camera and start again. Still stuck? Swipe the app closed, reopen it and try once more.', true); }, 12000);
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 } }, rear = { facingMode: { ideal: 'environment' } }, saved = id || get('camId', '');
+  // what to ask for, best first; the plain ones are for phones that open the camera but send no picture
+  const tries = [...(saved ? [{ deviceId: { exact: saved }, ...size }] : []), { ...rear, ...size }, rear];
   try {
-    let s;
-    try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video: saved ? { deviceId: { exact: saved }, ...size } : { facingMode: { ideal: 'environment' }, ...size } }); }
-    catch (e) {                                   // the remembered camera is gone (iPhones change the ids): use the rear one
-      if (!saved || (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError')) throw e;
-      localStorage.removeItem('camId');
-      s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...size } });
+    let s = null, n = 0, err = null;
+    for (const want of tries) {
+      n++; step('asking for the camera (' + n + ' of ' + tries.length + ')');
+      try { s = await open(want); } catch (e) {
+        if (turn !== run) return;
+        if (e.name === 'NotAllowedError') throw e;
+        if (saved && n === 1) localStorage.removeItem('camId');          // the remembered camera is gone (iPhones change the ids)
+        err = e; s = null; continue;
+      }
+      if (turn !== run) { for (const t of s.getTracks()) t.stop(); return; }
+      const v = $('video'); stream = s; v.muted = true; v.srcObject = s; v.play().catch(() => {});
+      step('camera open (' + (s.getVideoTracks()[0].label || 'no name') + '), waiting for a picture');
+      if (await firstPicture(v, 5000, turn)) break;
+      if (turn !== run) return;
+      for (const t of s.getTracks()) t.stop(); v.srcObject = null; stream = s = null; err = null;
     }
-    if (turn !== run) { for (const t of s.getTracks()) t.stop(); return; }
-    stream = s; $('video').srcObject = s; await $('video').play();
-    if (turn !== run) return;
+    if (!s) { if (err) throw err; throw Object.assign(new Error('no picture'), { name: 'NoPicture' }); }
+    clearTimeout(slow);
     lastUse = Date.now(); frame = { t: -1, at: Date.now(), retried: frame.retried };
-    $('view').classList.add('live'); $('stop').style.display = '';
+    $('view').classList.add('live');
     const track = s.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
     track.addEventListener('ended', () => { if (stream === s && wanted) { release(); restart(); } });
     if (caps.torch) { $('torch').style.display = ''; $('torch').textContent = 'Light On'; $('torch').onclick = async () => {
@@ -229,10 +254,10 @@ async function start(id) {
     loop(++run);
   } catch (e) {
     if (turn !== run) return;
-    wanted = false; release(); say('bad', WHY[e.name] || 'The camera could not start: ' + e.message, true);
-  } finally { starting = false; if (wanted && !stream) restart(); }
+    wanted = false; release(); step('stopped: ' + e.name + ' ' + e.message); say('bad', WHY[e.name] || 'The camera could not start: ' + e.message, true);
+  } finally { clearTimeout(slow); if (starting === turn) { starting = 0; if (wanted && !stream) restart(); } }
 }
-function stop(why) { wanted = false; release(); say('', why || 'Camera is off', true); }
+function stop(why) { wanted = false; starting = 0; release(); say('', why || 'Camera is off', true); }
 function restart() { if (wanted && !document.hidden) start(); }
 async function listCameras(track) {
   const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && !/front|user/i.test(d.label));
@@ -255,7 +280,7 @@ async function loop(mine) {
   const v = $('video'); let shown = 0;
   while (mine === run && stream) {
     const now = Date.now();
-    if (v.currentTime !== frame.t) { frame.t = v.currentTime; frame.at = now; if (now - lastUse > 5000) frame.retried = false; }
+    if (v.currentTime !== frame.t && v.videoWidth > 16) { frame.t = v.currentTime; frame.at = now; if (now - lastUse > 5000) frame.retried = false; }
     else if (now - frame.at > 4000 && !document.hidden) {       // picture frozen (iPhones do this in a Home Screen app)
       if (frame.retried) { stop('The camera froze. Tap to start it again; if that fails, close the app and reopen it.'); return; }
       frame.retried = true; release(); restart(); return;
@@ -269,8 +294,9 @@ async function loop(mine) {
     await new Promise(r => setTimeout(r, 70));
   }
 }
-$('start').onclick = () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} frame.retried = false; start(); };
+$('start').onclick = () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} frame.retried = false; if (starting && Date.now() - began > 3000) stop(); start(); };
 $('stop').onclick = () => stop();
+$('close').onclick = () => { stop(); location.href = $('back').href; };      // camera off first, then back to the Scan Station
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (stream) release(); } else restart(); });
 window.addEventListener('pagehide', release);
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
