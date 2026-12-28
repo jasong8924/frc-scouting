@@ -193,6 +193,9 @@ scouts must make their QR codes with the same scouting app and format as yours.
 
 ## 8. Connect your devices
 
+If `app/config.js` is filled in for your web address, skip this step: devices only need that address, and the
+start page doesn't show the **Server** box. Without it:
+
 1. In Supabase: **Project Settings** > **API Keys**. Copy the **Project URL** and the
    **publishable** (or anon) key. Never use the `secret` or `service_role` key.
 2. Open the app's start page, open **Server**, paste both and tap **Save Server**. (Once signed in as a scout lead or admin, they live under **Advanced Settings**.)
