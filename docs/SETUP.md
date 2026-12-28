@@ -229,6 +229,10 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
 - Just scan. The Scan Station tells match and pit codes apart on its own.
 - **Green** = match scan saved. **Purple** = pit scan saved. **Orange** = updated an
   earlier scan. **Amber** = already scanned, discarded, or saved as suspect. **Red** = error.
+- **Each scan pops up its team number** in large type, with a sound: a high beep = match saved, two rising
+  beeps = pit saved, a low buzz = duplicate or not saved, a falling tone = a question is waiting on the screen.
+  Browsers block sound until the page has been tapped or a key pressed, so tap the page once after opening it.
+  Check the volume, and on an iPad or iPhone turn silent mode off. The **Sound** button at the top turns it off or on.
 - Check the top of the screen: green **Signed in: (email)** means scans upload. Red
   **NOT SIGNED IN** means scans are kept on the device and held. At the next sign-in you're
   asked whether to upload or discard them (useful if they were test scans).

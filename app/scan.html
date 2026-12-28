@@ -128,6 +128,14 @@
   #stLater { background: none; border: 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; }
   #camLink { width: 100%; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px 0; padding: 12px; border: 2px solid #7a1f2e; border-radius: 10px; background: #fffaf2; color: #7a1f2e; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
   #camLink span { margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: 13px; font-weight: normal; }
+  /* Pop-up for each scan: stays on screen however far down the page is scrolled, and never takes a tap */
+  #pop { display: none; position: fixed; z-index: 9; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
+         padding: 14px 18px 16px; border-radius: 16px; text-align: center; color: #fff; background: #166534; border: 3px solid #fff; box-shadow: 0 10px 34px rgba(43,21,25,.45); pointer-events: none; }
+  #pop.show { display: block; animation: popIn .18s ease-out; } @keyframes popIn { from { opacity: 0; transform: translate(-50%, -24px) scale(.94); } }
+  #pop.p-pit { background: #6d28d9; } #pop.p-upd { background: #b45309; } #pop.p-dup { background: #7a5200; } #pop.p-bad { background: #b91c1c; }
+  #popTeam { font-size: clamp(44px, 12vw, 76px); line-height: 1.05; font-weight: 800; } #popName { font-size: 18px; } #popWhat { font-size: 22px; font-weight: bold; margin-top: 4px; }
+  @media (prefers-reduced-motion: reduce) { #pop.show { animation: none; } }
+  #snd { margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #8b2635; background: #fffaf2; color: #7a1f2e; cursor: pointer; }
   #askWait { margin-top: 14px; font-size: 14px; color: #b45309; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -152,6 +160,7 @@
   <span>Saved: <b id="nSaved">0</b></span>
   <span>Pending: <b id="nPending">0</b></span>
   <button id="conn" type="button" title="Tap to switch between online and offline"></button>
+  <button id="snd" type="button" tabindex="-1" title="Beep for each scan"></button>
   <span><span id="evt"></span> <button id="evChange" type="button" tabindex="-1">Change</button></span>
 </div>
 <details id="secEvent" class="sec" style="margin-top:0">
@@ -186,6 +195,7 @@
     <div id="askWait"></div>
   </div>
 </div>
+<div id="pop" role="status"><div id="popTeam"></div><div id="popName"></div><div id="popWhat"></div></div>
 <input id="scan" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
 <div id="logHead"><span>Recent activity (last 25)</span><span><a href="data.html">Device Backup</a> &middot; <a href="log.html" id="logLink">View Full Log &rsaquo;</a></span></div>
 <div id="log"></div>
@@ -206,10 +216,10 @@
 
 
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.65 &middot; 2026-12-28</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.66 &middot; 2026-12-28</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.65';
+const APP_REV = '2.66';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -474,9 +484,61 @@ function logScan(label, cls, raw, why) {
   try { const k = detectKind(raw); what = describe(raw, k).text; } catch {}
   const d = logRow([['tag ' + cls, label], ['sum', what], ['why', why], ['raw', raw]], { label, cls, what, why: why || '', raw });
   renderTable();
+  if (label !== 'EDITED') announce(label, raw);
   if (d) { d.classList.add('scanrow'); d.title = 'Tap to see each field'; d._scan = { raw, label, event: cfg.event || '' };
            d.addEventListener('click', () => toggleFields(d)); }
 }
+
+// ---- Pop-up with the team number, and a sound, for every code scanned ----
+// (With the camera open, its own screen shows the result box and beeps, so both are left to it.)
+const camOpen = () => !!(window.stationCam && stationCam.isOpen);
+const SAID = { OK: ['', 'Scanned'], PIT: ['pit', 'Scanned'], UPDATED: ['upd', 'Updated'], DUP: ['dup', 'Already scanned'], SUSPECT: ['dup', 'Saved as suspect'], DISCARDED: ['bad', 'Not saved'], 'NOT SAVED': ['bad', 'NOT saved'] };
+function announce(label, raw) {
+  if (camOpen()) return;
+  const [cls, said] = SAID[label] || ['', label], good = ['OK', 'PIT', 'UPDATED'].includes(label);
+  let kind = 'match', k = {};
+  try { kind = detectKind(raw); k = keyOf(raw, kind); } catch {}
+  const known = /^\d+$/.test(k.team || '');
+  $('popTeam').textContent = known ? 'Team ' + (+k.team) : 'Team ?';
+  $('popName').textContent = known ? ScoutTeams.name(+k.team) : '';
+  $('popWhat').textContent = (kind === 'pit' ? 'Pit scan' : 'Match ' + (k.match || '?')) + ' \u00B7 ' + (good && !canUpload() ? 'Stored for review' : said);
+  const p = $('pop'); p.className = cls && 'p-' + cls; void p.offsetWidth; p.classList.add('show');      // restarts, so two in a row both show
+  clearTimeout(announce.t); announce.t = setTimeout(hidePop, good ? 3000 : 4500);
+  sound(!good ? 'bad' : kind === 'pit' ? 'pit' : 'good');
+}
+const hidePop = () => $('pop').classList.remove('show');
+// Browsers allow sound only after a tap or a key on the page. The scanner's own typing counts as keys.
+let audio = null;
+const soundOn = () => cfg.sound !== false;
+const TONES = { good: [[1100, 0, .14]], pit: [[1100, 0, .1], [1500, .14, .14]], bad: [[280, 0, .2], [280, .28, .3]], ask: [[660, 0, .16], [440, .2, .3]] };   // pitch, start, length
+function sound(which) {
+  if (!soundOn() || camOpen()) return;
+  try { if (navigator.vibrate) navigator.vibrate(which === 'good' || which === 'pit' ? 80 : [60, 60, 60]); } catch {}
+  if (!audio) return;
+  const play = () => { for (const [hz, at, len] of TONES[which]) {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.frequency.value = hz; o.type = hz < 500 ? 'square' : 'sine'; g.gain.setValueAtTime(o.type === 'square' ? .12 : .35, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + len);
+  } };
+  try { if (audio.state === 'running') play(); else { const asked = Date.now(); audio.resume().then(() => { if (Date.now() - asked < 1000) play(); }).catch(() => {}); } } catch {}
+}
+function wakeSound() {
+  if (!soundOn() || audio && audio.state === 'running') return;
+  try {
+    if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.onstatechange = drawSound; }
+    audio.resume().then(drawSound).catch(() => {});
+  } catch {}
+}
+function drawSound() { $('snd').textContent = !soundOn() ? 'Sound: Off' : audio && audio.state === 'running' ? 'Sound: On' : 'Sound: On (tap once to start)'; }
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, wakeSound, true);
+$('snd').onclick = () => {
+  const ready = audio && audio.state === 'running' && !drawSound.fresh;
+  cfg.sound = !soundOn() || !ready ? true : false; store.set('cfg', cfg); drawSound.fresh = false;
+  wakeSound(); drawSound(); sound('good');
+};
+$('snd').addEventListener('mousedown', e => e.preventDefault());       // the scan box keeps the keyboard, so a scan right after a tap is whole
+// the tap that starts the sound also reaches the button: that tap must not turn it off
+$('snd').addEventListener('pointerdown', () => { drawSound.fresh = !(audio && audio.state === 'running'); });
 
 // ---- Every scan at this event, from every device, plus this device's scans that haven't uploaded yet ----
 // Same tables and buttons as Fix a Scan (scantable.js). The whole list is read once; after that only what is
@@ -977,6 +1039,7 @@ let waiting = 0;
 // labels: which buttons to show and what they say (null hides one)
 // fix: { sug, check } also offers likely team numbers and a box to type one; resolves to { team }
 function ask(msg, sub, labels = { replace: 'Replace', keep: 'Keep Both', discard: 'Discard New' }, fix = null) {
+  hidePop(); if (waiting) sound('ask');       // a scan needs an answer
   return new Promise(resolve => {
     const box = $('askTeamIn'), go = $('askTeamGo');
     $('askTeam').classList.toggle('show', !!fix); $('askSug').innerHTML = ''; $('askTeamErr').textContent = ''; box.value = '';
@@ -1067,7 +1130,7 @@ function handleScan(raw) {
 }
 
 async function processScan(raw, note) {     // note: set when the team number was just fixed
-  if (mustPick()) await pickEvent();          // no event yet, or a new day: this scan waits for the answer
+  if (mustPick()) { sound('ask'); await pickEvent(); }          // no event yet, or a new day: this scan waits for the answer
   if (seen.has(seenKey(raw))) { flash('dup', 'Already scanned at this event'); logScan('DUP', 'dup', raw, 'already scanned on this device'); bump('dup'); return; }
   // Also ask the database: another device (or this one, before its memory was cleared)
   // may have scanned this exact code already. The database would ignore it anyway.
@@ -1258,7 +1321,7 @@ $('camLink').onclick = () => { if (stationCam) stationCam.open(); };
   }
   if (JSON.stringify(store.get('history', [])) === JSON.stringify(history) && JSON.stringify(store.get('queue', [])) === JSON.stringify(queue)) { localStorage.removeItem('camLog'); localStorage.removeItem('camQueue'); }
 })();
-idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); drawList();
+drawSound(); idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); drawList();
 </script>
 </body>
 </html>
