@@ -279,29 +279,28 @@ function linkButton(u) {
 
 // A note about a login, seen only by admins. Shown on the login, with a link to write or change it.
 const noteOf = email => (notes || []).find(n => (n.email || '').toLowerCase() === (email || '').toLowerCase());
-function noteParts(u) {                                       // [the note, if any] and [its link]
+function noteParts(u) {                                       // [the note with its Edit link] or [an Add link]
   if (!notes) return [null, null];
   const n = noteOf(u.email), b = document.createElement('button');
   b.type = 'button'; b.className = 'small'; b.textContent = n ? 'Edit note' : 'Add a note';
   let d = null;
   if (n) {
     d = document.createElement('div'); d.className = 'memo'; d.textContent = n.note;
-    const by = document.createElement('small'); by.textContent = (n.updated_by ? n.updated_by + ', ' : '') + stamp(n.updated_at); d.appendChild(by);
+    const by = document.createElement('small'); by.textContent = (n.updated_by ? n.updated_by + ', ' : '') + stamp(n.updated_at); b.style.marginTop = '4px'; d.append(by, b);
   }
   b.onclick = () => {
     const f = document.createElement('form'), i = document.createElement('textarea'), go = document.createElement('button'), no = document.createElement('button');
     f.className = 'box'; f.style.marginTop = '8px'; i.maxLength = 2000; i.value = n ? n.note : '';
     const l = field('Note (only admins see it)', i); l.style.display = 'block'; l.style.marginRight = '0';
     go.className = 'act'; go.textContent = 'Save Note'; no.type = 'button'; no.className = 'act alt'; no.textContent = 'Cancel';
-    no.onclick = () => { f.replaceWith(b); if (d) d.style.display = ''; b.focus(); };
+    no.onclick = () => { f.replaceWith(d || b); b.focus(); };
     f.onkeydown = e => { if (e.key === 'Escape') no.click(); };
     f.append(l, go, no);
     f.onsubmit = e => { e.preventDefault(); run([go, no], async () => {
       const { data, error } = await sb.rpc('set_login_note', { p_email: u.email, p_note: i.value }); if (error) throw error; return data; }); };
-    if (d) d.style.display = 'none';
-    b.replaceWith(f); i.focus();
+    (d || b).replaceWith(f); i.focus();
   };
-  return [d, b];
+  return d ? [d, null] : [null, b];
 }
 
 // Disable: can't sign in, see data, or sign up again with that email. Enable puts it back as it was.
