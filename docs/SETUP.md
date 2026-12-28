@@ -100,7 +100,7 @@ After this, **Send magic link** in the Supabase dashboard sends the same email.
 |---|---|---|
 | `scanner` | The scanning device's login | Scan Station, Statistics, Team Overview and **Fix a Scan**. Adds scans and cleans them up as it goes (edit, remove, restore, move). Cannot archive an event or delete scans |
 | `viewer` | Shared read-only login | See Statistics, Team Overview, Match Planning and the Picklist (read-only; no Scan Station) |
-| `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values, move) and **Advanced Settings** (exports, archive, server, setup links). Has no Scan Station tab |
+| `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values, move) and **Advanced Settings** (exports, archive, server, setup links). Can also run the **Scan Station** when the scanning person isn't available |
 | `strategy` | Strategy team | Everything a viewer can, plus edit the Picklist |
 | `admin` | Mentors | Everything, including events, users and setup |
 

@@ -138,7 +138,7 @@ window.ScoutScan = {
 (function () {
   const ANY = ['scanner', 'scout_lead', 'strategy', 'viewer', 'admin'];
   const PAGES = {            // page key -> [label, file, roles that may use it]
-    scan:  ['Scan Station', 'scan.html', ['scanner', 'admin']],
+    scan:  ['Scan Station', 'scan.html', ['scanner', 'scout_lead', 'admin']],
     cam:   ['Camera Scan', 'camera.html', ['scanner', 'scout_lead', 'admin']],   // test page: opens from the Scan Station only, not a tab
     stats: ['Statistics', 'stats.html', ANY],
     charts: ['Charts', 'charts.html', ANY],

@@ -11,6 +11,7 @@ is updated to match.
 |---|---|---|
 | not yet numbered | 2026-12-27 | Start page: a save for offline use that was cut short (page closed, reloaded or connection lost) carries on the next time the start page opens. Before, it waited 10 minutes, and the page said "Saved for offline" after only the first few items. It now says so only when every page was saved, and otherwise "Not finished saving for offline use" |
 | not yet numbered | 2026-12-27 | Offline: a page whose data was never saved says "No Data Available (Offline)" right away, instead of staying blank and then blaming the login's role |
+| 2.65 | 2026-12-28 | scout_lead logins can open the Scan Station, and the camera page from it, to fill in when the scanner isn't available |
 | 2.64 | 2026-12-28 | Camera Scan (test): opens from a button on the Scan Station instead of the start page, and closes back to it. No longer sticks on "Starting camera": it tries again by itself with simpler settings, says what to do, and Stop or a second tap starts over |
 | 2.64 | 2026-12-28 | New test page, Camera Scan: reads scouting QR codes with a phone's rear camera and saves them to the test event unless another is picked. For scanner, scout_lead and admin logins, from the start page. The Scan Station is unchanged |
 | 2.64 | 2026-12-28 | User Admin: roles are listed viewer, scanner, scout_lead, strategy, admin |
