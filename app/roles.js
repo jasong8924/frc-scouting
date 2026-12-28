@@ -203,7 +203,7 @@ window.ScoutScan = {
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;
     const cur = nav.getAttribute('data-page'); nav.textContent = '';
     for (const k of ORDER) {
-      if (k === 'data' || k === 'teams' || k === 'users') continue;  // Advanced Settings, Edit Teams and User Admin open from the start page only, never a tab
+      if (k === 'data' || k === 'teams' || k === 'users' || k === 'fix') continue;  // Advanced Settings, Edit Teams and User Admin open from the start page only, never a tab. Fix a Scan: the Scan Station does it now; Team Overview still links to it
       if (k !== cur && !canTab(k)) continue;
       if (k === cur && !can(k)) continue;
       const el = document.createElement(k === cur ? 'b' : 'a'); el.textContent = PAGES[k][0];

@@ -729,7 +729,7 @@ async function saveEdit(row, box, list, note, saveBtn) {
   if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
   if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scanner, scout lead and admin logins can edit scans.'; return; }
   const tp = teamProblem(raw, scanFields(raw).kind, sc.event);
-  if (tp && !confirm('This scan ' + tp + '. Save it anyway? It stays out of the stats until it is accepted on Fix a Scan.')) return;
+  if (tp && !confirm('This scan ' + tp + '. Save it anyway? It stays out of the stats until someone taps Count it on it in the list of scans.')) return;
   const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
   saveBtn.disabled = true; note.textContent = 'Saving...';
   try {
@@ -1155,7 +1155,7 @@ async function processScan(raw, note) {     // note: set when the team number wa
         (wrongTeam.startsWith('is for') ? ': team ' + k.team + ' isn\'t on the ' + ev + ' team list.'
                                         : ': "' + (k.team || 'blank') + '" isn\'t a team number.'),
       'It has NOT been saved. Rescan the code, or fix the team number (check it with the scout). ' +
-      'Save Anyway keeps it out of the stats until it is accepted on the Fix a Scan page.',
+      'Save Anyway keeps it out of the stats until someone taps Count it on it in the list of scans below.',
       { replace: 'Save Anyway', keep: null, discard: 'Rescan' },
       { sug, check: t => list.length && !list.includes(t) ? 'Team ' + t + ' isn\'t on the ' + ev + ' list either' : '' });
     if (c && c.team) return processScan(withTeam(raw, kind, c.team), 'team fixed: was ' + (k.team || 'blank'));
@@ -1167,7 +1167,7 @@ async function processScan(raw, note) {     // note: set when the team number wa
               : 'It may be garbled or badly copied.';
     const c = await ask('This scan ' + sus + '.',
       why + ' It has NOT been saved. Discard it and scan the code again, or save it anyway if the sheet really looks like this. ' +
-      'A scan saved anyway is left out of stats until it is accepted on the Fix a Scan page.',
+      'A scan saved anyway is left out of stats until someone taps Count it on it in the list of scans below.',
       { replace: 'Save Anyway', keep: null, discard: 'Discard' });
     if (c !== 'replace') { flash('dup', 'Discarded: scan the code again'); logScan('DISCARDED', 'disc', raw, sus); bump('discarded'); return; }
   }
