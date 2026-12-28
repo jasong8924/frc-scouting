@@ -25,7 +25,8 @@
     };
   }
   // How many database reads are under way (the start page waits for them to finish)
-  const busy = window.offlineBusy = { open: 0, done: 0, last: Date.now() };
+  // (bad: reads that failed or couldn't be kept; a retry that works takes them off again)
+  const busy = window.offlineBusy = { open: 0, done: 0, last: Date.now(), bad: new Set() };
 
   // copies saved by rev 2.28 could be unreadable in Safari
   if (window.caches) caches.delete('scout-data-v1').catch(() => {});
@@ -44,7 +45,10 @@
     '#offlineBox span { display: block; margin-top: 8px; font-size: 14px; color: #fca5a5; }' +
     '#savedBar { display: none; margin: 10px 0; padding: 10px 14px; border: 2px solid #f59e0b; border-radius: 10px;' +
     ' background: #451a03; color: #fde68a; font-size: 15px; }' +
-    'body.is-offline.has-saved #savedBar { display: block; }';
+    'body.is-offline.has-saved #savedBar { display: block; }' +
+    // the page's own settings were never saved, so it can't show anything: say so, even if a few small things were saved
+    'body.is-offline.no-setup #offlineBox { display: block; }' +
+    'body.is-offline.no-setup #savedBar, body.is-offline.no-setup #main, body.is-offline.no-setup #msg { display: none !important; }';
 
   let failed = false, wasOffline = false, retry = null, savedAt = null;
   const offline = () => !navigator.onLine || failed;
@@ -91,7 +95,7 @@
     return url + (url.includes('?') ? '&' : '?') + '__saved=' + method;
   }
   async function keep(key, res) {
-    if (!window.caches) return;
+    if (!window.caches) return false;
     try {
       const body = await res.clone().arrayBuffer();
       // The body is already unpacked, so drop the size and compression headers:
@@ -101,7 +105,8 @@
       h.set('x-saved-at', String(Date.now()));
       const c = await caches.open(DATA);
       await c.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers: h }));
-    } catch {}
+      return true;
+    } catch { return false; }
   }
   async function saved(key) {
     if (!window.caches || LIVE_ONLY) return null;
@@ -114,7 +119,13 @@
     } catch { return null; }
   }
   function usedSaved() { document.body && document.body.classList.add('has-saved'); update(); }
-  function missed() { document.body && document.body.classList.add('no-saved'); update(); }
+  function missed(key) {
+    if (document.body) { document.body.classList.add('no-saved'); if (/\/team_settings\?/.test(key)) document.body.classList.add('no-setup'); }
+    update();
+  }
+  // Offline with nothing saved for this read: answer at once in plain words (the library would retry for 7 seconds)
+  const notSaved = () => new Response(JSON.stringify({ code: 'offline', message: 'not saved on this device. It will load when the connection is back.' }),
+    { status: 504, headers: { 'content-type': 'application/json' } });
 
   // Watch every database request: a request that can't reach the server means offline
   const realFetch = window.fetch.bind(window);
@@ -142,22 +153,26 @@
       if (hit && run && +hit.headers.get('x-saved-at') >= run) return hit;
     }
     // Already known to be offline: answer from the saved copy without waiting
-    if (key && offline()) {
+    const wasOff = offline();
+    if (key && wasOff) {
       const hit = await saved(key);
       if (hit) { usedSaved(); return hit; }
     }
     try {
       const res = await reach(key, args);
       if (failed) { failed = false; back(); }
-      if (key && res.ok) { const k = keep(key, res); if (window.name === 'offlineSave') await k; }
+      if (key && res.ok) { const k = keep(key, res); if (window.name === 'offlineSave') { if (await k) busy.bad.delete(key); else busy.bad.add(key); } }
+      else if (key && res.status >= 500) busy.bad.add(key);
       return res;
     } catch (e) {
       const aborted = args[1] && args[1].signal && args[1].signal.aborted;
+      if (key) busy.bad.add(key);
       if (!aborted && navigator.onLine) { failed = true; update(); startRetry(); }
       if (key && !aborted) {
         const hit = await saved(key);
         if (hit) { usedSaved(); return hit; }
-        missed();
+        missed(key);
+        if (wasOff && !LIVE_ONLY && window.name !== 'offlineSave') return notSaved();
       }
       throw e;
     }

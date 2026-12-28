@@ -139,9 +139,14 @@
     const t = window.offlineSavedAt ? await window.offlineSavedAt() : null;
     const off = !navigator.onLine || document.body.classList.contains('is-offline');
     el.className = off ? 'off' : '';
-    if (off) { el.textContent = t ? 'Offline: showing data saved ' + window.offlineWhen(t) + '.'
-                                  : 'Offline: no data saved on this device yet. Only the Scan Station works.'; return; }
-    el.textContent = busy ? 'Saving data for offline use…' : (t ? 'Saved for offline: ' + window.offlineWhen(t) + ' · ' : 'Nothing saved for offline yet · ');
+    // Only a save that finished counts: one small item kept from a save cut short is not "saved"
+    const done = t && store.get('savedDone', 0), part = t && !done;
+    if (off) { el.textContent = done ? 'Offline: showing data saved ' + window.offlineWhen(done) + '.'
+      : part ? "Offline: saving didn't finish on this device, so some pages have no data."
+      : 'Offline: no data saved on this device yet. Only the Scan Station works.'; return; }
+    el.textContent = busy ? 'Saving data for offline use. Keep this page open until it finishes.'
+      : done ? 'Saved for offline: ' + window.offlineWhen(done) + ' · '
+      : part ? "Not finished saving for offline use · " : 'Nothing saved for offline yet · ';
     if (!busy) { const a = document.createElement('a'); a.href = '#'; a.textContent = 'Save now';
       a.onclick = e => { e.preventDefault(); saveForOffline(true); }; el.appendChild(a); }
   }
@@ -158,6 +163,7 @@
   async function saveList(all) {
     const c = sb; if (!c) return [];
     const events = await ScoutScan.save(c);           // field layouts, team lists and events for the Scan Station
+    if (!events) throw new Error('events');
     await ScoutTeams.load(c);
     const mine = store.get('myEvent', '') || (store.get('cfg', {}) || {}).event, keys = new Set([mine, ...events.filter(ScoutEvents.thisWeek).map(e => e.event_key)].filter(Boolean));
     for (const k of ['statsEvent', 'planEvent', 'picksEvent']) { const v = store.get(k, ''); if (v && events.some(e => e.event_key === v)) keys.add(v); }
@@ -165,7 +171,8 @@
       const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       for (const e of events) {
         if (keys.has(e.event_key) || (e.start_date && e.start_date > day)) continue;
-        const { data } = await c.from('scans').select('id').eq('event_key', e.event_key).limit(1);
+        const { data, error } = await c.from('scans').select('id').eq('event_key', e.event_key).limit(1);
+        if (error) throw error;
         if (data && data.length) keys.add(e.event_key);
       }
     }
@@ -175,7 +182,7 @@
     if (window.ScoutRoles.can('stats')) list.push(['stats.html?event=*', 'Statistics and Charts for all competitions']);
     return list;
   }
-  // Open a page out of sight until it has read (and saved) its data
+  // Open a page out of sight until it has read (and saved) its data. Answers whether all of it was saved.
   function saveOne(url) {
     return new Promise(done => {
       const f = document.createElement('iframe'), start = Date.now();
@@ -183,31 +190,44 @@
       const t = setInterval(() => {
         let b = null; try { b = f.contentWindow.offlineBusy; } catch {}
         const idle = b && !b.open && Date.now() - b.last > 700, waited = Date.now() - start;
-        if (waited > 15000 || (idle && b.done > 1) || (idle && waited > 5000)) { clearInterval(t); f.remove(); done(); }
+        const ok = !!idle && b.done > 1 && !b.bad.size;       // a failed read may still be retried, so wait for that
+        if (ok || waited > 15000 || (idle && b.done < 2 && waited > 5000)) { clearInterval(t); f.remove(); done(ok); }
       }, 150);
       document.body.appendChild(f);
     });
   }
+  // savedRun: when this save started. savedPart: what a save still under way has finished, so one cut
+  // short (page closed, connection lost) carries on next time. savedDone: when a save last finished.
+  const HOLD = 10 * 60000;
   async function saveForOffline(manual) {
     if (saving || !navigator.onLine) return;
     saving = true; showSaved(true);
-    // count the run from when it starts, so leaving the page partway still holds off the next one
-    const old = +localStorage.getItem('savedOld') || 0, all = manual || Date.now() - old > 6 * 3600000;
-    try { localStorage.setItem('savedRun', String(Date.now())); } catch {}
+    const run = store.get('savedRun', 0), old = store.get('savedOld', 0);
+    let part = manual || Date.now() - run > HOLD ? null : store.get('savedPart', null);
+    if (!part) { part = { all: !!manual || Date.now() - old > 6 * 3600000, done: [] }; store.set('savedRun', Date.now()); }
+    store.set('savedPart', part);
+    const all = part.all, MISSED = "Couldn't save everything. Tap Save now to try again.";
     try {
       progress(1, 'Saving for offline use');
-      const list = await saveList(all), n = list.length;
+      const list = await saveList(all), n = list.length, todo = list.filter(p => !part.done.includes(p[0]));
       // four pages at a time; reads they share are fetched once per save (see offline.js)
-      let next = 1, done = 0;
-      const step = async i => { await saveOne(list[i][0]); done++; progress(done / n * 100, 'Saved ' + list[i][1] + ' (' + done + ' of ' + n + ')'); };
-      if (n) await step(0);                // first page alone: it saves what the others share
-      const worker = async () => { while (next < n && navigator.onLine) await step(next++); };
+      let next = 1, done = n - todo.length, bad = 0;
+      const step = async p => {
+        if (!await saveOne(p[0])) { bad++; return; }
+        part.done.push(p[0]); store.set('savedPart', part);
+        done++; progress(done / n * 100, 'Saved ' + p[1] + ' (' + done + ' of ' + n + ')');
+      };
+      if (todo.length) await step(todo[0]);                // first page alone: it saves what the others share
+      const worker = async () => { while (next < todo.length && navigator.onLine && bad < 4) await step(todo[next++]); };
       await Promise.all(Array.from({ length: 4 }, worker));
-      if (all && n && navigator.onLine) try { localStorage.setItem('savedOld', String(Date.now())); } catch {}
-      progress(100, navigator.onLine ? 'Saved for offline use' : 'Connection lost before everything was saved');
-    } catch { progress(100, 'Could not save everything. Try Save now again.'); }
+      if (n && done === n) {
+        store.set('savedDone', Date.now()); if (all) store.set('savedOld', Date.now());
+        localStorage.removeItem('savedPart');
+        progress(100, 'Saved for offline use');
+      } else progress(done / Math.max(n, 1) * 100, navigator.onLine ? MISSED : 'Connection lost before everything was saved');
+    } catch { progress(0, MISSED); }
     saving = false; showSaved(); refreshScroll();
-    setTimeout(() => { if (!saving) progress(null); }, 1500);
+    setTimeout(() => { if (!saving) progress(null); }, store.get('savedPart', null) ? 6000 : 1500);
   }
   window.addEventListener('offline', () => showSaved());
   window.addEventListener('online', () => showSaved());
@@ -373,7 +393,7 @@
     const { data } = await sb.auth.getSession();
     if (data.session) await sb.auth.signOut();
     if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
-    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('pickDrafts'); } catch {}
+    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('savedDone'); localStorage.removeItem('savedPart'); localStorage.removeItem('pickDrafts'); } catch {}
     window.ScoutRoles.clear();
     const res = await sb.auth.signInWithPassword({ email, password });
     if (res.error) { authMsg(res.error.code === 'user_banned' || /banned/i.test(res.error.message) ? 'This login has been disabled. Ask an admin if you still need it.' : 'Sign-in failed: ' + res.error.message, 'bad'); return; }
@@ -392,7 +412,7 @@
     if (window.caches) caches.delete('scout-data-v2').catch(() => {});
     // Flush what a stranger could read or download from this device. Scans still waiting to upload are kept, so nothing is lost.
     store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {}); store.set('logfile', []);
-    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('pickDrafts'); } catch {}
+    try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('savedDone'); localStorage.removeItem('savedPart'); localStorage.removeItem('pickDrafts'); } catch {}
     window.ScoutRoles.clear();
     location.reload();
   });
@@ -412,8 +432,8 @@
         const { count } = await sb.from('signups').select('user_id', { count: 'exact', head: true }).eq('status', 'pending');
         if (count) { $('waiting').textContent = count + ' waiting'; $('waiting').style.display = ''; }
       }
-      const last = +localStorage.getItem('savedRun') || 0;
-      if (Date.now() - last > 10 * 60000) setTimeout(() => saveForOffline(), 1500);   // at most every 10 minutes; Save now any time
+      // At most every 10 minutes (Save now any time), but a save that didn't finish carries on right away
+      if (store.get('savedPart', null) || Date.now() - store.get('savedDone', 0) > HOLD) setTimeout(() => saveForOffline(), 1500);
       const { data: t } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
       if (t && t.team_number) {
         const info = { number: t.team_number, name: t.team_name || '' };

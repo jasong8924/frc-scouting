@@ -131,7 +131,7 @@ window.ScoutScan = {
     const [m, r, e] = await Promise.all([this.maps(sb), this.rosters(sb), this.events(sb), this.myEvent(sb)]);
     const put = (k, v) => { if (v) try { localStorage.setItem(k, JSON.stringify(v)); } catch (err) {} };
     put('maps', m); put('rosters', r); put('events', e);
-    return e || [];
+    return e;             // null: couldn't be read
   }
 };
 

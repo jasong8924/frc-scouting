@@ -320,7 +320,8 @@ opened online, and the app opens with no connection at all.
 - **Before you go:** on each device, sign in, open the start page while online and tap
   **Save now**. A progress bar shows each page being saved; it takes about 20 seconds.
   After that, the start page saves again in the background at most every 10 minutes while
-  online, and shows **Saved for offline: (time)**.
+  online, and shows **Saved for offline: (time)** once every page is saved. Keep the start page
+  open until then. If it says **Not finished saving for offline use**, leave it open: it carries on.
 - **Before an event:** on each device, sign in, open the start page and tap **Save now**. Wait for
   "Saved for offline use".
 - **When offline:** Events, Statistics, Charts, Team Overview, Match Results, Match Planning and Picklist show the saved copy
@@ -372,6 +373,7 @@ day or two before each event and restore the project if it's paused.
 | `new row violates row-level security` | That user doesn't have the right role. See step 6. |
 | `Invalid login credentials` | Wrong email or password, or the user wasn't created. |
 | `Library failed to load` | No internet on first load. Scans are kept; reload once online. |
+| `Offline: saving didn't finish on this device` | The start page was closed before the save finished. Connect, open it and wait for **Saved for offline**. |
 | `Offline: no data saved on this device yet` | Connect, open the start page signed in, and tap **Save now**. |
 | `Could not load stats: TypeError: Load failed` (iPad, offline) | Data saved by rev 2.28 that Safari can't read. Update to 2.29 or later, go online, open the start page and tap **Save now**. |
 | A page still looks like the old version | The device kept the old copy. Reload once while online, or add `?v=` and any number to the address. |
