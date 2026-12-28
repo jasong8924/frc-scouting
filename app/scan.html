@@ -19,6 +19,7 @@
 <!-- Optional: self-hosting teams can put their server details in config.js -->
 <script src="config.js"></script>
 <script src="roles.js"></script>
+<script src="camera.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f0e6; color: #2b1519; }
   h1 { margin: 0 0 12px; font-size: 22px; }
@@ -128,7 +129,7 @@
   #stErr { color: #b91c1c; font-size: 16px; font-weight: bold; margin-top: 10px; } #stErr:empty { display: none; }
   #stSave { background: #8b2635; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
   #stLater { background: none; border: 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; }
-  #camLink { margin: 10px 0; padding: 12px; border: 2px solid #7a1f2e; border-radius: 10px; background: #fffaf2; color: #7a1f2e; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
+  #camLink { width: 100%; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px 0; padding: 12px; border: 2px solid #7a1f2e; border-radius: 10px; background: #fffaf2; color: #7a1f2e; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
   #camLink span { margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: 13px; font-weight: normal; }
   #askWait { margin-top: 14px; font-size: 14px; color: #b45309; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
@@ -148,8 +149,8 @@
 <a id="auth" class="whoLine" href="index.html" title="Open the start page to sign in or out"></a>
 <h1 id="title">Scan Station</h1>
 <div id="status">Ready: scan a QR code</div>
-<a id="camLink" href="camera.html" tabindex="-1" style="display:none">Scan With This Phone's Camera <span>test</span></a>
-<script>window.onScoutRoles = () => { const r = window.ScoutRoles; document.getElementById('camLink').style.display = r.state().who === 'in' && r.can('cam') ? 'block' : 'none'; };</script>
+<button id="camLink" type="button" tabindex="-1" style="display:none">Scan With This Phone's Camera <span>test</span></button>
+<script>window.onScoutRoles = () => { const r = window.ScoutRoles, ok = r.state().who === 'in' && r.can('cam'); document.getElementById('camLink').style.display = ok ? 'block' : 'none'; if (!ok && window.stationCam) stationCam.close(); };</script>
 <div id="bar">
   <span>Saved: <b id="nSaved">0</b></span>
   <span>Pending: <b id="nPending">0</b></span>
@@ -1119,6 +1120,31 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
 setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+// ---- Scanning with this phone's camera (camera.js): each code goes through handleScan like any other ----
+window.stationCam = window.ScoutCamera ? ScoutCamera({ store, onCode: handleScan,
+  onOther: raw => { flash('err', 'Not a scouting code'); logRow([['tag disc', 'NOT SCOUTING'], ['raw', raw]], { label: 'NOT SCOUTING', cls: 'disc', what: '', why: 'not a scouting code', raw }); },
+  asking: () => ['ask', 'evAsk', 'stAsk'].some(id => $(id).classList.contains('show')) }) : null;
+$('camLink').onclick = () => { if (stationCam) stationCam.open(); };
+// Rev 2.64 and 2.65 kept camera scans in a list of their own: move them into this device's scans, once
+(function adoptCameraScans() {
+  const wait = store.get('camQueue', []), old = store.get('camLog', []).filter(l => l.ev && l.state !== 'read'), done = new Set(history.map(h => h[2] + '\u241F' + h[3]));
+  for (const q of wait) if (!queue.some(x => x.raw === q.row.raw && x.event_key === q.row.event_key)) queue.push({ ...q.row, station: cfg.station || q.row.station });
+  let n = 0;
+  for (const l of old.reverse()) {
+    const k = l.ev + '\u241F' + l.raw; if (done.has(k)) continue;
+    done.add(k); seen.add(k); n++;
+    const w = wait.find(q => q.id === l.id);
+    history.push([w ? w.row.client_ts : l.at, l.what.startsWith('Pit') ? 'pit' : 'match', l.ev, l.raw]);
+    if (l.state === 'saved' || l.state === 'suspect') saved++;
+    if (l.state === 'suspect') bump('suspect');
+  }
+  if (n || wait.length) {
+    history.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); history = history.slice(-5000);
+    store.set('queue', queue); store.set('history', history); store.set('seen', [...seen].slice(-2000)); store.set('saved', saved);
+    if (n) { bump('scanned', n); log('Added ' + n + ' earlier camera scan(s) to this device\'s list'); }
+  }
+  if (JSON.stringify(store.get('history', [])) === JSON.stringify(history) && JSON.stringify(store.get('queue', [])) === JSON.stringify(queue)) { localStorage.removeItem('camLog'); localStorage.removeItem('camQueue'); }
+})();
 idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); renderTable();
 </script>
 </body>
