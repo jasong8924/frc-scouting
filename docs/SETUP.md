@@ -156,7 +156,8 @@ which events are marked **This weekend**, and each scanning login has its own ev
 
 - **It picks one on the Scan Station** (the default). The page asks which event you're at the first
   time it's opened each day, with this weekend's events first. **Change** at the top switches it. An
-  event that isn't on this weekend asks to confirm. For practice, make an event with TEST in its key.
+  event that isn't on this weekend asks to confirm. When none is on, it lists the coming events, so
+  any of them can be used for practice. Clear those practice scans out before the season starts.
 - **Or an admin ties it to one event** (User Admin page, **Scans at**). It can't pick another. Use
   this for partner teams.
 

@@ -217,7 +217,7 @@
 
 
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.67 &middot; 2026-12-28</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.68 &middot; 2026-12-28</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
 const APP_REV = '2.67';
@@ -796,7 +796,7 @@ let events = store.get('events', []);
 let myEvent = store.get('myEvent', '');     // set when an admin tied this login to one event (User Admin page)
 if (myEvent) cfg.event = myEvent;
 const picks = () => !!signedInAs && canUpload() && !myEvent;                  // may this login pick its event?
-const mustPick = () => picks() && events.length > 0 && (!cfg.event || cfg.evDay !== ScoutEvents.day() || cfg.evBy !== signedInAs);
+const mustPick = () => picks() && events.length > 0 && (!cfg.event || !events.some(e => e.event_key === cfg.event) || cfg.evDay !== ScoutEvents.day() || cfg.evBy !== signedInAs);
 let evReady = false, evDone = null, evWait = null;        // evReady: this login's event setting has been checked
 function checkEvent() { if (!namingStation() && evReady && myRoles !== null && mustPick() && !document.hidden) pickEvent(); }
 // Show the event list; the promise ends when one is picked (scans made meanwhile wait for it)
@@ -815,19 +815,20 @@ function drawPicker(cancel, all) {
   const day = d => new Date(d + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
   const when = e => !e.start_date ? '' : day(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + day(e.end_date) : '') + ', ' + e.start_date.slice(0, 4);
   const grp = t => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; list.appendChild(d); };
-  const add = (e, top) => {
+  const add = (e, top, free) => {      // free: no 'not on this weekend' question
     const b = document.createElement('button'), s = document.createElement('small'); b.type = 'button'; b.tabIndex = -1; b.className = 'pick' + (top ? ' top' : '');
     b.textContent = e.name || e.event_key; s.textContent = [e.name && e.name !== e.event_key ? e.event_key : '', when(e), e.event_key === cfg.event ? 'used last' : '', done(e) && !ScoutEvents.isTest(e) ? 'already over' : ''].filter(Boolean).join(' \u00B7 ');
-    b.appendChild(s); b.onclick = () => choose(e, top); list.appendChild(b);
+    b.appendChild(s); b.onclick = () => choose(e, top || free); list.appendChild(b);
   };
   const real = events.filter(e => !ScoutEvents.isTest(e)), now = real.filter(ScoutEvents.thisWeek), rest = real.filter(e => !now.includes(e));
   const test = events.filter(ScoutEvents.isTest), next = rest.filter(e => !done(e)), over = rest.filter(done).reverse();
-  $('evSub').textContent = now.length ? 'Tap the event this device is at.' : 'No event is on this weekend. Pick the test event to practice.';
+  $('evSub').textContent = now.length ? 'Tap the event this device is at.' : 'No event is on this weekend. Pick any event to try things out.';
   if (now.length) { grp('This weekend'); now.forEach(e => add(e, true)); }
-  if (test.length) { grp('Practice'); test.forEach(e => add(e, !now.length)); }
+  else if (next.length) { grp('Coming up'); next.forEach(e => add(e, false, true)); }
   const more = (t, on) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'more'; b.textContent = t; b.onclick = on; list.appendChild(b); };
-  if (all) { if (next.length) { grp('Coming up'); next.forEach(e => add(e)); } if (over.length) { grp('Already over'); over.forEach(e => add(e)); } }
-  else if (rest.length) more('Show other events (' + rest.length + ')', () => drawPicker(cancel, true));
+  const others = [['Coming up', now.length ? next : []], ['Already over', over], ['Test events', test]].filter(x => x[1].length);
+  if (all) others.forEach(([t, l]) => { grp(t); l.forEach(e => add(e)); });
+  else if (others.length) more('Show other events (' + others.reduce((n, x) => n + x[1].length, 0) + ')', () => drawPicker(cancel, true));
   if (cancel) { list.appendChild(document.createElement('br')); more('Cancel', closePicker); }
 }
 function choose(e, top) {
