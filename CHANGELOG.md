@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.67 | 2026-12-28 | **Quick Tour**: a short how-to for each job, from the bottom of the start page |
+| 2.67 | 2026-12-28 | **Dark mode**: turn it on or off at the bottom of the start page. Each device keeps its own choice |
 | 2.67 | 2026-12-28 | Moving a scan to another event is now for admins only, on the Scan Station and Fix a Scan, because it changes the stats at both events. The database refuses it from any other login too. Existing databases: run `sql/upgrade-move-admin.sql` |
 | 2.67 | 2026-12-28 | The **Server** box is gone from the start page on this website, which already knows its database. Advanced Settings still shows the server, but it can't be changed there (no **Save Server** button). Both still work as before on a copy with no server in `app/config.js`, and on a device a setup link pointed at a different database |
 | 2.67 | 2026-12-28 | Fix a Scan button removed from the start page and the tabs, now that the Scan Station shows and edits every scan. The page is still there: Team Overview's "Fix this team's scans" link opens it |
