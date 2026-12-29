@@ -315,7 +315,8 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
 
 ## Statistics and strategy pages
 
-The start page groups these pages under one button each. Tabs at the top of the page switch between the ones in a group:
+The start page groups these pages under one button each. Tabs at the top of the page switch between the ones in a group,
+and **Home** goes back to the rest:
 
 | Button | Pages |
 |---|---|
@@ -349,7 +350,7 @@ list for or was scanned at, and the matches your scouts recorded there, with lin
 only its teams. Admins get an **Edit** button for names, schools, towns and notes; only admins see the notes here.
 An existing database needs `sql/upgrade-team-events.sql`.
 
-**Match Results** (start page or tab, any team login) shows what the scouts recorded in one match, all
+**Match Results** (start page, any team login) shows what the scouts recorded in one match, all
 six robots. For an event on this weekend it opens on the match scanned most recently.
 
 **Match Planning** (under **Strategy**) puts both alliances side by side. Pick a scanned match to fill
