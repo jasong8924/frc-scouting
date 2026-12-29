@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
         const r = await root.auth.admin.mfa.deleteFactor({ id: f.id, userId: id });
         if (r.error) throw new Refused("2FA wasn't fully reset for " + who + '. Try again. (' + r.error.message + ')');
       }
-      return reply({ ok: true, message: '2FA reset for ' + who + '. They sign in with just their password until they set it up again.' });
+      return reply({ ok: true, message: '2FA reset for ' + who + '. They have to set it up again at their next sign-in: ask them to do it right away.' });
     }
     if (b.action === 'decline') {
       const { error } = await me.rpc('decline_signup', { p_user: b.user_id });

@@ -30,6 +30,12 @@
     on: () => apps(savedLogin()).length > 0,
     need() { const s = savedLogin(); return apps(s).length > 0 && level(s) !== 'aal2'; },
     async passed(sb) { const { data } = await sb.auth.getSession(); return !!data.session && level(data.session) === 'aal2'; },
+    // An admin login that hasn't set up 2FA has no access until it does: the database says so, and it goes to the setup page
+    async setup(sb) {
+      if (!navigator.onLine || window.top !== window || /^(twofactor|password)\.html$/.test(page())) return false;
+      const { data } = await sb.rpc('needs_two_factor'); if (data !== true) return false;      // an older database has no such question
+      location.replace('twofactor.html'); return true;
+    },
     // Check a code against each of the login's phones: any one will do
     async enter(sb, factors, code) {
       let bad = null;
@@ -60,7 +66,7 @@
     const signIn = auth.signInWithPassword.bind(auth), kept = !(args[2] && args[2].auth && args[2].auth.persistSession === false);
     auth.signInWithPassword = async function (who) {
       const r = await signIn(who);
-      if (kept && !r.error && Scout2FA.go()) {
+      if (kept && !r.error && (Scout2FA.go() || await Scout2FA.setup(c).catch(() => false))) {
         try { const v = JSON.parse(localStorage.getItem('cfg')) || {}; v.email = who.email; localStorage.setItem('cfg', JSON.stringify(v)); } catch (e) {}
         return new Promise(() => {});                          // the page is being replaced
       }
@@ -312,6 +318,7 @@ window.ScoutScan = {
       if (window.Scout2FA && window.Scout2FA.go()) return;
       const { data: roles, error } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
       if (error || !roles) return;
+      if (!roles.length && window.Scout2FA && await window.Scout2FA.setup(sb)) return;
       save({ uid: data.session.user.id, email: data.session.user.email, roles: roles.map(x => x.role) });
       apply();
     } catch (e) {}

@@ -61,7 +61,7 @@
   <p id="nameIntro"></p>
   <label for="phone">Name for this phone</label>
   <input type="text" id="phone" maxlength="40" autocomplete="off">
-  <button id="nameGo" type="submit">Next</button><button id="nameNo" class="alt" type="button" style="display:none">Cancel</button>
+  <button id="nameGo" type="submit">Next</button><button id="nameNo" class="alt" type="button" style="display:none">Cancel</button><button id="nameOut" class="alt" type="button">Sign Out</button>
 </form>
 
 <!-- Scan the QR code, then prove it worked -->
@@ -82,7 +82,7 @@
   <p>This login needs a code from your phone each time it signs in.</p>
   <div id="phones"></div>
   <button id="addMore" type="button">Add Another Phone</button>
-  <div class="note">A second phone or tablet is a good backup in case you lose this one.</div>
+  <div class="note">A second phone or tablet is a good backup in case you lose this one. To switch phones, add the new one, then remove the old one.</div>
 </div>
 
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Two-Factor Sign-In rev 2.70 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
@@ -96,7 +96,7 @@ let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch
 const FILE = window.SCOUT_CONFIG || {}, url = cfg.url || FILE.url || '', key = cfg.key || FILE.key || '';
 // Only one of this app's own pages, never another site
 const want = new URLSearchParams(location.search).get('next') || '', next = /^[a-z]+\.html(\?[^#]*)?$/.test(want) ? want : 'index.html';
-let sb = null, me = '', on = [], pending = null;            // on: phones set up; pending: the one being added
+let sb = null, me = '', on = [], pending = null, needed = false;      // on: phones set up; pending: the one being added; needed: no access until it's set up
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 function show(id) {
@@ -138,8 +138,9 @@ async function load() {
   }
   if (want && on.length) return location.replace(next);          // already entered
   if (!on.length) {
-    const roles = must(await sb.from('user_roles').select('role').eq('user_id', user.id));
-    if (!roles.some(r => r.role === 'admin')) { show(''); return msg('2FA is only for admin logins. Yours works with just its password.'); }
+    needed = (await sb.rpc('needs_two_factor')).data === true;     // an admin login in a database that requires it
+    const roles = needed ? [] : must(await sb.from('user_roles').select('role').eq('user_id', user.id));
+    if (!needed && !roles.some(r => r.role === 'admin')) { show(''); return msg('2FA is only for admin logins. Yours works with just its password.'); }
     return askName();
   }
   const box = $('phones'); box.textContent = '';
@@ -147,16 +148,16 @@ async function load() {
     const row = document.createElement('div'), name = document.createElement('div'), when = document.createElement('small'), b = document.createElement('button');
     row.className = 'phone'; name.textContent = f.friendly_name || 'Phone'; when.textContent = 'Added ' + new Date(f.created_at).toLocaleDateString([], { dateStyle: 'medium' });
     b.type = 'button'; b.className = 'alt'; b.textContent = 'Remove'; b.onclick = () => remove(f, b);
-    name.append(when); row.append(name, b); box.append(row);
+    name.append(when); row.append(name); if (on.length > 1) row.append(b); box.append(row);      // the last one stays: without it the login has no access
   }
   show('onBox');
 }
 
 function askName() {
   $('nameIntro').textContent = on.length ? 'Have the other phone or tablet ready, with an authenticator app on it.'
-    : 'Adds a second step when ' + me + ' signs in: a 6-digit code from an authenticator app on your phone. Any of them works, such as Microsoft Authenticator, Google Authenticator or Apple Passwords.';
+    : (needed ? 'Admin logins need 2FA before they can open anything. It adds' : 'Adds') + ' a second step when ' + me + ' signs in: a 6-digit code from an authenticator app on your phone. Any of them works, such as Microsoft Authenticator, Google Authenticator or Apple Passwords.';
   $('phone').value = on.length ? 'Backup phone' : 'My phone';
-  $('nameNo').style.display = on.length ? '' : 'none';
+  $('nameNo').style.display = on.length ? '' : 'none'; $('nameOut').style.display = on.length ? 'none' : '';
   show('nameForm');
 }
 $('addMore').onclick = () => { msg(''); askName(); };
@@ -200,19 +201,18 @@ $('codeForm').onsubmit = e => {
   });
 };
 $('code').oninput = () => { if (digits('code').length === 6 && !$('codeGo').disabled) $('codeForm').requestSubmit(); };
-$('codeOut').onclick = async () => {
+$('codeOut').onclick = $('nameOut').onclick = async () => {
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});       // this device only
   for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k);
   window.ScoutRoles.clear(); location.replace('index.html');
 };
 
 async function remove(f, b) {
-  const last = on.length === 1;
-  if (!confirm('Remove "' + (f.friendly_name || 'Phone') + '"?\n\n' + (last ? 'This turns 2FA off: this login will need only its password.' : 'Its codes stop working. Your other phone still works.'))) return;
+  if (!confirm('Remove "' + (f.friendly_name || 'Phone') + '"?\n\nIts codes stop working. Your other phone still works.')) return;
   b.disabled = true;
   try {
     must(await sb.auth.mfa.unenroll({ factorId: f.id })); await sb.auth.refreshSession();
-    await load(); msg(last ? '2FA is off for this login.' : 'Phone removed.');
+    await load(); msg('Phone removed.');
   } catch (e) { b.disabled = false; msg(why(e), true); }
 }
 start();

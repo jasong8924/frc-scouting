@@ -327,13 +327,13 @@ const tfOf = email => (twoFA || []).find(t => (t.email || '').toLowerCase() === 
 function tfLine(u) {
   const t = tfOf(u.email); if (!twoFA || !t && !(u.roles || []).includes('admin')) return null;
   const d = document.createElement('div'); d.className = 'tf' + (t ? '' : ' no');
-  d.textContent = t ? '2FA on since ' + stamp(t.since) + (t.phones > 1 ? ' (' + t.phones + ' phones)' : '') : '2FA not set up: this admin login needs only a password.';
+  d.textContent = t ? '2FA on since ' + stamp(t.since) + (t.phones > 1 ? ' (' + t.phones + ' phones)' : '') : '2FA not set up yet. It has to be before this login can open anything.';
   return d;
 }
 function tfReset(u) {
   if (!tfOf(u.email) || (u.email || '').toLowerCase() === me) return null;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.textContent = 'Reset 2FA';
-  b.onclick = () => { if (confirm('Reset 2FA for ' + u.email + '?\n\nOnly do this if you have talked to them and they lost their phone. Their login will need only its password until they set 2FA up again.'))
+  b.onclick = () => { if (confirm('Reset 2FA for ' + u.email + '?\n\nOnly do this if you have talked to them and they lost their phone. They have to set it up again the next time they sign in, so tell them to do it right away.'))
     run([b], async () => (await window.ScoutAccounts(sb, { action: 'reset_2fa', email: u.email })).message); };
   return b;
 }
