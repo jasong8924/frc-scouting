@@ -94,6 +94,39 @@ window.ScoutEvents = {
   },
   isTest(e) { return /TEST/i.test(e.event_key); },
   tag(e) { return !ScoutEvents.isTest(e) && ScoutEvents.thisWeek(e) ? ' (this weekend)' : ''; },
+  // ---- The event you're at, and the one the pages are showing ----
+  // At: picked on the start page at sign-in, or on the Scan Station (or set by an admin). Scans are saved to it.
+  // Shown: every page opens on the event you're at. Pick another on any page and the other pages follow it, but scans
+  // don't. Going back to the start page puts it back. "All competitions" ('*') is only for Statistics and Charts.
+  _get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  _set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  at() { return ScoutEvents._get('myEvent', '') || (ScoutEvents._get('cfg', {}) || {}).event || ''; },
+  view(all) { return all && ScoutEvents._get('viewAll', false) ? '*' : ScoutEvents._get('viewEvent', '') || ScoutEvents.at(); },
+  setView(ev) { ScoutEvents._set('viewAll', ev === '*'); if (ev !== '*') ScoutEvents._set('viewEvent', ev || ''); },
+  // The list of events to pick from (start page and Scan Station): this weekend's first, or what's coming up.
+  // o: events, current, sub(any on now), pick(event, isOnNow, noQuestion), all, tab (reachable with the Tab key), extra: [text, action]
+  fillPicker(list, o) {
+    const today = ScoutEvents.day(), done = e => (e.end_date || e.start_date || '9999') < today; list.innerHTML = '';
+    const day = d => new Date(d + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const when = e => !e.start_date ? '' : day(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + day(e.end_date) : '') + ', ' + e.start_date.slice(0, 4);
+    const grp = t => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; list.appendChild(d); };
+    const button = (cls, text) => { const b = document.createElement('button'); b.type = 'button'; if (!o.tab) b.tabIndex = -1; b.className = cls; b.textContent = text; return b; };
+    const add = (e, top, free) => {      // free: no 'not on this weekend' question
+      const b = button('pick' + (top ? ' top' : ''), e.name || e.event_key), s = document.createElement('small');
+      s.textContent = [e.name && e.name !== e.event_key ? e.event_key : '', when(e), e.event_key === o.current ? 'used last' : '', done(e) && !ScoutEvents.isTest(e) ? 'already over' : ''].filter(Boolean).join(' \u00B7 ');
+      b.appendChild(s); b.onclick = () => o.pick(e, top, free); list.appendChild(b);
+    };
+    const real = o.events.filter(e => !ScoutEvents.isTest(e)), now = real.filter(ScoutEvents.thisWeek), rest = real.filter(e => !now.includes(e));
+    const test = o.events.filter(ScoutEvents.isTest), next = rest.filter(e => !done(e)), over = rest.filter(done).reverse();
+    o.sub(now.length > 0);
+    if (now.length) { grp('This weekend'); now.forEach(e => add(e, true)); }
+    else if (next.length) { grp('Coming up'); next.forEach(e => add(e, false, true)); }
+    const more = (t, on) => { const b = button('more', t); b.onclick = on; list.appendChild(b); };
+    const others = [['Coming up', now.length ? next : []], ['Already over', over], ['Test events', test]].filter(x => x[1].length);
+    if (o.all) others.forEach(([t, l]) => { grp(t); l.forEach(e => add(e)); });
+    else if (others.length) more('Show other events (' + others.reduce((n, x) => n + x[1].length, 0) + ')', () => ScoutEvents.fillPicker(list, { ...o, all: true }));
+    if (o.extra) { list.appendChild(document.createElement('br')); more(...o.extra); }
+  },
   // Where a page opens when nothing has been looked at yet: on today, this weekend, the latest one held, then the next one
   pick(list) {
     const all = (list || []).slice().sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || ''))), real = all.filter(e => !ScoutEvents.isTest(e));

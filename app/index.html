@@ -49,6 +49,18 @@
   #saved { font-size: 14px; color: #555; margin: 4px 0 0; }
   #saved.off { color: #fde68a; background: #451a03; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
   #saved a { color: #7a1f2e; }
+  #evAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 9; align-items: center; justify-content: center; padding: 20px; }
+  #evAsk.show { display: flex; }
+  #evBox { background: #fffaf2; border: 3px solid #8b2635; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #evBox h2 { margin: 0 0 4px; font-size: 22px; } #evSub { font-size: 15px; color: #6b4a4f; margin-bottom: 14px; }
+  #evBox .grp { font-size: 13px; color: #7a5a5f; margin: 14px 0 6px; }
+  #evBox .pick { display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; font-size: 17px; border-radius: 10px; border: 1px solid #dccdbf; background: #fff; color: #2b1519; cursor: pointer; }
+  #evBox .pick small { display: block; font-size: 13px; color: #7a5a5f; margin-top: 2px; }
+  #evBox .pick.top { background: #8b2635; border-color: #8b2635; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
+  #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; cursor: pointer; }
+  #evBar { display: none; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; padding: 10px 14px; background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; }
+  #evBar.show { display: flex; } #evBar .lbl { font-size: 13px; color: #7a5a5f; } #evBar b { display: block; font-size: 16px; color: #2b1519; overflow-wrap: anywhere; } #evBar.none b { color: #b45309; }
+  #evBar button { flex: none; font-size: 15px; padding: 8px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #5a1822; cursor: pointer; }
   #progress { display: block; visibility: hidden; margin: 8px 0 4px; }  /* space kept so the page height never jumps (iOS scroll bug) */
   #progress.on { visibility: visible; }
   #progress.gone { display: none; }
@@ -100,6 +112,8 @@
   </form>
   <div id="authMsg"></div>
 </div>
+<div id="evBar"><div><span class="lbl">Your event</span><b id="evName"></b></div><button id="evChange" type="button">Change</button></div>
+<div id="evAsk"><div id="evBox" role="dialog" aria-modal="true" aria-labelledby="evTitle"><h2 id="evTitle">Which event are you at?</h2><div id="evSub"></div><div id="evList"></div></div></div>
 <div id="saved"></div>
 <div id="progress"><div class="track"><div class="fill"></div></div><div class="label"></div></div>
 <a class="btn" id="scoutLink" href="scout.html">Scout a Match<div class="sub">Make the QR code for a match or pit visit, on any phone or tablet. No login needed.</div></a>
@@ -151,7 +165,7 @@
     if (!busy) { const a = document.createElement('a'); a.href = '#'; a.textContent = 'Save now';
       a.onclick = e => { e.preventDefault(); saveForOffline(true); }; el.appendChild(a); }
   }
-  let saving = false;
+  let saving = false, saveAgain = false;                     // saveAgain: the event changed while a save was under way
   // progress bar while saving: each page fills its share; within a page the bar creeps
   // forward over the few seconds it takes, so it never sits still
   function progress(pct, text) {
@@ -167,7 +181,7 @@
     if (!events) throw new Error('events');
     await ScoutTeams.load(c);
     const mine = store.get('myEvent', '') || (store.get('cfg', {}) || {}).event, keys = new Set([mine, ...events.filter(ScoutEvents.thisWeek).map(e => e.event_key)].filter(Boolean));
-    for (const k of ['statsEvent', 'planEvent', 'picksEvent']) { const v = store.get(k, ''); if (v && events.some(e => e.event_key === v)) keys.add(v); }
+    { const v = ScoutEvents.view(); if (v && events.some(e => e.event_key === v)) keys.add(v); }
     if (all) {
       const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       for (const e of events) {
@@ -228,6 +242,7 @@
       } else progress(done / Math.max(n, 1) * 100, navigator.onLine ? MISSED : 'Connection lost before everything was saved');
     } catch { progress(0, MISSED); }
     saving = false; showSaved(); refreshScroll();
+    if (saveAgain) { saveAgain = false; return saveForOffline(); }
     setTimeout(() => { if (!saving) progress(null); }, store.get('savedPart', null) ? 6000 : 1500);
   }
   window.addEventListener('offline', () => showSaved());
@@ -411,7 +426,7 @@
     if (data.session) await sb.auth.signOut();
     if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
     try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('savedDone'); localStorage.removeItem('savedPart'); localStorage.removeItem('pickDrafts'); } catch {}
-    window.ScoutRoles.clear();
+    window.ScoutRoles.clear(); forgetEvent();
     const res = await sb.auth.signInWithPassword({ email, password });
     if (res.error) { authMsg(res.error.code === 'user_banned' || /banned/i.test(res.error.message) ? 'This login has been disabled. Ask an admin if you still need it.' : 'Sign-in failed: ' + res.error.message, 'bad'); return; }
     cfg.email = email; store.set('cfg', cfg);
@@ -430,9 +445,64 @@
     // Flush what a stranger could read or download from this device. Scans still waiting to upload are kept, so nothing is lost.
     store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {}); store.set('logfile', []);
     try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('savedDone'); localStorage.removeItem('savedPart'); localStorage.removeItem('pickDrafts'); } catch {}
-    window.ScoutRoles.clear();
+    window.ScoutRoles.clear(); forgetEvent();
     location.reload();
   });
+
+  // ---- Your event: picked here once at sign-in, and every page opens on it (see ScoutEvents in roles.js) ----
+  // Also asked when the last pick wasn't for this weekend and another event is. The Scan Station uses the same pick,
+  // and still checks it each day before scanning.
+  function forgetEvent() {                                    // the next sign-in asks again
+    const c = store.get('cfg', {}) || {}; delete c.evBy; delete cfg.evBy; store.set('cfg', c);
+    try { for (const k of ['viewEvent', 'viewAll', 'myEvent']) localStorage.removeItem(k); sessionStorage.removeItem('evLater'); } catch {}
+  }
+  // Back on the start page: the pages show your event again, whatever was looked at in between
+  const homeEvent = () => { ScoutEvents.setView(ScoutEvents.at()); };
+  homeEvent(); window.addEventListener('pageshow', homeEvent);
+  for (const k of ['statsEvent', 'planEvent', 'picksEvent', 'matchEvent']) try { localStorage.removeItem(k); } catch {}      // each page had its own before rev 2.70
+  let evList = store.get('events', []), evWho = '';
+  function drawEvent() {
+    const tied = store.get('myEvent', ''), at = ScoutEvents.at(), e = evList.find(x => x.event_key === at);
+    $('evBar').className = !evWho || !evList.length ? '' : 'show' + (e ? '' : ' none');
+    $('evName').textContent = e ? (e.name && e.name !== at ? e.name + ' (' + at + ')' : at) : 'Not picked yet';
+    $('evChange').textContent = e ? 'Change' : 'Pick'; $('evChange').style.display = tied ? 'none' : '';
+    refreshScroll();
+  }
+  function closeEvent() { $('evAsk').classList.remove('show'); $('evChange').focus({ preventScroll: true }); }
+  const laterEvent = () => { try { sessionStorage.setItem('evLater', '1'); } catch {} closeEvent(); };
+  function askEvent(asked) {
+    const cur = ScoutEvents.at(), on = evList.some(e => !ScoutEvents.isTest(e) && ScoutEvents.thisWeek(e));
+    ScoutEvents.fillPicker($('evList'), { events: evList, current: cur, tab: true, extra: [asked ? 'Cancel' : 'Not now', laterEvent],
+      sub: () => { $('evSub').textContent = 'Every page opens on this event' + (ScoutRoles.can('scan') ? ', and scans are saved to it' : '') + '. You can change it any time.'; },
+      pick: (e, top) => {
+        if (on && !top && !ScoutEvents.isTest(e) && !confirm(e.event_key + ' isn\'t on this weekend. Use it anyway?' + (ScoutRoles.can('scan') ? '\n\nNew scans will count in its stats.' : ''))) return;
+        const c = store.get('cfg', {}) || {}; Object.assign(c, { event: e.event_key, evDay: ScoutEvents.day(), evBy: evWho });
+        cfg = Object.assign(cfg, c); store.set('cfg', c); homeEvent(); closeEvent(); drawEvent();
+        if (e.event_key !== cur) { if (saving) saveAgain = true; else saveForOffline(); }                // have it on the device too
+      } });
+    $('evAsk').classList.add('show'); $('evList').querySelector('button').focus({ preventScroll: true });
+  }
+  $('evChange').onclick = () => askEvent(true);
+  $('evAsk').addEventListener('keydown', e => {
+    if (e.key === 'Escape') return laterEvent();
+    if (e.key !== 'Tab') return;                              // keep Tab inside the box
+    const b = [...$('evList').querySelectorAll('button')], end = e.shiftKey ? b[0] : b[b.length - 1];
+    if (document.activeElement === end) { e.preventDefault(); (e.shiftKey ? b[b.length - 1] : b[0]).focus(); }
+  });
+  async function startEvent(email, online) {
+    evWho = email;
+    if (online) {
+      const [list, tied] = await Promise.all([ScoutScan.events(sb), ScoutScan.myEvent(sb)]);
+      if (list) { evList = list; store.set('events', list); }
+      if (tied) homeEvent();
+    }
+    drawEvent();
+    const c = store.get('cfg', {}) || {}, cur = evList.find(e => e.event_key === c.event);
+    let later = false; try { later = !!sessionStorage.getItem('evLater'); } catch {}
+    if (!evList.length || store.get('myEvent', '') || later) return;
+    const missed = cur && c.evDay !== ScoutEvents.day() && !ScoutEvents.isTest(cur) && !ScoutEvents.thisWeek(cur) && evList.some(e => !ScoutEvents.isTest(e) && ScoutEvents.thisWeek(e));
+    if (!cur || c.evBy !== email || missed) askEvent();
+  }
 
   (async () => {
     try {
@@ -440,9 +510,11 @@
       // the session is kept on the device, so this works offline too
       const { data } = await sb.auth.getSession();
       if (!data.session) { window.ScoutRoles.clear(); applyButtons(); return; }
-      if (!navigator.onLine) return;
+      if (window.Scout2FA && navigator.onLine && Scout2FA.need()) return;       // on the way to the code screen
+      if (!navigator.onLine) { startEvent(data.session.user.email, false); return; }
       const { data: mine } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
       if (mine && !mine.length) return;                      // not approved yet: nothing to save
+      startEvent(data.session.user.email, true).catch(() => {});
       const sendPicks = () => PickSync.flush(sb, data.session.user.id);      // picklist changes made with no connection
       if (mine && mine.some(r => /^(strategy|admin)$/.test(r.role))) { await sendPicks(); window.addEventListener('online', sendPicks); }
       if (mine && mine.some(r => r.role === 'admin')) {

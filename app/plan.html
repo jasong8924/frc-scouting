@@ -126,7 +126,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const SLOTS = ['r0', 'r1', 'r2', 'b0', 'b1', 'b2'];
 const qs = new URLSearchParams(location.search);
 let wantMatch = qs.get('match');
-let sb = null, myTeam = null, views = {}, eventKey = qs.get('event') || store.get('planEvent', '') || cfg.event || '';
+let sb = null, myTeam = null, views = {}, eventKey = qs.get('event') || ScoutEvents.view();
 let stats = {}, pit = {}, lineups = {}, cols = [], initial = null;
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
@@ -168,6 +168,7 @@ async function start() {
     sel.appendChild(o);
   }
   if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
+  ScoutEvents.setView(eventKey);                                // the other pages open on it too
   sel.value = eventKey;
   // teams from a shared link: ?red=1712,1923,8714&blue=...
   const red = (qs.get('red') || '').split(','), blue = (qs.get('blue') || '').split(',');
@@ -334,7 +335,7 @@ function draw() {
 }
 
 $('event').addEventListener('change', () => {
-  eventKey = $('event').value; store.set('planEvent', eventKey);
+  eventKey = $('event').value; ScoutEvents.setView(eventKey);
   SLOTS.forEach(s => setSlot(s, '')); load();
 });
 $('match').addEventListener('change', () => pick($('match').value));

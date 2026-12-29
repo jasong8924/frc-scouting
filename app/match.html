@@ -133,9 +133,9 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const qs = new URLSearchParams(location.search);
-// remembered on this device: the last event viewed, and the last match viewed at each event
+// remembered on this device: the last match viewed at each event
 const lastMatch = store.get('matchLast', {});
-let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || store.get('matchEvent', ''), matchNo = qs.get('match') || (lastMatch[qs.get('event') || store.get('matchEvent', '')] || ''), matchList = [], rows = [], live = [];
+let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || ScoutEvents.view(), matchNo = qs.get('match') || lastMatch[eventKey] || '', matchList = [], rows = [], live = [];
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const q = k => encodeURIComponent(k);
@@ -162,7 +162,7 @@ async function start() {
   for (const e of ev || []) { const o = document.createElement('option'); o.value = e.event_key; o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e); sel.appendChild(o); }
   live = (ev || []).filter(ScoutEvents.thisWeek).map(e => e.event_key);
   if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
-  sel.value = eventKey; store.set('matchEvent', eventKey);
+  sel.value = eventKey; ScoutEvents.setView(eventKey);
   $('main').style.display = 'block';
   await loadMatches();
 }
@@ -279,7 +279,7 @@ async function showMatch() {
   if (!window.ScoutRoles || ScoutRoles.can('plan')) $('foot').appendChild(p);
 }
 
-$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('matchEvent', eventKey); matchNo = lastMatch[eventKey] || ''; loadMatches(); });
+$('event').addEventListener('change', () => { eventKey = $('event').value; ScoutEvents.setView(eventKey); matchNo = lastMatch[eventKey] || ''; loadMatches(); });
 $('match').addEventListener('change', () => { matchNo = $('match').value; showMatch(); });
 $('prev').addEventListener('click', () => { const i = matchList.indexOf(+matchNo); if (i > 0) { matchNo = String(matchList[i - 1]); $('match').value = matchNo; showMatch(); } });
 $('next').addEventListener('click', () => { const i = matchList.indexOf(+matchNo); if (i >= 0 && i < matchList.length - 1) { matchNo = String(matchList[i + 1]); $('match').value = matchNo; showMatch(); } });

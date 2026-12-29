@@ -171,8 +171,8 @@ on the spot. An event with no list isn't checked. In SQL:
 There is no single "current" event, because two or more can be on the same weekend. The dates decide
 which events are marked **This weekend**, and each scanning login has its own event:
 
-- **It picks one on the Scan Station** (the default). The page asks which event you're at the first
-  time it's opened each day, with this weekend's events first. **Change** at the top switches it. An
+- **It picks one** (the default). The start page asks which event you're at when you sign in, and every page,
+  the Scan Station included, opens on it. The Scan Station asks again the first time it's opened each day, with this weekend's events first. **Change** at the top switches it. An
   event that isn't on this weekend asks to confirm. When none is on, it lists the coming events, so
   any of them can be used for practice. Clear those practice scans out before the season starts.
 - **Or an admin ties it to one event** (User Admin page, **Scans at**). It can't pick another. Use
@@ -308,8 +308,12 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
 
 ## Statistics and strategy pages
 
+After signing in, everyone picks the event they're at. The start page shows it as **Your event**, with a **Change** button.
+Pick another event on any page and the others follow, so moving from Match Planning to Statistics stays on the same
+event. That never changes where scans are saved, and going back to the start page returns to your event.
+
 The start page has a **Statistics** button (also linked from the Scan Station). It shows a
-rankings table for the chosen event: tap a column to sort, type a team number to find it.
+rankings table for your event: tap a column to sort, type a team number to find it.
 Any team login can see it, including the shared viewer login, so send the setup link to the
 drive team's phones. It refreshes every minute.
 

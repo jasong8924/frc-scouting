@@ -275,7 +275,7 @@ async function start() {
       const o = document.createElement('option'); o.value = e.event_key;
       o.textContent = e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e); sel.appendChild(o);
     }
-    if (cfg.event && list.some(e => e.event_key === cfg.event)) sel.value = cfg.event; else sel.value = ScoutEvents.pick(list);
+    const at = ScoutEvents.view(); if (list.some(e => e.event_key === at)) sel.value = at; else sel.value = ScoutEvents.pick(list);
   };
   fill(cached.length ? cached : (cfg.event ? [{ event_key: cfg.event }] : []));
   if (!cfg.url || !cfg.key) { $('who').className = 'out'; $('who').textContent = 'No server set up on this device'; exportsOff('Enter the server details below to export.'); return; }

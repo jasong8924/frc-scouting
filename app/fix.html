@@ -98,7 +98,7 @@ const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 let sb = null, myEvent = '', canFix = false, events = [], scans = [], maps = store.get('maps', {});
-let eventKey = params.get('event') ?? (cfg.event || '');
+let eventKey = params.get('event') ?? ScoutEvents.view();
 if (params.get('team')) $('team').value = params.get('team');
 if (params.get('match')) $('match').value = params.get('match');
 
@@ -171,7 +171,7 @@ function draw(drop) {
 }
 
 const filter = () => { if (!draw()) msg('Save or cancel the open edit to see the new filter.', 'bad'); };
-$('event').addEventListener('change', () => { eventKey = $('event').value; load(true); });
+$('event').addEventListener('change', () => { eventKey = $('event').value; if (eventKey !== '*') ScoutEvents.setView(eventKey); load(true); });
 ['team', 'match', 'q'].forEach(id => $(id).addEventListener('input', filter));
 ['kind', 'status'].forEach(id => $(id).addEventListener('change', filter));
 $('signin').addEventListener('click', async () => {

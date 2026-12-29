@@ -110,7 +110,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const ALL = '*';      // event picker: every competition together, one row per team
 let sb = null, myTeam = null, statsView = null, rows = [], cols = [];
 let sort = store.get('statsSort', { col: null, asc: false });
-let eventKey = new URLSearchParams(location.search).get('event') || store.get('statsEvent', '') || cfg.event || '';
+let eventKey = new URLSearchParams(location.search).get('event') || ScoutEvents.view(true);
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const WORDS = { stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%' };
@@ -156,6 +156,7 @@ async function loadSetup() {
     sel.appendChild(o);
   }
   if (!eventKey || eventKey !== ALL && !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
+  ScoutEvents.setView(eventKey);                                // the other pages open on it too
   sel.value = eventKey;
   $('main').style.display = 'block';
   await load();
@@ -229,7 +230,7 @@ function draw() {
   }
 }
 
-$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('statsEvent', eventKey); load(); });
+$('event').addEventListener('change', () => { eventKey = $('event').value; ScoutEvents.setView(eventKey); load(); });
 $('find').addEventListener('change', draw);
 $('refresh').addEventListener('click', load);
 $('signin').addEventListener('click', async () => {

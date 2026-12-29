@@ -154,7 +154,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 const STATUS = [['', 'Avail'], ['picked', 'Taken'], ['declined', 'Rejected']];
 const tierOf = x => x.tier === 'dnp' ? 'declined' : x.tier || '';     // older lists could say Do Not Pick: shown as Rejected
 let sb = null, myTeam = null, views = {}, canEdit = false, busy = 0;
-let eventKey = new URLSearchParams(location.search).get('event') || store.get('picksEvent', '') || cfg.event || '';
+let eventKey = new URLSearchParams(location.search).get('event') || ScoutEvents.view();
 let me = null, base = [], baseAt = 0;                    // this login; the team list as the database has it, and when that was read
 let list = [], stats = {}, cols = [], sortCol = null;
 $('hide').checked = store.get('picksHide', false); $('only').checked = store.get('picksOnly', false);
@@ -197,6 +197,7 @@ async function start() {
     sel.appendChild(o);
   }
   if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
+  ScoutEvents.setView(eventKey);                                // the other pages open on it too
   sel.value = eventKey;
   $('main').style.display = 'block';
   await load();
@@ -347,7 +348,7 @@ $('addBtn').addEventListener('click', () => { add(parseInt($('add').value, 10));
 $('add').addEventListener('keydown', e => { if (e.key === 'Enter') $('addBtn').click(); });
 $('hide').addEventListener('change', () => { store.set('picksHide', $('hide').checked); draw(); });
 $('only').addEventListener('change', () => { store.set('picksOnly', $('only').checked); padChecks(); });
-$('event').addEventListener('change', () => { eventKey = $('event').value; store.set('picksEvent', eventKey); load(); });
+$('event').addEventListener('change', () => { eventKey = $('event').value; ScoutEvents.setView(eventKey); load(); });
 $('signin').addEventListener('click', async () => {
   const email = $('email').value.trim(), password = $('pass').value;
   const res = await sb.auth.signInWithPassword({ email, password });

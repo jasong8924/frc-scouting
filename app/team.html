@@ -122,7 +122,7 @@ const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 let sb = null, ts = null, myTeam = null;
-let eventKey = params.get('event') || store.get('statsEvent', '') || cfg.event || '';
+let eventKey = params.get('event') || ScoutEvents.view();
 let team = params.get('team') || store.get('teamOverview', '');
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
@@ -138,7 +138,7 @@ function fmt(c, v) {
 }
 // keep the page address shareable: ?event=...&team=...
 function remember() {
-  store.set('statsEvent', eventKey); store.set('teamOverview', team);
+  ScoutEvents.setView(eventKey); store.set('teamOverview', team);
   const q = new URLSearchParams(); if (eventKey) q.set('event', eventKey); if (team) q.set('team', team);
   window.history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 }
@@ -171,6 +171,7 @@ async function start() {
     sel.appendChild(o);
   }
   if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
+  ScoutEvents.setView(eventKey);                                // the other pages open on it too
   sel.value = eventKey;
   $('main').style.display = 'block';
   await loadTeams();

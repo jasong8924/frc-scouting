@@ -789,7 +789,7 @@ function showWho(email) {
   if (signedInAs) { loadDbStats(); if (myRoles === null) loadRoles(); else if (canUpload()) { reviewHeld(); flush(); } }
 }
 
-// ---- Event: the one an admin tied this login to (User Admin page), else the one picked here ----
+// ---- Event: the one an admin tied this login to (User Admin page), else the one picked on the start page or here ----
 // The pick is kept on this device, and asked again on a new day or for a new login, so last week's
 // event can't be used by mistake.
 let events = store.get('events', []);
@@ -803,33 +803,16 @@ function checkEvent() { if (!namingStation() && evReady && myRoles !== null && m
 function pickEvent(cancel) {
   if (evWait) return evWait;
   evWait = new Promise(ok => { evDone = ok; });
-  drawPicker(cancel, false); $('evAsk').classList.add('show');
+  drawPicker(cancel); $('evAsk').classList.add('show');
   return evWait;
 }
 function closePicker() {
   if (!evWait) return;
   $('evAsk').classList.remove('show'); const ok = evDone; evWait = evDone = null; ok(); refocus();
 }
-function drawPicker(cancel, all) {
-  const list = $('evList'), today = ScoutEvents.day(), done = e => (e.end_date || e.start_date || '9999') < today; list.innerHTML = '';
-  const day = d => new Date(d + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
-  const when = e => !e.start_date ? '' : day(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + day(e.end_date) : '') + ', ' + e.start_date.slice(0, 4);
-  const grp = t => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; list.appendChild(d); };
-  const add = (e, top, free) => {      // free: no 'not on this weekend' question
-    const b = document.createElement('button'), s = document.createElement('small'); b.type = 'button'; b.tabIndex = -1; b.className = 'pick' + (top ? ' top' : '');
-    b.textContent = e.name || e.event_key; s.textContent = [e.name && e.name !== e.event_key ? e.event_key : '', when(e), e.event_key === cfg.event ? 'used last' : '', done(e) && !ScoutEvents.isTest(e) ? 'already over' : ''].filter(Boolean).join(' \u00B7 ');
-    b.appendChild(s); b.onclick = () => choose(e, top || free); list.appendChild(b);
-  };
-  const real = events.filter(e => !ScoutEvents.isTest(e)), now = real.filter(ScoutEvents.thisWeek), rest = real.filter(e => !now.includes(e));
-  const test = events.filter(ScoutEvents.isTest), next = rest.filter(e => !done(e)), over = rest.filter(done).reverse();
-  $('evSub').textContent = now.length ? 'Tap the event this device is at.' : 'No event is on this weekend. Pick any event to try things out.';
-  if (now.length) { grp('This weekend'); now.forEach(e => add(e, true)); }
-  else if (next.length) { grp('Coming up'); next.forEach(e => add(e, false, true)); }
-  const more = (t, on) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'more'; b.textContent = t; b.onclick = on; list.appendChild(b); };
-  const others = [['Coming up', now.length ? next : []], ['Already over', over], ['Test events', test]].filter(x => x[1].length);
-  if (all) others.forEach(([t, l]) => { grp(t); l.forEach(e => add(e)); });
-  else if (others.length) more('Show other events (' + others.reduce((n, x) => n + x[1].length, 0) + ')', () => drawPicker(cancel, true));
-  if (cancel) { list.appendChild(document.createElement('br')); more('Cancel', closePicker); }
+function drawPicker(cancel) {
+  ScoutEvents.fillPicker($('evList'), { events, current: cfg.event, pick: (e, top, free) => choose(e, top || free), extra: cancel && ['Cancel', closePicker],
+    sub: now => { $('evSub').textContent = now ? 'Tap the event this device is at.' : 'No event is on this weekend. Pick any event to try things out.'; } });
 }
 function choose(e, top) {
   if (!top && !ScoutEvents.isTest(e) && !confirm(e.event_key + ' isn\'t on this weekend. Scan there anyway?\n\nNew scans will count in its stats.')) return;
@@ -840,16 +823,17 @@ function choose(e, top) {
 }
 $('evChange').onclick = () => pickEvent(true);
 function setEvent(key) {
-  cfg.event = key || ''; store.set('cfg', cfg);
-  if (cfg.event) {      // scans made before this device knew the event: give them one now
-    const orphans = queue.filter(q => !q.event_key);
-    for (const q of orphans) {
-      q.event_key = cfg.event; seen.add(seenKey(q.raw));
-      const h = history.find(x => x[0] === q.client_ts && x[3] === q.raw && !x[2]); if (h) h[2] = cfg.event;
-    }
-    if (orphans.length) { store.set('queue', queue); store.set('history', history); store.set('seen', [...seen].slice(-2000)); }
+  cfg.event = key || ''; store.set('cfg', cfg); ScoutEvents.setView(cfg.event);      // the other pages open on it too
+  adoptScans(); render(); loadList(); loadDbStats(); flush();
+}
+// Scans made before this device knew the event: give them one now
+function adoptScans() {
+  const orphans = cfg.event ? queue.filter(q => !q.event_key) : [];
+  for (const q of orphans) {
+    q.event_key = cfg.event; seen.add(seenKey(q.raw));
+    const h = history.find(x => x[0] === q.client_ts && x[3] === q.raw && !x[2]); if (h) h[2] = cfg.event;
   }
-  render(); loadList(); loadDbStats(); flush();
+  if (orphans.length) { store.set('queue', queue); store.set('history', history); store.set('seen', [...seen].slice(-2000)); }
 }
 // ---- Station name: required, asked once per device. No scan is saved without one. ----
 // The scanner types like a keyboard, so a code scanned while a name box is active lands in it: anything
@@ -897,7 +881,7 @@ async function loadEvents(first) {
   const follow = () => {
     myEvent = mine;
     evReady = true;
-    if (!myEvent) { render(); checkEvent(); flush(); return; }     // picked on this page
+    if (!myEvent) { if (canUpload() && !mustPick()) adoptScans(); render(); checkEvent(); flush(); return; }     // picked on the start page or this one
     if (evWait) closePicker();
     if (myEvent === cfg.event) { render(); flush(); return; }
     setEvent(myEvent);

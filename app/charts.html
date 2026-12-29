@@ -133,7 +133,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 const ALL = '*';      // event picker: every competition together, one row per team
 let sb = null, myTeam = null, statsView = null, rows = [], cols = [], picked = null;
-let eventKey = new URLSearchParams(location.search).get('event') || store.get('statsEvent', '') || cfg.event || '';
+let eventKey = new URLSearchParams(location.search).get('event') || ScoutEvents.view(true);
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
@@ -189,6 +189,7 @@ async function loadSetup() {
     sel.appendChild(o);
   }
   if (!eventKey || eventKey !== ALL && !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
+  ScoutEvents.setView(eventKey);                                // the other pages open on it too
   sel.value = eventKey;
   $('main').style.display = 'block';
   await load();
@@ -418,7 +419,7 @@ window.addEventListener('resize', () => {
 });
 function saveSel() { store.set('chartSel', { bar: $('barStat').value, x: $('sx').value, y: $('sy').value }); }
 
-$('event').addEventListener('change', () => { resetZoom('bar'); resetZoom('dot'); picked = null; eventKey = $('event').value; store.set('statsEvent', eventKey); load(); });
+$('event').addEventListener('change', () => { resetZoom('bar'); resetZoom('dot'); picked = null; eventKey = $('event').value; ScoutEvents.setView(eventKey); load(); });
 $('refresh').addEventListener('click', load);
 $('barStat').addEventListener('change', () => { saveSel(); drawBars(); });
 $('barTop').addEventListener('change', drawBars);
