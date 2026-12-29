@@ -17,7 +17,8 @@
     let nl = l, ns = s;
     if (kind === 'text') { if (l < .6) { nl = Math.max(.74, 1 - l * .6); ns = Math.min(s, .75); } }
     else if (kind === 'line') { if (l > .55) { nl = .32; ns = Math.min(s, .25); } else if (l < .35) { nl = .62; ns = Math.min(s, .5); } }
-    else if (l > .58) { nl = .1 + (1 - l) * .42; ns = Math.min(s, .4); }
+    // (a strong color, like the red and blue alliance dots, stays)
+    else if (l > .58 && !(s > .6 && l < .72)) { nl = .1 + (1 - l) * .42; ns = Math.min(s, .4); }
     return nl === l ? color : 'hsla(' + h.toFixed(0) + ', ' + (ns * 100).toFixed(0) + '%, ' + (nl * 100).toFixed(0) + '%, ' + a + ')';
   }
   const RGB = /rgba?\([\d., ]+\)/g, box = document.createElement('i').style;
@@ -36,7 +37,8 @@
   function sheets() { for (const el of document.querySelectorAll('style')) if (!el._dark && el.sheet) { el._dark = true; try { rules(el.sheet.cssRules); } catch (e) {} } }
   if (dark) {
     const base = document.createElement('style'); base._dark = true;
-    base.textContent = ':root { color-scheme: dark; } body { background: #1d1517; color: #f1e6e0; }';
+    base.textContent = ':root { color-scheme: dark; } body { background: #1d1517; color: #f1e6e0; }' +
+      'select, input, textarea { background-color: #1c1b1b; color: #f1e6e0; } button { background-color: #46352b; color: #f1e6e0; border: 1px solid #6b5345; }';     // for pages that leave these to the browser
     document.head.prepend(base); sheets();
     // Styles and colored elements that the pages add later
     const did = new WeakSet(), one = el => { if (el.style && !did.has(el) && el.hasAttribute('style')) { did.add(el); restyle(el.style); } };
@@ -45,6 +47,9 @@
       for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { one(n); n.querySelectorAll('[style]').forEach(one); }
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
+
+  // Going back to a page the browser kept from before the switch: load it again in the right colors
+  addEventListener('pageshow', e => { if (e.persisted) try { if ((localStorage.getItem('dark') === '1') !== dark) location.reload(); } catch (x) {} });
 
   window.ScoutTheme = { dark, set(on) { try { localStorage.setItem('dark', on ? '1' : '0'); } catch (e) {} location.reload(); } };
 })();
