@@ -315,16 +315,25 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
 
 ## Statistics and strategy pages
 
+The start page groups these pages under one button each. Tabs at the top of the page switch between the ones in a group:
+
+| Button | Pages |
+|---|---|
+| **Events & Teams** | Events, Teams |
+| **Team Stats** | Statistics, Charts, Team Overview |
+| **Match Results** | (one page) |
+| **Strategy** | Match Planning, Picklist |
+
 After signing in, everyone picks the event they're at. The start page shows it as **Your event**, with a **Change** button.
 Pick another event on any page and the others follow, so moving from Match Planning to Statistics stays on the same
 event. That never changes where scans are saved, and going back to the start page returns to your event.
 
-The start page has a **Statistics** button (also linked from the Scan Station). It shows a
+**Statistics** (under **Team Stats**) shows a
 rankings table for your event: tap a column to sort, type a team number to find it.
 Any team login can see it, including the shared viewer login, so send the setup link to the
 drive team's phones. It refreshes every minute.
 
-**Team Overview** (start page, or tap a team on the rankings) shows one team at an event:
+**Team Overview** (under **Team Stats**, or tap a team on the rankings) shows one team at an event:
 its summary and rank, its latest pit scouting, and every match scanned for it. The address
 (`team.html?event=...&team=...`) can be bookmarked or shared with the drive team.
 
@@ -335,7 +344,7 @@ The table shows the view your preset names in `team_settings.stats_view` (WatchD
 For **All competitions**, also make a view with the same name plus `_all`: one row per team, with an
 optional `last_event` column (the event a tapped team opens at).
 
-**Teams** (start page or tab, any login) lists every team with its school and town. Tap one to see each event it's on the team
+**Teams** (under **Events & Teams**, any login) lists every team with its school and town. Tap one to see each event it's on the team
 list for or was scanned at, and the matches your scouts recorded there, with links to them. Pick an event at the top to see
 only its teams. Admins get an **Edit** button for names, schools, towns and notes; only admins see the notes here.
 An existing database needs `sql/upgrade-team-events.sql`.
@@ -343,14 +352,14 @@ An existing database needs `sql/upgrade-team-events.sql`.
 **Match Results** (start page or tab, any team login) shows what the scouts recorded in one match, all
 six robots. For an event on this weekend it opens on the match scanned most recently.
 
-**Match Planning** (start page) puts both alliances side by side. Pick a scanned match to fill
+**Match Planning** (under **Strategy**) puts both alliances side by side. Pick a scanned match to fill
 in the six teams, or choose them from the drop-down lists (every team scouted at the event) for
 an upcoming match. It shows an expected total for each alliance (each robot's medians added up),
 every stat with the best and worst of the six marked, the chance at least one robot on each
 alliance does each yes/no task, and pit facts. The address can be shared, so one person can set
 up the next match and send it to the drive team. Use it before every match you play.
 
-**Picklist** (start page) is your team's pick order for alliance selection, shared by your team's devices.
+**Picklist** (under **Strategy**) is your team's pick order for alliance selection, shared by your team's devices.
 Each team has its own: a login sees only the picklist of its team number (**User Admin**), so partner
 teams can't see yours or each other's. Give a partner login the `strategy` role to let it make one.
 **Add All Scouted Teams** starts it in Rankings order, and teams stay in that order; mark them

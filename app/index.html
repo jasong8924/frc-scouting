@@ -118,14 +118,10 @@
 <div id="progress"><div class="track"><div class="fill"></div></div><div class="label"></div></div>
 <a class="btn" id="scoutLink" href="scout.html">Scout a Match<div class="sub">Make the QR code for a match or pit visit, on any phone or tablet. No login needed.</div></a>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">Scan QR codes, and see or fix every scan at the event</div></a>
-<a class="btn" id="statsLink" href="stats.html">Statistics<div class="sub">Team rankings for one event or all competitions. Any team login.</div></a>
-<a class="btn" id="chartsLink" href="charts.html">Charts<div class="sub">Team ranking bars and a compare-all-teams scatter plot. Any team login.</div></a>
-<a class="btn" id="teamsLink" href="teams.html">Teams<div class="sub">Every team, with the events it attended and the matches we scouted. Admins can edit.</div></a>
-<a class="btn" id="teamLink" href="team.html">Team Overview<div class="sub">One team: summary, pit scouting and every match. Any team login.</div></a>
-<a class="btn" id="eventsLink" href="events.html">Events<div class="sub">The season's events with dates, plus links to each event's teams and scoring. Admins can edit.</div></a>
+<a class="btn" id="seasonLink" href="events.html">Events &amp; Teams<div class="sub">The season's events, and every team with the events and matches we scouted</div></a>
+<a class="btn" id="statsLink" href="stats.html">Team Stats<div class="sub">Statistics, Charts and Team Overview</div></a>
 <a class="btn" id="matchLink" href="match.html">Match Results<div class="sub">What the scouts recorded in one match, all six robots. Any team login.</div></a>
-<a class="btn" id="planLink" href="plan.html">Match Planning<div class="sub">Both alliances side by side for any match. Any team login.</div></a>
-<a class="btn" id="picksLink" href="picks.html">Picklist<div class="sub">Your team's pick order for alliance selection. Strategy and admin logins can change it.</div></a>
+<a class="btn" id="strategyLink" href="plan.html">Strategy<div class="sub">Match Planning and the Picklist</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
 <div id="more"><a href="help.html">Quick Tour</a><button type="button" id="darkBtn"></button></div>
@@ -135,10 +131,7 @@
   if (location.search) {
     document.getElementById('scanLink').href += location.search;
     document.getElementById('statsLink').href += location.search;
-    document.getElementById('chartsLink').href += location.search;
-    document.getElementById('teamLink').href += location.search;
-    document.getElementById('planLink').href += location.search;
-    document.getElementById('picksLink').href += location.search;
+    document.getElementById('strategyLink').href += location.search;
     document.getElementById('dataLink').href += location.search;
   }
 
@@ -295,9 +288,11 @@
   }
 
   // Buttons: only what this login may use (the database still decides what it can really do)
-  const LINKS = { scanLink: 'scan', statsLink: 'stats', chartsLink: 'charts', teamLink: 'team', eventsLink: 'events', matchLink: 'match', planLink: 'plan', picksLink: 'picks', dataLink: 'data', teamsLink: 'teams', usersLink: 'users' };
+  const LINKS = { scanLink: 'scan', matchLink: 'match', dataLink: 'data', usersLink: 'users' };
+  const GROUPLINKS = { seasonLink: 'season', statsLink: 'stats', strategyLink: 'strategy' };       // one button for several pages (ScoutRoles.GROUPS)
   function applyButtons() {
     for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';
+    for (const [id, g] of Object.entries(GROUPLINKS)) $(id).style.display = window.ScoutRoles.inGroup(g).length ? '' : 'none';
     const st = window.ScoutRoles.state();
     // Signed out: only Scout a Match and the sign-in box (no Scan Station button, no saved-data line)
     if (st.who === 'out') $('scanLink').style.display = 'none';

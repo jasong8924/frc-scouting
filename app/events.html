@@ -231,7 +231,7 @@ function draw() {
     meta.textContent = [e.event_key, dates(e), e.location].filter(Boolean).join(' \u00B7 ') + (e.archived_at ? ' \u00B7 archived' : '');
     card.appendChild(meta);
     const links = document.createElement('div'); links.className = 'links';
-    for (const [t, f] of [['Teams', 'team.html'], ['Scoring', 'stats.html'], ['Charts', 'charts.html']]) {
+    for (const [t, f] of [['Team Overview', 'team.html'], ['Statistics', 'stats.html'], ['Charts', 'charts.html']]) {
       const a = document.createElement('a'); a.textContent = t; a.href = f + '?event=' + q(e.event_key); links.appendChild(a);
     }
     if (ScoutRoles.can('plan')) { const a = document.createElement('a'); a.textContent = 'Match plan'; a.href = 'plan.html?event=' + q(e.event_key); links.appendChild(a); }

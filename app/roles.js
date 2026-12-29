@@ -217,7 +217,7 @@ window.ScoutScan = {
     team:  ['Team Overview', 'team.html', ANY],
     events: ['Events', 'events.html', ANY],
     match: ['Match Results', 'match.html', ANY],
-    plan:  ['Match Plan', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
+    plan:  ['Match Planning', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
     // scanners can open it only for the This Device section (their own backup); it is not one of their tabs
@@ -225,7 +225,7 @@ window.ScoutScan = {
     teams: ['Teams', 'teams.html', ANY],
     users: ['User Admin', 'users.html', ['admin']]
   };
-  const ORDER = ['events', 'teams', 'team', 'stats', 'charts', 'match', 'plan', 'picks', 'scan', 'fix', 'data', 'users'];
+  const ORDER = ['events', 'teams', 'stats', 'charts', 'team', 'match', 'plan', 'picks', 'scan', 'fix', 'data', 'users'];
   const KEY = 'myRoles';
 
   function hasSavedLogin() {
@@ -266,22 +266,47 @@ window.ScoutScan = {
   }
   // Scanner-only logins get just the This Device part of Advanced Settings
   function limited() { const st = state(); return st.who === 'in' && !st.roles.some(r => r === 'scout_lead' || r === 'admin'); }
+  // Pages that share one start-page button and one top tab. Inside a group, a second row of tabs switches between its pages.
+  const GROUPS = {
+    season: ['Events & Teams', ['events', 'teams']],
+    stats: ['Team Stats', ['stats', 'charts', 'team']],
+    strategy: ['Strategy', ['plan', 'picks']]
+  };
+  const inGroup = g => GROUPS[g][1].filter(canTab);          // the ones this login can open; the first is where the button goes
   function renderTabs() {
     if (!document.getElementById('tabsCss')) {
       const c = document.createElement('style'); c.id = 'tabsCss';
-      c.textContent = '.tabs { justify-content: flex-end; }';
+      c.textContent = '.tabs { justify-content: flex-end; }' +
+        '.subtabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #dccdbf; }' +
+        '.subtabs a, .subtabs b { padding: 10px 14px; margin-bottom: -2px; font-size: 16px; text-align: center; text-decoration: none; border-bottom: 4px solid transparent; }' +
+        '.subtabs a { color: #6b4a4f; } .subtabs b { color: #7a1f2e; border-bottom-color: #8b2635; }' +
+        '@media (max-width: 600px) { .subtabs a, .subtabs b { flex: 1 1 auto; padding: 10px 6px; font-size: 15px; } }';
       document.head.appendChild(c);
     }
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;
-    const cur = nav.getAttribute('data-page'); nav.textContent = '';
+    const cur = nav.getAttribute('data-page'), groupOf = k => Object.keys(GROUPS).find(g => GROUPS[g][1].includes(k)), mine = groupOf(cur);
+    const tab = (row, text, file, on, page) => {
+      const el = document.createElement(on ? 'b' : 'a'); el.textContent = text;
+      if (!on) el.href = file; else if (page) el.setAttribute('aria-current', 'page');
+      row.appendChild(el);
+    };
+    nav.textContent = ''; const done = new Set();
     for (const k of ORDER) {
       if (k === 'data' || k === 'users' || k === 'fix') continue;  // Advanced Settings and User Admin open from the start page only, never a tab. Fix a Scan: the Scan Station does it now; Team Overview still links to it
-      if (k !== cur && !canTab(k)) continue;
-      if (k === cur && !can(k)) continue;
-      const el = document.createElement(k === cur ? 'b' : 'a'); el.textContent = PAGES[k][0];
-      if (k !== cur) el.href = PAGES[k][1];
-      nav.appendChild(el);
+      const g = groupOf(k);
+      if (g) {
+        if (done.has(g)) continue; done.add(g);
+        const list = inGroup(g); if (list.length) tab(nav, GROUPS[g][0], PAGES[list[0]][1], g === mine);
+        continue;
+      }
+      if (k === cur ? can(k) : canTab(k)) tab(nav, PAGES[k][0], PAGES[k][1], k === cur, true);
     }
+    // The group's own pages, above the title
+    let row = document.querySelector('nav.subtabs'); const list = mine ? inGroup(mine) : [], h1 = document.querySelector('h1');
+    if (list.length < 2 || !h1) { if (row) row.remove(); return; }
+    if (!row) { row = document.createElement('nav'); row.className = 'subtabs'; h1.before(row); }
+    row.setAttribute('aria-label', GROUPS[mine][0]); row.textContent = '';
+    for (const k of list) tab(row, PAGES[k][0], PAGES[k][1], k === cur, true);
   }
   function guard() {
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;
@@ -352,7 +377,7 @@ window.ScoutScan = {
   };
   window.ScoutTeams = ScoutTeams;
 
-  window.ScoutRoles = { can, canTab, limited, state, apply, refresh, save, clear, hasSavedLogin, PAGES, ORDER };
+  window.ScoutRoles = { can, canTab, limited, state, apply, refresh, save, clear, hasSavedLogin, PAGES, ORDER, GROUPS, inGroup };
   const start = () => { if (window.Scout2FA && window.Scout2FA.go()) return; apply(); refresh(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.addEventListener('pageshow', e => { if (e.persisted) apply(); });
