@@ -3,6 +3,7 @@
 //   create        admin: make a login that works right away
 //   set_password  admin: give a login a new password
 //   decline       admin: turn down a sign-up and delete its login
+//   reset_2fa     admin (signed in with a 2FA code): remove a login's authenticator apps, for a lost phone
 //   disable       admin: block a login (its email can't sign in or sign up again); enable undoes it
 // Deploy with "Verify JWT" OFF: people signing up have no login yet. Every admin action below is
 // checked by the database using the caller's own sign-in.
@@ -91,6 +92,18 @@ Deno.serve(async (req) => {
       const r = await root.auth.admin.updateUserById(id, { password: p });
       if (r.error) throw new Refused(r.error.message);
       return reply({ ok: true, message: 'New password set for ' + who });
+    }
+    if (b.action === 'reset_2fa') {
+      const who = email(b.email);
+      const { data: id, error } = await me.rpc('two_factor_reset_user', { p_email: who });      // checks and records who asked
+      if (error) throw new Refused(error.message);
+      const list = await root.auth.admin.mfa.listFactors({ userId: id });
+      if (list.error) throw new Refused(list.error.message);
+      for (const f of list.data.factors) {
+        const r = await root.auth.admin.mfa.deleteFactor({ id: f.id, userId: id });
+        if (r.error) throw new Refused("2FA wasn't fully reset for " + who + '. Try again. (' + r.error.message + ')');
+      }
+      return reply({ ok: true, message: '2FA reset for ' + who + '. They sign in with just their password until they set it up again.' });
     }
     if (b.action === 'decline') {
       const { error } = await me.rpc('decline_signup', { p_user: b.user_id });

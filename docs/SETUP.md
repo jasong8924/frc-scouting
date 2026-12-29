@@ -95,6 +95,23 @@ without changing their password. It uses the **Magic link** email, so replace th
 
 After this, **Send magic link** in the Supabase dashboard sends the same email.
 
+## 4c. Two-factor sign-in for admins (2FA)
+
+Admins can protect their login with a 6-digit code from an authenticator app (Microsoft Authenticator, Google
+Authenticator, Apple Passwords or any other). It's free. Other roles sign in with just a password.
+
+1. In Supabase, check that **Authentication** > **Multi-Factor** has the authenticator app (TOTP) option turned on.
+   It is by default.
+2. Each admin signs in to the app and taps **Set Up 2FA** on the start page. Give each admin their own login.
+   Other devices using that login have to sign in again.
+3. **User Admin** shows which admins have it. Have at least two set up: if one loses their phone, the other taps
+   **Reset 2FA** on their login. An admin can also add a backup phone.
+4. Turn on 2FA for your Supabase dashboard account too (your account settings > **Security**). Anyone who gets into
+   the dashboard can get past everything in the app.
+
+An existing database needs `sql/upgrade-admin-2fa.sql`, and the `accounts` login service deployed again.
+For now 2FA is each admin's choice: the database doesn't yet refuse an admin who hasn't set it up.
+
 ## 5. Give everyone roles
 
 | Role | Who | Can |

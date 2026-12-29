@@ -20,6 +20,29 @@
     } catch (e) {}
     return null;
   }
+  // ---- Two-factor sign-in (admin logins that set it up on the 2FA page) ----
+  // The saved sign-in says whether the login has an authenticator app, and whether a code was entered
+  // ("aal2"). If it has one and no code was entered yet, every page sends it to the 2FA page first.
+  const level = s => { try { return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch (e) { return ''; } };
+  const apps = s => ((s && s.user && s.user.factors) || []).filter(f => f.factor_type === 'totp' && f.status === 'verified');
+  const page = () => location.pathname.split('/').pop() || 'index.html';
+  const Scout2FA = window.Scout2FA = {
+    on: () => apps(savedLogin()).length > 0,
+    need() { const s = savedLogin(); return apps(s).length > 0 && level(s) !== 'aal2'; },
+    async passed(sb) { const { data } = await sb.auth.getSession(); return !!data.session && level(data.session) === 'aal2'; },
+    // Check a code against each of the login's phones: any one will do
+    async enter(sb, factors, code) {
+      let bad = null;
+      for (const f of factors) { const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code }); if (!error) return; bad = error; if (error.code !== 'mfa_verification_failed') break; }
+      throw bad || new Error('No authenticator app is set up');
+    },
+    // Go to the code screen if this sign-in still needs it. Not while offline (the code can't be checked),
+    // in the hidden pages that save data for offline use, or on the pages that ask for the code themselves.
+    go() {
+      if (!Scout2FA.need() || !navigator.onLine || window.top !== window || /^(twofactor|password)\.html$/.test(page())) return false;
+      location.replace('twofactor.html?next=' + encodeURIComponent(page() + location.search)); return true;
+    }
+  };
   const expired = s => !s.expires_at || s.expires_at * 1000 - Date.now() < 90000;
   const noNet = () => !navigator.onLine || (document.body && document.body.classList.contains('is-offline'));
   function wrapped(...args) {
@@ -32,6 +55,16 @@
       if (noNet()) return keep();
       const r = await Promise.race([get().catch(() => null), new Promise(ok => setTimeout(() => ok(null), 6000))]);
       return r && r.data && r.data.session ? r : keep();     // really signed out: the library removed the saved login
+    };
+    // Right after the password: on to the code screen, whichever page the sign-in box was on
+    const signIn = auth.signInWithPassword.bind(auth), kept = !(args[2] && args[2].auth && args[2].auth.persistSession === false);
+    auth.signInWithPassword = async function (who) {
+      const r = await signIn(who);
+      if (kept && !r.error && Scout2FA.go()) {
+        try { const v = JSON.parse(localStorage.getItem('cfg')) || {}; v.email = who.email; localStorage.setItem('cfg', JSON.stringify(v)); } catch (e) {}
+        return new Promise(() => {});                          // the page is being replaced
+      }
+      return r;
     };
     auth.onAuthStateChange = cb => on((ev, session) => cb(ev, session || (ev === 'SIGNED_OUT' ? null : savedLogin())));
     return c;
@@ -243,6 +276,7 @@ window.ScoutScan = {
       const sb = supabase.createClient(url, key, { auth: { persistSession: true } });
       const { data } = await sb.auth.getSession();
       if (!data.session) { clear(); apply(); return; }
+      if (window.Scout2FA && window.Scout2FA.go()) return;
       const { data: roles, error } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
       if (error || !roles) return;
       save({ uid: data.session.user.id, email: data.session.user.email, roles: roles.map(x => x.role) });
@@ -279,7 +313,7 @@ window.ScoutScan = {
   window.ScoutTeams = ScoutTeams;
 
   window.ScoutRoles = { can, canTab, limited, state, apply, refresh, save, clear, hasSavedLogin, PAGES, ORDER };
-  const start = () => { apply(); refresh(); };
+  const start = () => { if (window.Scout2FA && window.Scout2FA.go()) return; apply(); refresh(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.addEventListener('pageshow', e => { if (e.persisted) apply(); });
 })();

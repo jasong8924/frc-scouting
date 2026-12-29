@@ -54,6 +54,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
 | `app/teams.html` | Edit Teams: team names, schools or affiliations, towns and notes (admin only) |
 | `app/users.html` | User Admin: approve sign-ups, add logins, set passwords, give or remove roles (admin only) |
+| `app/twofactor.html` | Two-factor sign-in for admins: set it up, enter the code, add or remove a phone |
 | `app/password.html` | Password: choose one from an invite or reset email, or change your own (any login) |
 | `app/data.html` | Advanced Settings: database exports, archive, device backup, server details, setup links |
 | `app/roles.js` | Which tabs and pages each role sees (the database still enforces what each login can do) |

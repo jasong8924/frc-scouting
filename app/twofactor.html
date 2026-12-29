@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Two-Factor Sign-In</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="roles.js"></script>
+<script src="qrcode.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
+  a { color: #7a1f2e; text-decoration: none; }
+  #head { display: flex; align-items: center; gap: 12px; margin-top: 10px; max-width: 480px; }
+  #head img { margin-left: auto; width: 56px; height: 56px; border-radius: 12px; }
+  h1 { margin: 0; font-size: 22px; } h2 { font-size: 17px; margin: 0 0 6px; }
+  .home { font-size: 16px; }
+  .card { background: #fffaf2; border: 2px solid #7a1f2e; border-radius: 12px; padding: 14px; margin: 12px 0; max-width: 480px; box-sizing: border-box; }
+  .card p, .card ol { margin: 0 0 8px; font-size: 15px; line-height: 1.4; } .card ol { padding-left: 22px; } .card li { margin: 4px 0; }
+  label { display: block; margin: 10px 0 2px; font-size: 13px; color: #555; }
+  input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px; border: 1px solid #999; border-radius: 6px; }
+  input.code { font-size: 28px; letter-spacing: 8px; text-align: center; font-family: ui-monospace, Menlo, monospace; }
+  button { font-size: 16px; padding: 10px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 14px 8px 0 0; cursor: pointer; }
+  button.alt { background: #e8d9cc; color: #5a1822; } button:disabled { opacity: .5; }
+  .qr { background: #fff; padding: 14px; border-radius: 8px; border: 1px solid #dccdbf; width: 200px; margin: 8px auto; } .qr img { display: block; width: 200px; height: 200px; image-rendering: pixelated; }
+  .secret { font-family: ui-monospace, Menlo, monospace; font-size: 16px; overflow-wrap: anywhere; user-select: all; }
+  details { font-size: 14px; margin: 6px 0; } summary { cursor: pointer; color: #7a1f2e; }
+  .note { font-size: 13px; color: #7a5a5f; margin-top: 10px; line-height: 1.4; }
+  .phone { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #dccdbf; font-size: 15px; overflow-wrap: anywhere; }
+  .phone small { display: block; color: #7a5a5f; font-size: 12px; } .phone button { margin: 0; flex: none; }
+  #msg { display: none; padding: 12px 14px; border-radius: 10px; background: #fffaf2; border: 2px solid #15803d; margin: 12px 0; max-width: 480px; box-sizing: border-box; }
+  #msg.bad { background: #fef2f2; color: #7f1d1d; border-color: #dc2626; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+</style>
+<script src="theme.js"></script>
+</head>
+<body>
+<a class="home" id="home" href="index.html">&lsaquo; Home</a>
+<div id="head"><h1 id="title">Two-Factor Sign-In</h1><img src="icons/icon-192.png" alt=""></div>
+<div id="msg" role="status"></div>
+
+<!-- Signing in: the password was right, now the code -->
+<form id="codeForm" class="card" style="display:none">
+  <p id="codeFor"></p>
+  <label for="code">6-digit code from your authenticator app</label>
+  <input class="code" type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+  <button id="codeGo" type="submit">Continue</button><button id="codeOut" class="alt" type="button">Cancel Sign-In</button>
+  <div class="note">Lost your phone? Ask another admin to open <b>User Admin</b> and tap <b>Reset 2FA</b> on your login.</div>
+</form>
+
+<!-- Not set up yet -->
+<form id="nameForm" class="card" style="display:none">
+  <p id="nameIntro"></p>
+  <label for="phone">Name for this phone</label>
+  <input type="text" id="phone" maxlength="40" autocomplete="off">
+  <button id="nameGo" type="submit">Next</button><button id="nameNo" class="alt" type="button" style="display:none">Cancel</button>
+</form>
+
+<!-- Scan the QR code, then prove it worked -->
+<form id="scanForm" class="card" style="display:none">
+  <ol><li>Open the authenticator app on your phone and add an account.</li><li>Scan this code.</li></ol>
+  <div class="qr"><img id="qr" alt="QR code for your authenticator app"></div>
+  <details><summary>Can't scan it?</summary><div>Type this key into the app instead:</div><div class="secret" id="secret"></div>
+    <div style="margin-top:6px"><a id="otpLink">Or open it in the app on this device</a></div></details>
+  <label for="first">Now type the 6-digit code the app shows</label>
+  <input class="code" type="text" id="first" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+  <button id="scanGo" type="submit">Turn On 2FA</button><button id="scanNo" class="alt" type="button">Cancel</button>
+  <div class="note">Don't share or screenshot this code. Anyone who has it can make your sign-in codes.</div>
+</form>
+
+<!-- Set up -->
+<div id="onBox" class="card" style="display:none">
+  <h2>2FA is on</h2>
+  <p>This login needs a code from your phone each time it signs in.</p>
+  <div id="phones"></div>
+  <button id="addMore" type="button">Add Another Phone</button>
+  <div class="note">A second phone or tablet is a good backup in case you lose this one.</div>
+</div>
+
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Two-Factor Sign-In rev 2.68 &middot; 2026-12-28</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<script>
+// Two-factor sign-in (2FA) for admin logins, with an authenticator app. Supabase makes and checks the codes.
+//   signed in with a password, 2FA on, no code yet   ask for the code, then go on to ?next=
+//   admin without 2FA                                set it up
+//   2FA on and code entered                          list the phones, add or remove one
+const $ = id => document.getElementById(id);
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
+const FILE = window.SCOUT_CONFIG || {}, url = cfg.url || FILE.url || '', key = cfg.key || FILE.key || '';
+// Only one of this app's own pages, never another site
+const want = new URLSearchParams(location.search).get('next') || '', next = /^[a-z]+\.html(\?[^#]*)?$/.test(want) ? want : 'index.html';
+let sb = null, me = '', on = [], pending = null;            // on: phones set up; pending: the one being added
+
+function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
+function show(id) {
+  for (const f of ['codeForm', 'nameForm', 'scanForm', 'onBox']) $(f).style.display = f === id ? '' : 'none';
+  $('title').textContent = id === 'codeForm' ? 'Enter Your Code' : id === 'onBox' || !id ? 'Two-Factor Sign-In' : on.length ? 'Add Another Phone' : 'Set Up 2FA';
+}
+function why(e) {
+  if (e.code === 'mfa_verification_failed' || /invalid totp|code entered/i.test(e.message || '')) return "That code isn't right. Use the newest one in the app. If it keeps failing, check that the phone sets its clock automatically.";
+  if (e.status === 429) return 'Too many tries. Wait a few minutes and try again.';
+  if (e.code === 'mfa_factor_name_conflict') return 'You already have a phone with that name. Use another name.';
+  if (e.code === 'mfa_totp_enroll_not_enabled') return '2FA is turned off in Supabase. Turn it on under Authentication > Multi-Factor (setup guide, step 4c).';
+  if (e.code === 'insufficient_aal') return 'Sign out, sign in again with your code, then try this.';
+  if (!e.status || e.status >= 500) return "Couldn't reach the server. Check the connection and try again.";
+  return e.message;
+}
+const must = r => { if (r.error) throw r.error; return r.data; };
+const digits = id => $(id).value.replace(/\s/g, '');
+async function busy(buttons, work) {
+  for (const b of buttons) $(b).disabled = true;
+  try { await work(); } catch (e) { msg(why(e), true); }
+  for (const b of buttons) $(b).disabled = false;
+}
+
+async function start() {
+  if (typeof supabase === 'undefined') return msg("Couldn't load the database library. Check the internet connection and reload.", true);
+  if (!url || !key) return msg("This device isn't connected to your team's database yet. Set the server on the start page.", true);
+  if (!navigator.onLine) return msg('This needs an internet connection.', true);
+  sb = supabase.createClient(url, key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return msg('Sign in on the start page first.', true);
+  try { await load(); } catch (e) { msg(why(e), true); }
+}
+async function load() {
+  const { user } = must(await sb.auth.getUser());               // asks the server, so a phone added or reset elsewhere shows
+  me = user.email || ''; on = (user.factors || []).filter(f => f.factor_type === 'totp' && f.status === 'verified');
+  if (on.length && !(await window.Scout2FA.passed(sb))) {
+    $('codeFor').textContent = 'Signing in as ' + me + '.'; $('home').style.display = 'none';
+    show('codeForm'); return $('code').focus();
+  }
+  if (want && on.length) return location.replace(next);          // already entered
+  if (!on.length) {
+    const roles = must(await sb.from('user_roles').select('role').eq('user_id', user.id));
+    if (!roles.some(r => r.role === 'admin')) { show(''); return msg('2FA is only for admin logins. Yours works with just its password.'); }
+    return askName();
+  }
+  const box = $('phones'); box.textContent = '';
+  for (const f of on) {
+    const row = document.createElement('div'), name = document.createElement('div'), when = document.createElement('small'), b = document.createElement('button');
+    row.className = 'phone'; name.textContent = f.friendly_name || 'Phone'; when.textContent = 'Added ' + new Date(f.created_at).toLocaleDateString([], { dateStyle: 'medium' });
+    b.type = 'button'; b.className = 'alt'; b.textContent = 'Remove'; b.onclick = () => remove(f, b);
+    name.append(when); row.append(name, b); box.append(row);
+  }
+  show('onBox');
+}
+
+function askName() {
+  $('nameIntro').textContent = on.length ? 'Have the other phone or tablet ready, with an authenticator app on it.'
+    : 'Adds a second step when ' + me + ' signs in: a 6-digit code from an authenticator app on your phone. Any of them works, such as Microsoft Authenticator, Google Authenticator or Apple Passwords.';
+  $('phone').value = on.length ? 'Backup phone' : 'My phone';
+  $('nameNo').style.display = on.length ? '' : 'none';
+  show('nameForm');
+}
+$('addMore').onclick = () => { msg(''); askName(); };
+$('nameNo').onclick = () => { msg(''); load().catch(e => msg(why(e), true)); };
+$('nameForm').onsubmit = e => {
+  e.preventDefault(); msg('');
+  const name = $('phone').value.trim(); if (!name) return msg('Give the phone a name.', true);
+  busy(['nameGo'], async () => {
+    // Clear away a setup that was started but never finished
+    const all = must(await sb.auth.mfa.listFactors()).all;
+    for (const f of all) if (f.status !== 'verified') must(await sb.auth.mfa.unenroll({ factorId: f.id }));
+    pending = must(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: name, issuer: 'FRC Scouting' }));
+    const q = qrcode(0, 'M'); q.addData(pending.totp.uri); q.make();
+    $('qr').src = q.createDataURL(6, 0);
+    $('secret').textContent = pending.totp.secret.replace(/(.{4})(?=.)/g, '$1 '); $('otpLink').href = pending.totp.uri;
+    $('first').value = ''; show('scanForm'); $('first').focus();
+  });
+};
+const forget = () => { $('qr').removeAttribute('src'); $('secret').textContent = ''; $('otpLink').removeAttribute('href'); pending = null; };
+$('scanNo').onclick = () => busy(['scanNo', 'scanGo'], async () => {
+  if (pending) await sb.auth.mfa.unenroll({ factorId: pending.id });
+  forget(); msg(''); await load();
+});
+$('scanForm').onsubmit = e => {
+  e.preventDefault(); const code = digits('first');
+  if (!/^\d{6}$/.test(code)) return msg('Enter the 6 digits from the app.', true);
+  busy(['scanGo', 'scanNo'], async () => {
+    const first = !on.length;
+    must(await sb.auth.mfa.challengeAndVerify({ factorId: pending.id, code }));
+    forget(); await load();
+    msg(first ? '2FA is on. From now on this login asks for a code when it signs in. Other devices using it have to sign in again.' : 'Phone added. Codes from either one work.');
+  });
+};
+
+$('codeForm').onsubmit = e => {
+  e.preventDefault(); const code = digits('code');
+  if (!/^\d{6}$/.test(code)) return msg('Enter the 6 digits from the app.', true);
+  busy(['codeGo', 'codeOut'], async () => {
+    try { await window.Scout2FA.enter(sb, on, code); } catch (x) { $('code').value = ''; $('code').focus(); throw x; }
+    msg('Signed in.'); location.replace(next);
+  });
+};
+$('code').oninput = () => { if (digits('code').length === 6 && !$('codeGo').disabled) $('codeForm').requestSubmit(); };
+$('codeOut').onclick = async () => {
+  await sb.auth.signOut({ scope: 'local' }).catch(() => {});       // this device only
+  for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k);
+  window.ScoutRoles.clear(); location.replace('index.html');
+};
+
+async function remove(f, b) {
+  const last = on.length === 1;
+  if (!confirm('Remove "' + (f.friendly_name || 'Phone') + '"?\n\n' + (last ? 'This turns 2FA off: this login will need only its password.' : 'Its codes stop working. Your other phone still works.'))) return;
+  b.disabled = true;
+  try {
+    must(await sb.auth.mfa.unenroll({ factorId: f.id })); await sb.auth.refreshSession();
+    await load(); msg(last ? '2FA is off for this login.' : 'Phone removed.');
+  } catch (e) { b.disabled = false; msg(why(e), true); }
+}
+start();
+</script>
+</body>
+</html>

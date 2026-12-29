@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Next | 2026-12-29 | **Two-factor sign-in for admins** (optional for now): **Set Up 2FA** on the start page adds a 6-digit code from an authenticator app, asked at sign-in and when changing the password. User Admin shows which admins have it and can reset it after a lost phone. Other roles are unchanged. Database: `sql/upgrade-admin-2fa.sql`; Edge Function `accounts` updated |
 | 2.68 | 2026-12-28 | Dark mode: dropdowns, text boxes and plain buttons now match, the red and blue alliance dots keep their color, and going back to a page opened before the switch shows it in the right colors |
 | 2.68 | 2026-12-28 | Scan Station event list: when no event is on this weekend, it lists the coming events instead of the test event. Test events moved under **Show other events**. A device set to an event that has been removed asks for a new one |
 | 2.67 | 2026-12-28 | **Quick Tour**: a short how-to for each job, from the bottom of the start page |

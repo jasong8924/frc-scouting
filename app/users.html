@@ -45,6 +45,7 @@
   .memo { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #d97706; background: #fdf6e3; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .memo small { display: block; color: #7a5a5f; font-size: 12px; margin-top: 3px; }
   .box textarea { display: block; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; box-sizing: border-box; width: 100%; min-height: 76px; margin-top: 2px; }
+  .tf { font-size: 13px; margin-top: 6px; color: #15803d; } .tf.no { color: #b45309; }
   .none { font-size: 13px; color: #b45309; margin-top: 6px; }
   table.legend { border-collapse: collapse; font-size: 14px; margin: 6px 0 14px; max-width: 820px; }
   table.legend td { padding: 4px 10px 4px 0; vertical-align: top; } table.legend td:first-child { font-weight: bold; white-space: nowrap; }
@@ -110,6 +111,7 @@
   </details>
   <h2>Logins</h2>
   <div class="note">Tap a role to give it or take it away. The team number is the team marked "us", and the team whose picklist that login sees.</div>
+  <div id="tfSum" class="note" style="display:none"></div>
   <input id="filter" type="text" placeholder="Find a login or note" autocapitalize="off">
   <div id="list"></div>
 </div>
@@ -120,7 +122,7 @@ const ROLES = ['viewer', 'scanner', 'scout_lead', 'strategy', 'admin'];
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
-let sb = null, me = '', users = [], events = [], signups = [], notes = null, dbTeam = null;
+let sb = null, me = '', users = [], events = [], signups = [], notes = null, twoFA = null, dbTeam = null;
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 function when(t) {
@@ -143,10 +145,11 @@ async function start() {
 }
 
 async function load() {
-  const [{ data, error }, ev, su, ts, no] = await Promise.all([sb.rpc('list_users'),
+  const [{ data, error }, ev, su, ts, no, tf] = await Promise.all([sb.rpc('list_users'),
     sb.from('events').select('event_key, name').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
     sb.from('signups').select('user_id, email, person, team_number, note, status, requested_at').order('requested_at', { ascending: true }),
-    sb.from('team_settings').select('team_number').maybeSingle(), sb.rpc('list_login_notes')]);
+    sb.from('team_settings').select('team_number').maybeSingle(), sb.rpc('list_login_notes'), sb.rpc('list_two_factor')]);
+  twoFA = tf.error ? null : tf.data || [];                    // null: this database doesn't have 2FA yet
   dbTeam = ts.data && ts.data.team_number;
   signups = su.data || [];
   notes = no.error ? null : no.data || [];                    // null: this database doesn't have notes yet, or they didn't load
@@ -319,7 +322,29 @@ function enableButton(u) {
   return b;
 }
 
+// Two-factor sign-in: which admins have it, and a way back in for one who lost their phone
+const tfOf = email => (twoFA || []).find(t => (t.email || '').toLowerCase() === (email || '').toLowerCase());
+function tfLine(u) {
+  const t = tfOf(u.email); if (!twoFA || !t && !(u.roles || []).includes('admin')) return null;
+  const d = document.createElement('div'); d.className = 'tf' + (t ? '' : ' no');
+  d.textContent = t ? '2FA on since ' + stamp(t.since) + (t.phones > 1 ? ' (' + t.phones + ' phones)' : '') : '2FA not set up: this admin login needs only a password.';
+  return d;
+}
+function tfReset(u) {
+  if (!tfOf(u.email) || (u.email || '').toLowerCase() === me) return null;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.textContent = 'Reset 2FA';
+  b.onclick = () => { if (confirm('Reset 2FA for ' + u.email + '?\n\nOnly do this if you have talked to them and they lost their phone. Their login will need only its password until they set 2FA up again.'))
+    run([b], async () => (await window.ScoutAccounts(sb, { action: 'reset_2fa', email: u.email })).message); };
+  return b;
+}
+function tfSummary() {
+  const admins = users.filter(u => !u.disabled_at && (u.roles || []).includes('admin')), have = admins.filter(u => tfOf(u.email)).length;
+  $('tfSum').style.display = twoFA && admins.length ? '' : 'none';
+  $('tfSum').textContent = have + ' of ' + admins.length + ' admin login' + (admins.length === 1 ? '' : 's') + ' ' + (have === 1 ? 'has' : 'have') + ' 2FA set up.';
+}
+
 function render() {
+  tfSummary();
   const q = $('filter').value.trim().toLowerCase(), list = $('list');
   list.textContent = '';
   const hold = new Set(waiting().map(s => (s.email || '').toLowerCase()));
@@ -357,10 +382,11 @@ function render() {
     const who = signups.find(s => (s.email || '').toLowerCase() === (u.email || '').toLowerCase());
     if (who) { const n = document.createElement('div'); n.className = 'seen'; n.textContent = 'Signed up by ' + who.person + ', team ' + who.team_number; top.after(n); }
     if (memo) roles.before(memo);
+    const tf = tfLine(u), tfR = tfReset(u); if (tf) roles.after(tf);
     const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'small'; pw.textContent = 'Set a new password';
     pw.onclick = () => { const f = passwordBox(u, pw); pw.replaceWith(f); f.querySelector('input').focus(); };
     box.appendChild(pw);
-    box.append(emailButton(u), linkButton(u));
+    box.append(emailButton(u), linkButton(u)); if (tfR) box.append(tfR);
     if (memoLink) { memoLink.style.marginLeft = '16px'; box.append(memoLink); }
     list.appendChild(box);
   }

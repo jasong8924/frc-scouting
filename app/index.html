@@ -308,6 +308,10 @@
       if (roles) line('rl', roles);
       const p = document.createElement('a'); p.className = 'pwLink'; p.href = 'password.html'; p.textContent = 'Change Password';
       line('', ''); w.lastChild.appendChild(p);
+      if (window.Scout2FA && (st.roles.includes('admin') || Scout2FA.on())) {      // two-factor sign-in is for admins
+        const a = document.createElement('a'); a.className = 'pwLink'; a.href = 'twofactor.html'; a.textContent = Scout2FA.on() ? '2FA is on' : 'Set Up 2FA';
+        line('', ''); w.lastChild.appendChild(a);
+      }
     }
     $('who').className = st.who === 'out' ? '' : 'in';
   }
