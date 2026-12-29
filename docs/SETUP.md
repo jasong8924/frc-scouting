@@ -335,6 +335,11 @@ The table shows the view your preset names in `team_settings.stats_view` (WatchD
 For **All competitions**, also make a view with the same name plus `_all`: one row per team, with an
 optional `last_event` column (the event a tapped team opens at).
 
+**Teams** (start page or tab, any login) lists every team with its school and town. Tap one to see each event it's on the team
+list for or was scanned at, and the matches your scouts recorded there, with links to them. Pick an event at the top to see
+only its teams. Admins get an **Edit** button for names, schools, towns and notes; only admins see the notes here.
+An existing database needs `sql/upgrade-team-events.sql`.
+
 **Match Results** (start page or tab, any team login) shows what the scouts recorded in one match, all
 six robots. For an event on this weekend it opens on the match scanned most recently.
 

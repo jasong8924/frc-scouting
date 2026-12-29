@@ -222,10 +222,10 @@ window.ScoutScan = {
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
     // scanners can open it only for the This Device section (their own backup); it is not one of their tabs
     data:  ['Advanced Settings', 'data.html', ['scanner', 'scout_lead', 'admin'], ['scout_lead', 'admin']],
-    teams: ['Edit Teams', 'teams.html', ['admin']],
+    teams: ['Teams', 'teams.html', ANY],
     users: ['User Admin', 'users.html', ['admin']]
   };
-  const ORDER = ['events', 'team', 'stats', 'charts', 'match', 'plan', 'picks', 'scan', 'fix', 'data', 'teams', 'users'];
+  const ORDER = ['events', 'teams', 'team', 'stats', 'charts', 'match', 'plan', 'picks', 'scan', 'fix', 'data', 'users'];
   const KEY = 'myRoles';
 
   function hasSavedLogin() {
@@ -275,7 +275,7 @@ window.ScoutScan = {
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;
     const cur = nav.getAttribute('data-page'); nav.textContent = '';
     for (const k of ORDER) {
-      if (k === 'data' || k === 'teams' || k === 'users' || k === 'fix') continue;  // Advanced Settings, Edit Teams and User Admin open from the start page only, never a tab. Fix a Scan: the Scan Station does it now; Team Overview still links to it
+      if (k === 'data' || k === 'users' || k === 'fix') continue;  // Advanced Settings and User Admin open from the start page only, never a tab. Fix a Scan: the Scan Station does it now; Team Overview still links to it
       if (k !== cur && !canTab(k)) continue;
       if (k === cur && !can(k)) continue;
       const el = document.createElement(k === cur ? 'b' : 'a'); el.textContent = PAGES[k][0];

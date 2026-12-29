@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Scouting Edit Teams">
+<meta name="apple-mobile-web-app-title" content="Scouting Teams">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Scouting Edit Teams</title>
+<title>Scouting Teams</title>
 <!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -56,6 +56,13 @@
   .form label { font-size: 13px; color: #6b4a4f; display: block; } .form .wide { grid-column: 1 / -1; }
   .form input, .form textarea { margin-top: 4px; }
   @media (max-width: 600px) { .form { grid-template-columns: 1fr; } }
+  .tm .btns { display: flex; gap: 8px; flex: none; }
+  .tm .open { flex: 1; min-width: 0; text-align: left; background: none; padding: 2px 0; margin: 0; cursor: pointer; }
+  .tm .open::before { content: '\25B8'; display: inline-block; width: 18px; color: #7a1f2e; } .tm .open[aria-expanded=true]::before { content: '\25BE'; }
+  .tm .meta, .tm .nt, .tm .evs { margin-left: 18px; }
+  .ev { border-top: 1px solid #dccdbf; padding: 8px 0; margin-top: 8px; font-size: 14px; } .ev + .ev { margin-top: 0; }
+  .ev b { font-size: 15px; } .ev .when { color: #7a5a5f; } .ev .ms { margin: 4px 0; line-height: 1.9; }
+  .ev .ms a { display: inline-block; min-width: 20px; text-align: center; padding: 0 7px; margin-right: 4px; border: 1px solid #dccdbf; border-radius: 6px; }
   button.main { background: #8b2635; color: #fff; }
   .err { color: #b91c1c; font-size: 14px; }
 </style>
@@ -64,26 +71,28 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="teams"></nav></div>
 <div id="who" class="note whoLine"></div>
-<h1>Edit Teams</h1>
+<h1>Teams</h1>
 <div class="sub" id="sub"></div>
 <div id="msg"></div>
 <div id="main" style="display:none">
-  <div id="controls"><input id="find" type="search" placeholder="Find a number, name, school or town" aria-label="Find a team"></div>
-  <div class="note">Notes are for our own team. Partner teams' scanner logins can't see them.</div>
+  <div id="controls"><input id="find" type="search" placeholder="Find a number, name, school or town" aria-label="Find a team"><select id="event" aria-label="Event"></select></div>
+  <div class="note">Matches are the ones our scouts scanned, not every match a team played.<span id="adminNote" style="display:none"> Only admins see notes and the Edit button.</span></div>
   <div id="list"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Edit Teams rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Teams rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
-let sb = null, teams = [], open = null;     // open = the team number being edited
+let sb = null, teams = [], events = [], at = {}, admin = false;     // at: team number -> its events
+let open = null, shown = new Set();                                 // open: the team being edited; shown: teams with their events open
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : /ch$/.test(w) ? 'es' : 's');
 
 async function start() {
   if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link.", true); return; }
@@ -92,49 +101,117 @@ async function start() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { msg('Sign in on the start page first.', true); return; }
   $('who').textContent = 'Signed in: ' + data.session.user.email;
+  // The database checks who may edit; this only decides whether to show the button
+  const { data: roles } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
+  admin = (roles || []).some(r => r.role === 'admin');
+  if (roles && !roles.length) { msg("This login has no role yet, so it can't see any team data. Ask an admin to give it one.", true); return; }
+  $('adminNote').style.display = admin ? '' : 'none';
   await load();
 }
 
-async function load() {
-  const next = [];
+// Every row of a read, a thousand at a time. All of these are kept on the device for offline use (offline.js)
+async function all(read) {
+  const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.rpc('admin_teams').range(from, from + 999);
-    if (error) { msg('Could not load teams: ' + error.message, true); return false; }
-    next.push(...data); if (data.length < 1000) break;
+    const { data, error } = await read().range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data); if (data.length < 1000) return rows;
   }
-  teams = next; $('main').style.display = 'block'; draw(); return true;
+}
+async function load() {
+  try {
+    const [t, ev, te, notes] = await Promise.all([
+      all(() => sb.from('teams').select('team_number, nickname, school, city, state').order('team_number')),
+      all(() => sb.from('events').select('event_key, name, start_date, end_date').order('start_date').order('event_key')),
+      all(() => sb.rpc('team_events', {}, { get: true }).order('team_number').order('event_key')),
+      admin ? all(() => sb.from('team_notes').select('team_number, note').is('event_key', null).order('team_number')) : []
+    ]);
+    events = ev; at = {};
+    const byKey = new Map(ev.map(e => [e.event_key, e]));
+    for (const r of te) (at[r.team_number] ||= []).push({ ...r, e: byKey.get(r.event_key) || { event_key: r.event_key } });
+    for (const l of Object.values(at)) l.sort((a, b) => (b.e.start_date || '').localeCompare(a.e.start_date || '') || a.event_key.localeCompare(b.event_key));      // newest first
+    const note = new Map(notes.map(n => [n.team_number, n.note])), known = new Set(t.map(x => x.team_number));
+    // Numbers with no name: an admin sees them all; others only those on an event's list, since the rest are mostly typing mistakes
+    const extra = Object.keys(at).map(Number).filter(n => !known.has(n) && (admin || at[n].some(x => x.listed)));
+    teams = [...t, ...extra.map(n => ({ team_number: n }))].map(x => ({ ...x, note: note.get(x.team_number) })).sort((a, b) => a.team_number - b.team_number);
+  } catch (e) {
+    msg(/team_events/.test(e.message) ? 'The database needs an update for this page: run sql/upgrade-team-events.sql.' : 'Could not load teams: ' + e.message, true); return false;
+  }
+  const sel = $('event'), was = sel.value, used = new Set(Object.values(at).flat().map(x => x.event_key));
+  sel.innerHTML = ''; sel.add(new Option('All events', ''));
+  for (const e of events) if (used.has(e.event_key)) sel.add(new Option(e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e), e.event_key));
+  sel.value = used.has(was) ? was : '';
+  $('main').style.display = 'block'; draw(); return true;
 }
 
+const coming = e => !!e.start_date && e.start_date > ScoutEvents.day();
+function summary(t) {
+  const l = at[t.team_number] || [], ev = $('event').value, n = x => x.matches.length;
+  if (ev) { const x = l.find(x => x.event_key === ev); return x ? plural(n(x), 'match') + ' scouted at ' + ev : ''; }
+  if (!l.length) return 'No events yet';
+  const soon = l.filter(x => coming(x.e)).length, been = l.length - soon;
+  return [been && plural(been, 'event') + ' attended', soon && soon + ' coming up', plural(l.reduce((s, x) => s + n(x), 0), 'match') + ' scouted'].filter(Boolean).join(' \u00B7 ');
+}
 function draw() {
-  const q = $('find').value.trim().toLowerCase(), list = $('list'); list.textContent = '';
-  const hit = t => !q || [t.team_number, t.nickname, t.school, t.city, t.state].some(v => String(v ?? '').toLowerCase().includes(q));
-  const none = teams.filter(t => !t.nickname), named = teams.filter(t => t.nickname);
-  $('sub').textContent = named.length + ' teams' + (none.length ? ', ' + none.length + ' numbers with no name' : '');
+  const q = $('find').value.trim().toLowerCase(), ev = $('event').value, list = $('list'); list.textContent = '';
+  const hit = t => (!ev || (at[t.team_number] || []).some(x => x.event_key === ev)) &&
+    (!q || [t.team_number, t.nickname, t.school, t.city, t.state].some(v => String(v ?? '').toLowerCase().includes(q)));
+  const some = teams.filter(hit), none = some.filter(t => !t.nickname), named = some.filter(t => t.nickname);
+  $('sub').textContent = (some.length < teams.length ? some.length + ' of ' : '') + plural(teams.length, 'team');
   const section = (title, note, rows) => {
     if (!rows.length) return;
-    list.append(el('h2', '', title)); if (note) list.append(el('div', 'note', note));
+    if (title) list.append(el('h2', '', title)); if (note) list.append(el('div', 'note', note));
     for (const t of rows) list.append(card(t));
   };
-  section('No name yet', 'These numbers were scanned or are on an event list. Name the real teams. If a number is a typing mistake, correct the scan instead.', none.filter(hit));
-  section('Teams', '', named.filter(hit));
-  if (!teams.some(hit)) list.append(el('div', 'note', 'No teams match.'));
+  if (admin) section('No name yet', 'These numbers were scanned or are on an event list. Name the real teams. If a number is a typing mistake, correct the scan instead.', none);
+  section(admin && none.length ? 'Teams' : '', '', named);
+  if (!admin) section('No name yet', '', none);
+  if (!some.length) list.append(el('div', 'note', 'No teams match.'));
 }
 
 function card(t) {
-  const c = el('div', 'tm' + (t.nickname ? '' : ' none')), top = el('div', 'top'); c.append(top);
-  top.append(el('span', 'nm', t.team_number + (t.nickname ? ' ' + t.nickname : '')));
-  const town = [t.city, t.state].filter(Boolean).join(', ');
-  const meta = t.nickname ? [t.school, town] : [t.scans ? t.scans + (t.scans === 1 ? ' scan' : ' scans') : 'On an event list, no scans', t.events];
-  if (meta.some(Boolean)) c.append(el('div', 'meta', meta.filter(Boolean).join(' \u00B7 ')));
-  if (open === t.team_number) { c.append(form(t)); return c; }
-  if (t.note) c.append(el('div', 'nt', t.note));
-  const b = el('button', 'needs-online', t.nickname ? 'Edit' : 'Add name'); b.type = 'button';
-  b.setAttribute('aria-label', b.textContent + ' ' + t.team_number);
+  const n = t.team_number, c = el('div', 'tm' + (t.nickname ? '' : ' none')), top = el('div', 'top'), btns = el('div', 'btns'); c.append(top);
+  const b = el('button', 'open nm', n + (t.nickname ? ' ' + t.nickname : '')); b.type = 'button'; b.setAttribute('aria-expanded', shown.has(n));
   b.onclick = () => {
-    if (dirty() && !confirm('Team ' + open + ' has changes that are not saved. Leave them?')) return;
-    open = t.team_number; draw(); document.querySelector('.form input').focus();
+    if (open === n) return;
+    shown.has(n) ? shown.delete(n) : shown.add(n);
+    const next = card(t); c.replaceWith(next); next.querySelector('.open').focus({ preventScroll: true });
   };
-  top.append(b); return c;
+  top.append(b, btns);
+  const town = [t.city, t.state].filter(Boolean).join(', ');
+  if (t.school || town) c.append(el('div', 'meta', [t.school, town].filter(Boolean).join(' \u00B7 ')));
+  c.append(el('div', 'meta', summary(t)));
+  if (open === n) { c.append(form(t)); return c; }
+  if (t.note) c.append(el('div', 'nt', t.note));
+  if (shown.has(n)) c.append(eventsOf(t));
+  if (admin) {
+    const ed = el('button', 'needs-online', t.nickname ? 'Edit' : 'Add name'); ed.type = 'button'; ed.setAttribute('aria-label', ed.textContent + ' ' + n);
+    ed.onclick = () => {
+      if (dirty() && !confirm('Team ' + open + ' has changes that are not saved. Leave them?')) return;
+      open = n; draw(); document.querySelector('.form input').focus();
+    };
+    btns.append(ed);
+  }
+  return c;
+}
+
+// The team's events, newest first, with a link to each match scouted
+function eventsOf(t) {
+  const box = el('div', 'evs'), l = at[t.team_number] || [], q = encodeURIComponent;
+  if (!l.length) box.append(el('div', 'note', 'Not on any event\u2019s team list, and not scouted yet.'));
+  const day = d => new Date(d + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+  for (const x of l) {
+    const e = x.e, row = el('div', 'ev'), link = (text, href) => { const a = el('a', '', text); a.href = href; return a; };
+    row.append(el('b', '', e.name || x.event_key));
+    const when = e.start_date ? day(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + day(e.end_date) : '') + ', ' + e.start_date.slice(0, 4) : '';
+    row.append(el('div', 'when', [e.name && e.name !== x.event_key ? x.event_key : '', when, coming(e) ? 'coming up' : ''].filter(Boolean).join(' \u00B7 ')));
+    const ms = el('div', 'ms', x.matches.length ? plural(x.matches.length, 'match') + ' scouted: ' : 'No matches scouted' + (coming(e) ? ' yet' : ''));
+    for (const m of x.matches) { const a = link(String(m), 'match.html?event=' + q(x.event_key) + '&match=' + m); a.setAttribute('aria-label', 'Match ' + m); ms.append(a); }
+    row.append(ms);
+    if (x.matches.length || x.pit) row.append(link('Team Overview at this event' + (x.pit ? ' (pit scouted)' : '') + ' \u203A', 'team.html?event=' + q(x.event_key) + '&team=' + t.team_number));
+    box.append(row);
+  }
+  return box;
 }
 
 const dirty = () => [...document.querySelectorAll('.form input, .form textarea')].some(i => i.value !== i.defaultValue);
@@ -163,10 +240,12 @@ function form(t) {
 }
 
 // Searching redraws the list, so finish the open edit first
-$('find').addEventListener('input', () => {
-  if (dirty() && !confirm('Team ' + open + ' has changes that are not saved. Leave them?')) { $('find').value = ''; return; }
-  open = null; draw();
-});
+let lastFind = '', lastEvent = '';
+function filter() {
+  if (dirty() && !confirm('Team ' + open + ' has changes that are not saved. Leave them?')) { $('find').value = lastFind; $('event').value = lastEvent; return; }
+  lastFind = $('find').value; lastEvent = $('event').value; open = null; draw();
+}
+$('find').addEventListener('input', filter); $('event').addEventListener('change', filter);
 window.addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
 start();
 </script>
