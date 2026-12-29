@@ -64,7 +64,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="data"></nav></div>
 <h1>Advanced Settings</h1>
-<div class="sub">Export data, manage the scans saved on this device, and set up the server and other devices.</div>
+<div class="sub">Export data, manage the scans saved on this device, and set up other devices.</div>
 <div id="who"></div>
 <div id="msg"></div>
 
@@ -103,7 +103,7 @@
   <label>Supabase URL</label><input type="text" id="url" autocapitalize="off" placeholder="https://xxxx.supabase.co">
   <label>Supabase Publishable Key</label><input type="text" id="key" autocapitalize="off" placeholder="sb_publishable_...">
   <button id="saveServer" type="button">Save Server</button>
-  <div class="hint">From your Supabase project: Project Settings &gt; API. A setup link fills these in for you.</div>
+  <div class="hint" id="serverHint">From your Supabase project: Project Settings &gt; API. A setup link fills these in for you.</div>
 </div>
 
 <div class="box adm">
@@ -299,6 +299,13 @@ async function start() {
 }
 window.addEventListener('pageshow', e => { if (e.persisted) renderCounts(); });
 $('url').value = cfg.url; $('key').value = cfg.key;
+// Where config.js settles the server there is nothing to change here. It can still be changed on a copy of
+// the app without one, or on a device a setup link pointed at a different database.
+if (FILE.url && cfg.url === FILE.url) {
+  for (const i of [$('url'), $('key')]) { i.readOnly = true; i.style.opacity = '.7'; }
+  $('saveServer').style.display = 'none';
+  $('serverHint').textContent = 'The website sets these, so there is nothing to change here.';
+}
 $('addr').value = cfg.linkAddr || (location.origin + location.pathname.replace(/[^/]*$/, ''));
 $('saveServer').addEventListener('click', () => {
   const u = $('url').value.trim().replace(/\/+$/, ''), k = $('key').value.trim();
