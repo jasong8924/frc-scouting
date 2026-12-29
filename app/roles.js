@@ -267,35 +267,40 @@ window.ScoutScan = {
   // Scanner-only logins get just the This Device part of Advanced Settings
   function limited() { const st = state(); return st.who === 'in' && !st.roles.some(r => r === 'scout_lead' || r === 'admin'); }
   // Pages that share one start-page button. Tabs at the top of each switch between the pages in its group.
+  // Every page also has a button for each group at the top right.
   const GROUPS = {
     season: ['Events & Teams', ['events', 'teams']],
     stats: ['Team Stats', ['stats', 'charts', 'team']],
+    match: ['Match Results', ['match']],
     strategy: ['Strategy', ['plan', 'picks']]
   };
   const inGroup = g => GROUPS[g][1].filter(canTab);          // the ones this login can open; the first is where the button goes
   function renderTabs() {
     if (!document.getElementById('tabsCss')) {
       const c = document.createElement('style'); c.id = 'tabsCss';
-      c.textContent = '.subtabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #dccdbf; }' +
+      c.textContent = '.tabs { justify-content: flex-end; }' +
+        '.subtabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #dccdbf; }' +
         '.subtabs a, .subtabs b { padding: 10px 14px; margin-bottom: -2px; font-size: 16px; text-align: center; text-decoration: none; border-bottom: 4px solid transparent; }' +
         '.subtabs a { color: #6b4a4f; } .subtabs b { color: #7a1f2e; border-bottom-color: #8b2635; }' +
         '@media (max-width: 600px) { .subtabs a, .subtabs b { flex: 1 1 auto; padding: 10px 6px; font-size: 15px; } }';
       document.head.appendChild(c);
     }
-    // The empty nav.tabs in each page only says which page it is. Everything outside the group is reached from Home.
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;
-    const cur = nav.getAttribute('data-page'), mine = Object.keys(GROUPS).find(g => GROUPS[g][1].includes(cur)); nav.style.display = 'none';
-    const tab = (row, text, file, on) => {
+    const cur = nav.getAttribute('data-page'), mine = Object.keys(GROUPS).find(g => GROUPS[g][1].includes(cur));
+    const tab = (row, text, file, on, page) => {
       const el = document.createElement(on ? 'b' : 'a'); el.textContent = text;
-      if (on) el.setAttribute('aria-current', 'page'); else el.href = file;
+      if (!on) el.href = file; else if (page) el.setAttribute('aria-current', 'page');
       row.appendChild(el);
     };
+    // One button for each group this login can use. The Scan Station and the settings pages are reached from Home.
+    nav.textContent = ''; nav.setAttribute('aria-label', 'Pages');
+    for (const g of Object.keys(GROUPS)) { const l = inGroup(g); if (l.length) tab(nav, GROUPS[g][0], PAGES[l[0]][1], g === mine, l.length === 1); }
     // The group's own pages, above the title
     let row = document.querySelector('nav.subtabs'); const list = mine ? inGroup(mine) : [], h1 = document.querySelector('h1');
     if (list.length < 2 || !h1) { if (row) row.remove(); return; }
     if (!row) { row = document.createElement('nav'); row.className = 'subtabs'; h1.before(row); }
     row.setAttribute('aria-label', GROUPS[mine][0]); row.textContent = '';
-    for (const k of list) tab(row, PAGES[k][0], PAGES[k][1], k === cur);
+    for (const k of list) tab(row, PAGES[k][0], PAGES[k][1], k === cur, true);
   }
   function guard() {
     const nav = document.querySelector('nav.tabs[data-page]'); if (!nav) return;
