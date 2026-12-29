@@ -1,5 +1,5 @@
 // The table of scans on Fix a Scan and the Scan Station: match and pit scans in their own tables, one row
-// each. Tap a column to sort, or a scan to edit it, take it out of the stats, put it back, count it or move it.
+// each. Tap a column to sort, or a scan to edit it, take it out of the stats, put it back or count it. Admins can also move it.
 //   ScanTable({ list, reload, ... }) -> { draw(rows), editing(), statusOf, whatOf, ask }
 //   list      the element the tables go in
 //   sortKey   where this page's sorting is kept on the device
@@ -201,9 +201,10 @@ window.ScanTable = function (o) {
     if (st === 'REMOVED' || st === 'REPLACED')
       btn('Restore', 'b-restore', () => act(s, 'restore_scan', 'Put ' + whatOf(s) + ' back into the stats?' +
         (st === 'REPLACED' ? ' The scan that replaced it stays counted too (for a match, both are averaged).' : ''), 'Restore'));
-    // move to another event
+    // move to another event: admins only, and the database refuses it from anyone else
+    const admin = !!window.ScoutRoles && ScoutRoles.state().roles.includes('admin');
     const others = o.events().filter(e => e.event_key !== s.event_key);
-    if (others.length && !mine) {
+    if (admin && others.length && !mine) {
       const sel = document.createElement('select'); sel.disabled = !may; sel.setAttribute('aria-label', 'Move to event');
       sel.innerHTML = '<option value="">Move to event...</option>' + others.map(() => '<option></option>').join('');
       others.forEach((e, i) => { sel.options[i + 1].value = e.event_key; sel.options[i + 1].textContent = e.event_key; });
@@ -265,7 +266,7 @@ window.ScanTable = function (o) {
     o.msg(r.data || 'Done', 'ok'); o.reload();
   }
   async function move(s, to) {
-    if (!await ask('Move ' + whatOf(s) + ' (scan #' + s.id + ') from ' + (s.event_key || 'no event') + ' to ' + to + '?', 'Move')) return;
+    if (!await ask('Move ' + whatOf(s) + ' (scan #' + s.id + ') from ' + (s.event_key || 'no event') + ' to ' + to + '? This changes the stats at both events.', 'Move')) return;
     let error; try { ({ error } = await o.sb().from('scans_raw').update({ event_key: to }).eq('id', s.id)); } catch (e) { error = e; }
     if (error) {
       o.msg(/duplicate|unique/i.test(error.message) ? 'Not moved: ' + to + ' already has this exact scan.' : 'Could not move scan #' + s.id + ': ' + error.message, 'bad');

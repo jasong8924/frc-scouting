@@ -634,7 +634,7 @@ function lsNote() {
   else if (!isOnline() || ls.saved) { n.className = isOnline() && !ls.err ? '' : 'old'; n.textContent = isOnline() && !ls.err ? 'Loading...' : (t ? 'Offline: showing the list from ' + t + '. ' : 'No list saved on this device yet. ') + (drawList.text || ''); }
   else if (ls.err) { n.className = 'old'; n.textContent = 'Could not load the scans: ' + ls.err; }
   else if (!ls.time) n.textContent = 'Loading...';
-  else n.textContent = (drawList.text || '') + '. Tap a column to sort, or a scan to ' + (canEdit() ? 'edit, remove, restore or move it.' : 'see it.');
+  else n.textContent = (drawList.text || '') + '. Tap a column to sort, or a scan to ' + (canEdit() ? 'edit, remove or restore it.' : 'see it.');
 }
 // Soon, not now: the scan's own message comes first
 function renderTable() { if (!drawList.t) drawList.t = setTimeout(() => drawList(), 300); }

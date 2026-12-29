@@ -99,11 +99,11 @@ After this, **Send magic link** in the Supabase dashboard sends the same email.
 
 | Role | Who | Can |
 |---|---|---|
-| `scanner` | The scanning device's login | Scan Station, Statistics, Team Overview and **Fix a Scan**. Adds scans and cleans them up as it goes (edit, remove, restore, move). Cannot archive an event or delete scans |
+| `scanner` | The scanning device's login | Scan Station, Statistics, Team Overview and **Fix a Scan**. Adds scans and cleans them up as it goes (edit, remove, restore). Cannot move a scan to another event, archive an event or delete scans |
 | `viewer` | Shared read-only login | See Statistics, Team Overview, Match Planning and the Picklist (read-only; no Scan Station) |
-| `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values, move) and **Advanced Settings** (exports, archive, server, setup links). Can also run the **Scan Station** when the scanning person isn't available |
+| `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values) and **Advanced Settings** (exports, archive, server, setup links). Can also run the **Scan Station** when the scanning person isn't available |
 | `strategy` | Strategy team | Everything a viewer can, plus edit the Picklist |
-| `admin` | Mentors | Everything, including events, users and setup |
+| `admin` | Mentors | Everything, including events, users, setup and moving a scan to another event |
 
 One person can hold several roles.
 
@@ -267,7 +267,7 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
   Scans not uploaded yet say **Waiting**. Offline, it shows the last list this device had.
 - **See or edit a scan's fields:** tap a scan in the tables, tap **Edit values**, change the
   values and tap **Save changes**. The same place has **Remove from stats**, **Restore**,
-  **Count it** and **Move to event**. A scan still waiting to upload is changed before
+  and **Count it**, plus **Move to event** for admins. A scan still waiting to upload is changed before
   it goes; an uploaded scan is saved again as the edited version, and the original stays on
   record, marked replaced (Fix a Scan can restore it). Editing an uploaded scan needs a connection.
 - **A scan that looks wrong** (too few fields, two codes read as one, or extra pieces
@@ -396,7 +396,7 @@ day or two before each event and restore the project if it's paused.
 | `column "kind" does not exist` (or `dup_action`, `replaced_by`) | The database is older than the app. Re-run `install.sql`. |
 | Need to undo a replace | `select restore_scan(123);` puts scan 123 back into the stats. Or use **Fix a Scan**. |
 | A scan has the wrong team or match number | On **Fix a Scan**, find it and tap **Remove from stats**, then scan the corrected QR code. |
-| Scans went to the wrong event | On **Fix a Scan**, pick the event they're under and use **Move to event** on each. |
+| Scans went to the wrong event | Sign in as an admin. On **Fix a Scan**, pick the event they're under and use **Move to event** on each. |
 | Check for robots scanned twice in a match | `select * from scan_conflicts;` |
 | Find scans that look wrong (short, run together, garbled) | `select id, suspect, raw from scans where suspect is not null;` They're left out of stats. If one is actually fine: `select accept_scan(123);` |
 | Pit scan saved as a match scan (or the reverse) | Rare: usually a badly damaged scan. Fix it with `update scans_raw set kind = 'pit', format = null where id = ...;` (it re-parses on its own). After changing a field map, `select redetect_kinds();` re-checks every scan. |

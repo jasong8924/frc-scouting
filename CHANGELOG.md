@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.67 | 2026-12-28 | Moving a scan to another event is now for admins only, on the Scan Station and Fix a Scan, because it changes the stats at both events. The database refuses it from any other login too. Existing databases: run `sql/upgrade-move-admin.sql` |
 | 2.67 | 2026-12-28 | The **Server** box is gone from the start page on this website, which already knows its database. Advanced Settings still shows the server, but it can't be changed there (no **Save Server** button). Both still work as before on a copy with no server in `app/config.js`, and on a device a setup link pointed at a different database |
 | 2.67 | 2026-12-28 | Fix a Scan button removed from the start page and the tabs, now that the Scan Station shows and edits every scan. The page is still there: Team Overview's "Fix this team's scans" link opens it |
 | 2.66 | 2026-12-28 | Scan Station: every scan pops up its team number in large type, wherever the page is scrolled, with a sound: a high beep when it is saved, two rising beeps for a pit scan, a low buzz when it is a duplicate or not saved, and a falling tone when a question needs an answer. The **Sound** button at the top turns the sound off and on for that device |
