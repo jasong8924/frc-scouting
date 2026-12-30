@@ -11,7 +11,7 @@ css.textContent = `
   #camUI.show { display: block; } #camIn { max-width: 620px; margin: 0 auto; }
   #camTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; } #camTop b { font-size: 20px; }
   #camUI button { margin: 0; }
-  #camClose { font-size: 16px; padding: 10px 18px; border-radius: 8px; border: 0; background: #7a1f2e; color: #fff; cursor: pointer; }
+  #camClose { font-size: 16px; padding: 10px 18px; border-radius: 8px; border: 0; background: #881928; color: #fff; cursor: pointer; }
   #camView { position: relative; border-radius: 12px; overflow: hidden; background: #1f1214; aspect-ratio: 1; max-height: 52vh; width: 100%; margin-bottom: 10px; }
   #camVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
   #camAim { position: absolute; inset: 12%; border: 3px solid rgba(255,255,255,.85); border-radius: 14px; pointer-events: none; display: none; } #camView.live #camAim { display: block; }
@@ -19,8 +19,8 @@ css.textContent = `
   #camStart small { display: block; font-weight: normal; font-size: 14px; margin-top: 8px; color: #e8d9cc; } #camView.live #camStart { display: none; }
   #camMsg { font-size: 16px; text-align: center; padding: 10px; border-radius: 8px; background: #e8d9cc; margin-bottom: 10px; } #camMsg:empty { display: none; } #camMsg.bad { background: #991b1b; color: #fff; }
   #camUI #status { font-size: 20px; padding: 14px; }
-  #camRow { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; } #camRow button { font-size: 15px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #5a1822; cursor: pointer; }
-  #camBox label { display: block; font-size: 13px; color: #7a5a5f; margin-bottom: 3px; } #camTech { font-size: 12px; color: #8a6a6f; margin: 8px 0; }`;
+  #camRow { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; } #camRow button { font-size: 15px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #590713; cursor: pointer; }
+  #camBox label { display: block; font-size: 13px; color: #52636f; margin-bottom: 3px; } #camTech { font-size: 12px; color: #52636f; margin: 8px 0; }`;
 document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'camUI';
 ui.innerHTML = `<div id="camIn"><div id="camTop"><b>Camera Scan</b><button id="camClose" type="button" tabindex="-1">Close</button></div>

@@ -19,16 +19,16 @@
 <script src="roles.js"></script>
 <script src="teampick.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
   select, input[type=search], input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   #event { flex: 1 1 220px; } #findBtn { flex: 1 1 160px; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   #login { display: none; background: #fffaf2; padding: 14px; border-radius: 10px; max-width: 420px; }
@@ -37,27 +37,28 @@
   .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
   th, td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #efe3d6; }
-  th { position: sticky; top: 0; background: #f3eadf; color: #6b4a4f; font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; }
-  th.on { color: #2b1519; } th.on::after { content: ' \25BC'; font-size: 10px; } th.on.asc::after { content: ' \25B2'; }
+  th { position: sticky; top: 0; background: #f3eadf; color: #52636f; font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; }
+  th.on { color: #000000; } th.on::after { content: ' \25BC'; font-size: 10px; } th.on.asc::after { content: ' \25B2'; }
   /* rank + team stay put while swiping sideways */
-  th:nth-child(1), td:nth-child(1) { position: sticky; left: 0; background: #f3eadf; text-align: center; color: #8a6a6f; z-index: 1; }
+  th:nth-child(1), td:nth-child(1) { position: sticky; left: 0; background: #f3eadf; text-align: center; color: #52636f; z-index: 1; }
   th:nth-child(2), td:nth-child(2) { position: sticky; left: 42px; background: #f3eadf; text-align: left; font-weight: bold; z-index: 1; }
   th:nth-child(1), th:nth-child(2) { z-index: 2; background: #f3eadf; }
   td:nth-child(1) { min-width: 22px; }
   tr.mine td { background: #dbe7fb !important; }
   tr:hover td { background: #efe3d6; }
   .bar { display: inline-block; height: 6px; background: #22c55e; border-radius: 3px; margin-left: 6px; vertical-align: middle; opacity: .7; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } table { font-size: 14px; } th, td { padding: 8px 7px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -86,7 +87,7 @@
   <div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Stats rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Stats rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -212,7 +213,7 @@ function draw() {
     row.style.cursor = 'pointer'; row.title = 'Open team ' + ScoutTeams.label(r.team_number);
     row.onclick = () => { location.href = 'team.html?event=' + encodeURIComponent(r.last_event || eventKey) + '&team=' + r.team_number; };
     const cell = text => { const td = document.createElement('td'); td.textContent = text; row.appendChild(td); return td; };
-    cell(i + 1); { const td = cell(r.team_number); const nm = ScoutTeams.name(r.team_number); if (nm) { const s = document.createElement('small'); s.textContent = ' ' + nm; s.style.color = '#8a6a6f'; td.appendChild(s); } }
+    cell(i + 1); { const td = cell(r.team_number); const nm = ScoutTeams.name(r.team_number); if (nm) { const s = document.createElement('small'); s.textContent = ' ' + nm; s.style.color = '#52636f'; td.appendChild(s); } }
     for (const c of cols) {
       const td = cell(fmt(c, r[c]));
       if (c === sort.col && max[c] > 0 && r[c] != null) {   // small bar for the sorted column
@@ -223,7 +224,7 @@ function draw() {
   });
   if (!body.children.length) {
     const row = document.createElement('tr'); const td = document.createElement('td');
-    td.colSpan = cols.length + 2; td.style.textAlign = 'center'; td.style.color = '#8a6a6f';
+    td.colSpan = cols.length + 2; td.style.textAlign = 'center'; td.style.color = '#52636f';
     td.textContent = rows.length ? 'No team matches that number.' : 'No match scans for this event yet.';
     row.appendChild(td); body.appendChild(row);
   }

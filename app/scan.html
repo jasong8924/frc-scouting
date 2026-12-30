@@ -22,7 +22,7 @@
 <script src="camera.js"></script>
 <script src="scantable.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f0e6; color: #2b1519; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f0e6; color: #000000; }
   h1 { margin: 0 0 12px; font-size: 22px; }
   #status { padding: 24px; border-radius: 12px; font-size: 28px; text-align: center; background: #dccdbf; margin-bottom: 12px;
             border: 3px solid transparent; transition: background .15s; }
@@ -38,60 +38,60 @@
   .err { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff; }
   #scan { position: fixed; top: 0; left: -9999px; }   /* fixed: giving it focus must not scroll the page */
   #bar { display: flex; gap: 16px; font-size: 16px; margin-bottom: 12px; flex-wrap: wrap; }
-  a.home { color: #7a1f2e; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
-  #logHead { display: flex; justify-content: space-between; font-size: 13px; color: #8a6a6f; margin: 4px 0 2px; }
-  #logHead a { color: #7a1f2e; text-decoration: none; font-size: 15px; }
+  a.home { color: #881928; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
+  #logHead { display: flex; justify-content: space-between; font-size: 13px; color: #52636f; margin: 4px 0 2px; }
+  #logHead a { color: #881928; text-decoration: none; font-size: 15px; }
   #log { font-size: 14px; }
   #log > div { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #dccdbf;
                white-space: nowrap; overflow: hidden; }
-  #log .t { color: #8a6a6f; font-size: 12px; font-family: ui-monospace, monospace; flex: none; }
-  #log .info { color: #7a5a5f; }
+  #log .t { color: #52636f; font-size: 12px; font-family: ui-monospace, monospace; flex: none; }
+  #log .info { color: #52636f; }
   #log .tag { flex: none; font-size: 12px; font-weight: bold; padding: 1px 8px; border-radius: 4px; min-width: 74px; text-align: center; }
   #log .tag.ok { background: #166534; color: #dcfce7; }    #log .tag.pit { background: #6d28d9; color: #ede9fe; }
   #log .tag.upd { background: #b45309; color: #ffedd5; }   #log .tag.dup { background: #854d0e; color: #fef9c3; }
-  #log .tag.sus { background: #a16207; color: #fff; }       #log .tag.disc { background: #d8c6b8; color: #4a2a2f; }
-  #log .sum { flex: none; font-weight: bold; color: #2b1519; }
+  #log .tag.sus { background: #a16207; color: #fff; }       #log .tag.disc { background: #d8c6b8; color: #590713; }
+  #log .sum { flex: none; font-weight: bold; color: #000000; }
   #log .why { flex: none; color: #b45309; font-size: 13px; }
-  #log .raw { color: #8a6a6f; font-family: ui-monospace, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  #log .raw { color: #52636f; font-family: ui-monospace, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   #log > div.scanrow { cursor: pointer; }
   #log > div.scanrow:hover { background: #f3eadf; }
   #log > div.open { border-bottom: 0; background: #f3eadf; }
   #log > div.fields { display: block; white-space: normal; overflow: visible; background: #f3eadf; padding: 4px 10px 12px; cursor: default; }
   .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 14px; }
   .fgrid .f { min-width: 0; }
-  .fgrid .fl { font-size: 11px; color: #8a6a6f; text-transform: uppercase; letter-spacing: .03em; }
-  .fgrid .fv { font-size: 16px; color: #2b1519; font-weight: bold; overflow-wrap: anywhere; }
+  .fgrid .fl { font-size: 11px; color: #52636f; text-transform: uppercase; letter-spacing: .03em; }
+  .fgrid .fv { font-size: 16px; color: #000000; font-weight: bold; overflow-wrap: anywhere; }
   .fgrid .f.wide { grid-column: 1 / -1; }
-  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #fff; color: #2b1519; border: 1px solid #b9a595; border-radius: 4px; }
+  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #fff; color: #000000; border: 1px solid #a0b4b5; border-radius: 4px; }
   .fgrid input.bad { border-color: #ef4444; }
-  .fnote { font-size: 13px; color: #7a5a5f; margin-top: 8px; } .fnote.bad { color: #b91c1c; }
+  .fnote { font-size: 13px; color: #52636f; margin-top: 8px; } .fnote.bad { color: #b91c1c; }
   .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
-  .fbtns .save { background: #8b2635; color: #fff; border: 0; border-radius: 6px; }
+  .fbtns .save { background: #881928; color: #fff; border: 0; border-radius: 6px; }
   #lsHead { font-size: 18px; margin: 24px 0 4px; }
   #lsCtl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-  #lsCtl input, #lsCtl select { width: auto; padding: 8px; font-size: 16px; border: 1px solid #dccdbf; border-radius: 6px; background: #fff; color: #2b1519; box-sizing: border-box; }
+  #lsCtl input, #lsCtl select { width: auto; padding: 8px; font-size: 16px; border: 1px solid #dccdbf; border-radius: 6px; background: #fff; color: #000000; box-sizing: border-box; }
   #lsCtl #lsTeam, #lsCtl #lsMatch { width: 100px; } #lsCtl #lsQ { flex: 1 1 180px; min-width: 0; }
-  #lsCtl button { margin: 0; padding: 8px 14px; border: 0; border-radius: 6px; background: #dccdbf; color: #4a2a2f; }
+  #lsCtl button { margin: 0; padding: 8px 14px; border: 0; border-radius: 6px; background: #dccdbf; color: #590713; }
   #lsMsg { display: none; padding: 12px; border-radius: 10px; margin: 8px 0; } #lsMsg.bad { display: block; background: #450a0a; color: #fecaca; } #lsMsg.ok { display: block; background: #14532d; color: #dcfce7; }
-  #lsNote { font-size: 13px; color: #7a5a5f; margin: 6px 0; } #lsNote.old { color: #b45309; font-weight: bold; }
+  #lsNote { font-size: 13px; color: #52636f; margin: 6px 0; } #lsNote.old { color: #b45309; font-weight: bold; }
   details { margin-top: 20px; background: #fffaf2; padding: 12px; border-radius: 8px; }
   details.sec { margin-top: 12px; } details.sec > summary { font-size: 18px; cursor: pointer; }
-  .sumv { font-size: 14px; color: #7a5a5f; margin-left: 8px; } .sumv.bad { color: #b91c1c; font-weight: bold; }
+  .sumv { font-size: 14px; color: #52636f; margin-left: 8px; } .sumv.bad { color: #b91c1c; font-weight: bold; }
   details details { background: #fffaf2; }
   label { display: block; margin: 8px 0 2px; font-size: 14px; }
   input[type=text], input[type=password] { width: 100%; padding: 8px; font-size: 16px; box-sizing: border-box; }
   button { margin: 10px 8px 0 0; padding: 10px 16px; font-size: 16px; }
-  .hint { font-size: 13px; color: #7a5a5f; margin-top: 6px; }
+  .hint { font-size: 13px; color: #52636f; margin-top: 6px; }
   .okpit { background: #6d28d9 !important; border-color: #6d28d9 !important; color: #fff; font-weight: bold; }
   .upd { background: #b45309 !important; border-color: #b45309 !important; }
-  #evt b { color: #15803d; } #evt.warn b { color: #b45309; } #evt.off b { color: #b91c1c; text-decoration: line-through; }
-  #auth { display: block; font-size: 13px; color: #7a5a5f; text-align: right; text-decoration: none; }
+  #evt b { color: #166534; } #evt.warn b { color: #b45309; } #evt.off b { color: #b91c1c; text-decoration: line-through; }
+  #auth { display: block; font-size: 13px; color: #52636f; text-align: right; text-decoration: none; }
   #conn { margin: 0; padding: 2px 12px; font-size: 16px; font-weight: bold; border-radius: 999px; border: 2px solid; background: transparent; cursor: pointer; }
-  #conn.on { color: #15803d; border-color: #22c55e; } #conn.man { color: #bfdbfe; border-color: #3b82f6; background: #172554; }
+  #conn.on { color: #166534; border-color: #22c55e; } #conn.man { color: #bfdbfe; border-color: #3b82f6; background: #172554; }
   #conn.none { color: #b91c1c; border-color: #ef4444; }
   #auth.out { color: #b91c1c; font-weight: bold; } #auth.noup { color: #b45309; font-weight: bold; }
-  #stats { font-size: 14px; color: #6b4a4f; margin: 16px 0 16px; line-height: 1.8; text-align: center; }
-  #stats b { color: #2b1519; } #stats .lbl { color: #8a6a6f; margin-right: 4px; }
+  #stats { font-size: 14px; color: #52636f; margin: 16px 0 16px; line-height: 1.8; text-align: center; }
+  #stats b { color: #000000; } #stats .lbl { color: #52636f; margin-right: 4px; }
   #stats .warn { color: #b45309; } #stats .bad { color: #b91c1c; }
   select { width: 100%; padding: 8px; font-size: 16px; box-sizing: border-box; }
   #ask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 10;
@@ -99,34 +99,34 @@
   #ask.show { display: flex; }
   #askBox { background: #fffaf2; border: 3px solid #d97706; border-radius: 14px; padding: 24px; max-width: 640px; width: 100%; }
   #askMsg { font-size: 22px; line-height: 1.35; margin-bottom: 8px; }
-  #askSub { font-size: 15px; color: #6b4a4f; margin-bottom: 18px; }
+  #askSub { font-size: 15px; color: #52636f; margin-bottom: 18px; }
   #askBtns { display: flex; gap: 12px; flex-wrap: wrap; }
   #askBtns button { flex: 1; min-width: 150px; margin: 0; padding: 18px 10px; font-size: 20px; border-radius: 10px; border: 0; }
-  #askReplace { background: #8b2635; color: #fff; } #askKeep { background: #15803d; color: #fff; } #askDiscard { background: #555; color: #fff; }
+  #askReplace { background: #881928; color: #fff; } #askKeep { background: #15803d; color: #fff; } #askDiscard { background: #52636f; color: #fff; }
   #askTeam { display: none; margin-bottom: 18px; } #askTeam.show { display: block; }
   #askSug { display: flex; gap: 10px; flex-wrap: wrap; } #askSug button { flex: 1; min-width: 150px; margin: 0 0 10px; padding: 16px 10px; font-size: 20px; border-radius: 10px; border: 0; background: #15803d; color: #fff; }
-  #askType { display: flex; gap: 10px; } #askTeamIn { flex: 1; min-width: 0; font-size: 20px; padding: 12px; border: 1px solid #b9a595; border-radius: 10px; }
-  #askTeamGo { margin: 0; padding: 12px 14px; border-radius: 10px; border: 0; background: #8b2635; color: #fff; }
+  #askType { display: flex; gap: 10px; } #askTeamIn { flex: 1; min-width: 0; font-size: 20px; padding: 12px; border: 1px solid #a0b4b5; border-radius: 10px; }
+  #askTeamGo { margin: 0; padding: 12px 14px; border-radius: 10px; border: 0; background: #881928; color: #fff; }
   #askTeamErr { color: #b91c1c; font-size: 15px; margin-top: 8px; }
-  #evChange { display: none; margin: 0 0 0 4px; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #8b2635; background: #fffaf2; color: #7a1f2e; cursor: pointer; }
+  #evChange { display: none; margin: 0 0 0 4px; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
   #evAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 9; align-items: center; justify-content: center; padding: 20px; }
   #evAsk.show { display: flex; }
-  #evBox { background: #fffaf2; border: 3px solid #8b2635; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
-  #evBox h2 { margin: 0 0 4px; font-size: 22px; } #evSub { font-size: 15px; color: #6b4a4f; margin-bottom: 14px; }
-  #evBox .grp { font-size: 13px; color: #7a5a5f; margin: 14px 0 6px; }
-  #evBox .pick { display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; font-size: 17px; border-radius: 10px; border: 1px solid #dccdbf; background: #fff; color: #2b1519; cursor: pointer; }
-  #evBox .pick small { display: block; font-size: 13px; color: #7a5a5f; margin-top: 2px; }
-  #evBox .pick.top { background: #8b2635; border-color: #8b2635; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
-  #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; cursor: pointer; }
+  #evBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #evBox h2 { margin: 0 0 4px; font-size: 22px; } #evSub { font-size: 15px; color: #52636f; margin-bottom: 14px; }
+  #evBox .grp { font-size: 13px; color: #52636f; margin: 14px 0 6px; }
+  #evBox .pick { display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; font-size: 17px; border-radius: 10px; border: 1px solid #dccdbf; background: #fff; color: #000000; cursor: pointer; }
+  #evBox .pick small { display: block; font-size: 13px; color: #52636f; margin-top: 2px; }
+  #evBox .pick.top { background: #881928; border-color: #881928; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
+  #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #881928; text-decoration: underline; font-size: 15px; cursor: pointer; }
   #stAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 11; align-items: center; justify-content: center; padding: 20px; }
   #stAsk.show { display: flex; }
-  #stBox { background: #fffaf2; border: 3px solid #8b2635; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
-  #stBox h2 { margin: 0 0 4px; font-size: 22px; } #stSub { font-size: 15px; color: #6b4a4f; margin-bottom: 14px; }
-  #stName { font-size: 20px !important; padding: 12px !important; border: 1px solid #b9a595; border-radius: 10px; }
+  #stBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #stBox h2 { margin: 0 0 4px; font-size: 22px; } #stSub { font-size: 15px; color: #52636f; margin-bottom: 14px; }
+  #stName { font-size: 20px !important; padding: 12px !important; border: 1px solid #a0b4b5; border-radius: 10px; }
   #stErr { color: #b91c1c; font-size: 16px; font-weight: bold; margin-top: 10px; } #stErr:empty { display: none; }
-  #stSave { background: #8b2635; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
-  #stLater { background: none; border: 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; }
-  #camLink { width: 100%; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px 0; padding: 12px; border: 2px solid #7a1f2e; border-radius: 10px; background: #fffaf2; color: #7a1f2e; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
+  #stSave { background: #881928; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
+  #stLater { background: none; border: 0; color: #881928; text-decoration: underline; font-size: 15px; }
+  #camLink { width: 100%; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px 0; padding: 12px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
   #camLink span { margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: 13px; font-weight: normal; }
   /* Pop-up for each scan: stays on screen however far down the page is scrolled, and never takes a tap */
   #pop { display: none; position: fixed; z-index: 9; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
@@ -135,18 +135,19 @@
   #pop.p-pit { background: #6d28d9; } #pop.p-upd { background: #b45309; } #pop.p-dup { background: #7a5200; } #pop.p-bad { background: #b91c1c; }
   #popTeam { font-size: clamp(44px, 12vw, 76px); line-height: 1.05; font-weight: 800; } #popName { font-size: 18px; } #popWhat { font-size: 22px; font-weight: bold; margin-top: 4px; }
   @media (prefers-reduced-motion: reduce) { #pop.show { animation: none; } }
-  #snd { margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #8b2635; background: #fffaf2; color: #7a1f2e; cursor: pointer; }
+  #snd { margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
   #askWait { margin-top: 14px; font-size: 14px; color: #b45309; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
@@ -217,7 +218,7 @@
 
 
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
 const APP_REV = '2.71';

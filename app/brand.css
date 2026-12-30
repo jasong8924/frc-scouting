@@ -1,0 +1,12 @@
+/* Dawgma's fonts, from the team's style guide: Norwester for page titles, Saira for everything else.
+   Kept in the app (fonts/, SIL Open Font License) so they work offline. Loaded after each page's own <style>.
+   To use other fonts, change them here. */
+@font-face { font-family: Norwester; src: url(fonts/norwester.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Saira; font-weight: 400 500; src: url(fonts/saira-400.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Saira; font-weight: 600 700; src: url(fonts/saira-700.woff2) format('woff2'); font-display: swap; }
+body, button, input, select, textarea { font-family: Saira, -apple-system, Roboto, sans-serif; }
+h1 { font-family: Norwester, Saira, -apple-system, sans-serif; font-weight: 400; letter-spacing: .3px; }
+:where(h1) { color: #881928; } html.dark :where(h1) { color: #ffffff; }
+/* Buttons a page leaves to the browser */
+:where(button) { background: #e8d9cc; color: #590713; border: 0; border-radius: 6px; }
+table { font-variant-numeric: tabular-nums; }

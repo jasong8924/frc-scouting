@@ -18,54 +18,55 @@
 <script src="offline.js"></script>
 <script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
   h2 { margin: 0 0 4px; font-size: 18px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; }
   #event { flex: 1 1 220px; }
-  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #000000; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-  .row label { font-size: 14px; color: #6b4a4f; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  .row label { font-size: 14px; color: #52636f; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
   #find { flex: 1 1 220px; }
-  input, textarea { font: inherit; font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; }
+  input, textarea { font: inherit; font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; width: 100%; box-sizing: border-box; }
   textarea { min-height: 90px; }
   h2 { margin-top: 18px; }
   .tm { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
   .tm.none { border-color: #d9a441; }
   .tm .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .tm .nm { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
-  .tm .meta { color: #7a5a5f; font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+  .tm .meta { color: #52636f; font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
   .tm .nt { font-size: 14px; margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-  .form label { font-size: 13px; color: #6b4a4f; display: block; } .form .wide { grid-column: 1 / -1; }
+  .form label { font-size: 13px; color: #52636f; display: block; } .form .wide { grid-column: 1 / -1; }
   .form input, .form textarea { margin-top: 4px; }
   @media (max-width: 600px) { .form { grid-template-columns: 1fr; } }
   .tm .btns { display: flex; gap: 8px; flex: none; }
   .tm .open { flex: 1; min-width: 0; text-align: left; background: none; padding: 2px 0; margin: 0; cursor: pointer; }
-  .tm .open::before { content: '\25B8'; display: inline-block; width: 18px; color: #7a1f2e; } .tm .open[aria-expanded=true]::before { content: '\25BE'; }
+  .tm .open::before { content: '\25B8'; display: inline-block; width: 18px; color: #881928; } .tm .open[aria-expanded=true]::before { content: '\25BE'; }
   .tm .meta, .tm .nt, .tm .evs { margin-left: 18px; }
   .ev { border-top: 1px solid #dccdbf; padding: 8px 0; margin-top: 8px; font-size: 14px; } .ev + .ev { margin-top: 0; }
-  .ev b { font-size: 15px; } .ev .when { color: #7a5a5f; } .ev .ms { margin: 4px 0; line-height: 1.9; }
+  .ev b { font-size: 15px; } .ev .when { color: #52636f; } .ev .ms { margin: 4px 0; line-height: 1.9; }
   .ev .ms a { display: inline-block; min-width: 20px; text-align: center; padding: 0 7px; margin-right: 4px; border: 1px solid #dccdbf; border-radius: 6px; }
-  button.main { background: #8b2635; color: #fff; }
+  button.main { background: #881928; color: #fff; }
   .err { color: #b91c1c; font-size: 14px; }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -80,7 +81,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Teams rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Teams rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);

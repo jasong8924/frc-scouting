@@ -19,13 +19,13 @@
 <script src="roles.js"></script>
 <script src="teampick.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
   h1 { margin: 10px 0 2px; font-size: 26px; }
-  h2 { font-size: 17px; color: #6b4a4f; margin: 22px 0 8px; font-weight: 600; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0; }
+  h2 { font-size: 17px; color: #52636f; margin: 22px 0 8px; font-weight: 600; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   #event { flex: 1 1 220px; } #teamBtn { flex: 1 1 220px; }
@@ -38,36 +38,37 @@
   /* summary cards */
   #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
   .card { background: #f3eadf; border: 1px solid #e8dccf; border-radius: 10px; padding: 10px 12px; }
-  .card .v { font-size: 24px; font-weight: bold; } .card .k { font-size: 12px; color: #7a5a5f; margin-top: 2px; }
+  .card .v { font-size: 24px; font-weight: bold; } .card .k { font-size: 12px; color: #52636f; margin-top: 2px; }
   .card.rank { background: #dbe7fb; border-color: #1d4ed8; }
   /* pit list */
   #pit { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 14px; background: #f3eadf; border: 1px solid #e8dccf; border-radius: 10px; padding: 10px 14px; }
   #pit .cell { min-width: 0; } #pit .wide { grid-column: 1 / -1; }
-  #pit .k { color: #7a5a5f; font-size: 12px; } #pit .v { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
-  #pit .when { grid-column: 1 / -1; color: #8a6a6f; font-size: 12px; text-align: right; }
+  #pit .k { color: #52636f; font-size: 12px; } #pit .v { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+  #pit .when { grid-column: 1 / -1; color: #52636f; font-size: 12px; text-align: right; }
   /* matches */
   .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
   th, td { padding: 9px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid #efe3d6; }
-  th { background: #f3eadf; color: #6b4a4f; font-weight: 600; font-size: 13px; }
-  td a.mlink { display: block; margin: -9px -10px; padding: 9px 10px; color: #7a1f2e; text-decoration: underline; text-underline-offset: 3px; }
+  th { background: #f3eadf; color: #52636f; font-weight: 600; font-size: 13px; }
+  td a.mlink { display: block; margin: -9px -10px; padding: 9px 10px; color: #881928; text-decoration: underline; text-underline-offset: 3px; }
   td a.mlink:hover { background: #ead9cb; }
   th:first-child, td:first-child { position: sticky; left: 0; background: #f3eadf; font-weight: bold; z-index: 1; }
-  td.txt { text-align: left; white-space: normal; min-width: 180px; color: #5a3a3f; }
-  td.yes { color: #15803d; font-weight: bold; } td.no { color: #555; }
+  td.txt { text-align: left; white-space: normal; min-width: 180px; color: #590713; }
+  td.yes { color: #166534; font-weight: bold; } td.no { color: #52636f; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
   .red { background: #ef4444; } .blue { background: #3b82f6; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } h1 { font-size: 22px; } th, td { padding: 8px 7px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -101,7 +102,7 @@
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Team Overview rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Team Overview rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -318,7 +319,7 @@ async function show() {
     }
     mb.appendChild(tr);
   }
-  if (!ms.length) mb.innerHTML = '<tr><td style="text-align:center;color:#8a6a6f">No match scans yet.</td></tr>';
+  if (!ms.length) mb.innerHTML = '<tr><td style="text-align:center;color:#52636f">No match scans yet.</td></tr>';
   $('fixTeam').href = 'fix.html?event=' + encodeURIComponent(eventKey) + '&team=' + n;
   $('excluded').textContent = excluded.count ? excluded.count + ' other scan(s) of this team were replaced or flagged suspect and are not counted.' : '';
   $('body').style.display = 'block';

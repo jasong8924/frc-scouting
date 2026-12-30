@@ -19,14 +19,14 @@
 <script src="roles.js"></script>
 <script src="teampick.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
-  select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
-  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
-  #signin { background: #8b2635; color: #fff; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
+  select, input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #000000; }
+  #signin { background: #881928; color: #fff; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   #login { display: none; background: #fffaf2; padding: 14px; border-radius: 10px; max-width: 420px; }
@@ -48,37 +48,38 @@
   table { border-collapse: collapse; width: 100%; min-width: 780px; table-layout: fixed; font-size: 15px; }
   th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #efe3d6; vertical-align: top; }
   th { font-size: 14px; }
-  th.r { background: #f3cfcb; } th.b { background: #cddcf4; }
+  th.r { background: #f8dedb; } th.b { background: #dbe6f8; }
   th { vertical-align: middle; }
   th.ban { padding: 10px 6px; }
-  th.ban b { display: block; font-size: 22px; } th.ban span { font-weight: normal; font-size: 12px; color: #6b4a4f; }
-  th.ban.r { background: #f3cfcb; border-right: 2px solid #fffaf2; } th.ban.b { background: #cddcf4; }
+  th.ban b { display: block; font-size: 22px; } th.ban span { font-weight: normal; font-size: 12px; color: #52636f; }
+  th.ban.r { background: #f8dedb; border-right: 2px solid #fffaf2; } th.ban.b { background: #dbe6f8; }
   th.ban.lead { box-shadow: inset 0 0 0 3px #22c55e; }
-  th.ban.mid { background: #f3eadf; color: #6b4a4f; font-weight: normal; font-size: 13px; }
+  th.ban.mid { background: #f3eadf; color: #52636f; font-weight: normal; font-size: 13px; }
   th.t { vertical-align: top; padding-top: 12px; }
-  th.t a { display: block; font-size: 15px; font-weight: bold; color: #7a1f2e; }
-  th small { display: block; font-weight: normal; color: #6b4a4f; font-size: 12px; margin: 1px auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  th.t a { display: block; font-size: 15px; font-weight: bold; color: #881928; }
+  th small { display: block; font-weight: normal; color: #52636f; font-size: 12px; margin: 1px auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   th.mine { box-shadow: inset 0 -3px 0 #b45309; }
-  td.lab, th.lab { width: 120px; text-align: left; color: #4a2a2f; font-weight: 600; position: sticky; left: 0; background: #f3eadf; z-index: 1; white-space: nowrap; }
+  td.lab, th.lab { width: 120px; text-align: left; color: #590713; font-weight: 600; position: sticky; left: 0; background: #f3eadf; z-index: 1; white-space: nowrap; }
   td.tot, th.tot { font-weight: bold; background: #f3eadf; }
   td.tot.cl, th.tot.cl { border-left: 2px solid #fffaf2; } td.tot.cr, th.tot.cr { border-right: 2px solid #fffaf2; }
-  th.tot.r { background: #f3cfcb; } th.tot.b { background: #cddcf4; }
-  td.win { color: #15803d; }
-  td.hi { color: #15803d; font-weight: bold; } td.lo { color: #b91c1c; font-weight: bold; }
-  tr.pit td { color: #6b4a4f; font-size: 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
-  tr.pit td.lab { font-size: 14px; font-weight: 600; color: #4a2a2f; }
+  th.tot.r { background: #f8dedb; } th.tot.b { background: #dbe6f8; }
+  td.win { color: #166534; }
+  td.hi { color: #166534; font-weight: bold; } td.lo { color: #b91c1c; font-weight: bold; }
+  tr.pit td { color: #52636f; font-size: 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  tr.pit td.lab { font-size: 14px; font-weight: 600; color: #590713; }
   .tag { font-size: 11px; color: #b45309; display: block; font-weight: normal; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } .score .big { font-size: 24px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -112,7 +113,7 @@
   <div id="out"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);

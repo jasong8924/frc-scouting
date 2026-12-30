@@ -17,46 +17,46 @@
 <script src="config.js"></script>
 <script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 12px 14px; border-radius: 10px; background: #fffaf2; border: 2px solid #15803d; margin: 10px 0; display: none; }
   #msg.bad { background: #fef2f2; color: #7f1d1d; border-color: #dc2626; }
-  #filter { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #c9b3a6; width: 100%; max-width: 360px; box-sizing: border-box; margin-bottom: 10px; }
+  #filter { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; width: 100%; max-width: 360px; box-sizing: border-box; margin-bottom: 10px; }
   #list { display: flex; flex-direction: column; gap: 8px; max-width: 820px; }
   .user { background: #fffaf2; border: 1px solid #e8dccf; border-radius: 10px; padding: 10px 12px; }
-  .user.me { border-color: #7a1f2e; }
+  .user.me { border-color: #881928; }
   .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
   .email { font-size: 17px; font-weight: bold; word-break: break-all; }
-  .email small { font-weight: normal; color: #7a5a5f; font-size: 13px; }
-  .seen { font-size: 12px; color: #7a5a5f; }
+  .email small { font-weight: normal; color: #52636f; font-size: 13px; }
+  .seen { font-size: 12px; color: #52636f; }
   .roles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .roles button { font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid #c9b3a6; background: #f3eadf; color: #5a3a3f; cursor: pointer; }
-  .roles button.on { background: #7a1f2e; border-color: #7a1f2e; color: #fff; }
+  .roles button { font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid #a0b4b5; background: #f3eadf; color: #590713; cursor: pointer; }
+  .roles button.on { background: #881928; border-color: #881928; color: #fff; }
   .roles button.on::before { content: '\2713  '; }
   .roles button:disabled { opacity: .5; cursor: wait; }
-  .user.off { background: #ece7e1; border-color: #cfc6bc; } .user.off .email { color: #7a5a5f; }
+  .user.off { background: #ece7e1; border-color: #cfc6bc; } .user.off .email { color: #52636f; }
   .offTag { font-size: 13px; color: #991b1b; margin-top: 6px; }
   /* Disable sits after the roles but isn't one: square, outlined in red */
   .roles button.cut { margin-left: 10px; border-radius: 6px; border: 1px solid #b91c1c; background: transparent; color: #b91c1c; font-weight: bold; }
   .roles button.cut:hover { background: #fef2f2; }
   .memo { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #d97706; background: #fdf6e3; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .memo small { display: block; color: #7a5a5f; font-size: 12px; margin-top: 3px; }
-  .box textarea { display: block; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; box-sizing: border-box; width: 100%; min-height: 76px; margin-top: 2px; }
-  .tf { font-size: 13px; margin-top: 6px; color: #15803d; } .tf.no { color: #b45309; }
+  .memo small { display: block; color: #52636f; font-size: 12px; margin-top: 3px; }
+  .box textarea { display: block; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #a0b4b5; border-radius: 6px; background: #fff; box-sizing: border-box; width: 100%; min-height: 76px; margin-top: 2px; }
+  .tf { font-size: 13px; margin-top: 6px; color: #166534; } .tf.no { color: #b45309; }
   .none { font-size: 13px; color: #b45309; margin-top: 6px; }
   table.legend { border-collapse: collapse; font-size: 14px; margin: 6px 0 14px; max-width: 820px; }
   table.legend td { padding: 4px 10px 4px 0; vertical-align: top; } table.legend td:first-child { font-weight: bold; white-space: nowrap; }
-  details { margin: 8px 0 14px; max-width: 820px; } summary { cursor: pointer; color: #7a1f2e; font-weight: bold; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  details { margin: 8px 0 14px; max-width: 820px; } summary { cursor: pointer; color: #881928; font-weight: bold; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
   .evPick { display: block; margin-top: 10px; font-size: 14px; }
@@ -64,15 +64,16 @@
   h2 { font-size: 18px; margin: 18px 0 6px; }
   .box { background: #fffaf2; border: 1px solid #e8dccf; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; max-width: 820px; box-sizing: border-box; }
   .box.wait { border: 2px solid #b45309; }
-  .box label { display: inline-block; font-size: 13px; color: #7a5a5f; margin: 8px 10px 0 0; vertical-align: top; }
-  .box input, .box select { display: block; font-size: 16px; padding: 8px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; box-sizing: border-box; max-width: 100%; margin-top: 2px; }
-  .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
-  .act.alt { background: #e8d9cc; color: #5a1822; } .act:disabled { opacity: .5; }
-  .small { font-size: 13px; background: none; border: 0; padding: 0; color: #7a1f2e; text-decoration: underline; cursor: pointer; margin-top: 10px; }
-  .teamPick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: #6b4a4f; }
-  .teamPick input { width: 76px; font-size: 16px; padding: 6px; border: 1px solid #c9b3a6; border-radius: 6px; background: #fff; box-sizing: border-box; } .teamPick .act { margin: 0; }
+  .box label { display: inline-block; font-size: 13px; color: #52636f; margin: 8px 10px 0 0; vertical-align: top; }
+  .box input, .box select { display: block; font-size: 16px; padding: 8px; border: 1px solid #a0b4b5; border-radius: 6px; background: #fff; box-sizing: border-box; max-width: 100%; margin-top: 2px; }
+  .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #881928; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
+  .act.alt { background: #e8d9cc; color: #590713; } .act:disabled { opacity: .5; }
+  .small { font-size: 13px; background: none; border: 0; padding: 0; color: #881928; text-decoration: underline; cursor: pointer; margin-top: 10px; }
+  .teamPick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: #52636f; }
+  .teamPick input { width: 76px; font-size: 16px; padding: 6px; border: 1px solid #a0b4b5; border-radius: 6px; background: #fff; box-sizing: border-box; } .teamPick .act { margin: 0; }
   .own { margin-top: 6px; padding: 8px 10px; border: 1px solid #d97706; border-radius: 8px; background: #fdf0cf; color: #6b3f05; font-size: 14px; }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -115,7 +116,7 @@
   <input id="filter" type="text" placeholder="Find a login or note" autocapitalize="off">
   <div id="list"></div>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const ROLES = ['viewer', 'scanner', 'scout_lead', 'strategy', 'admin'];

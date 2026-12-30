@@ -1,6 +1,7 @@
 // Dark mode. Off unless someone turns it on, on the start page, for that device.
-// The pages have one set of (light) colors. This works out a dark version of each: light backgrounds go dark,
-// dark text goes light, and strong colors (maroon buttons, scan results) stay as they are. It is loaded right
+// The pages have one set of (light) colors. DARK below gives the dark version of the main ones, from the team's style
+// guide: maroon pages and cards, Dark Gray boxes to type in, Light Gray and Light Maroon text. Any other color is worked
+// out: light backgrounds go dark, dark text goes light, and strong colors (maroon buttons, scan results) stay as they are. It is loaded right
 // after each page's <style>, so the colors are in place before anything is drawn.
 (function () {
   const dark = (() => { try { return localStorage.getItem('dark') === '1'; } catch (e) { return false; } })();
@@ -11,8 +12,15 @@
     const s = d / (1 - Math.abs(2 * l - 1)), h = x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4;
     return [h * 60, s, l];
   }
+  const DARK = {
+    back: { f7f0e6: '#2b050a', fffaf2: '#430a12', f3eadf: '#54101a', efe3d6: '#54101a', ece4da: '#54101a', f4eee7: '#430a12', f0e0d2: '#6b1521', e8d9cc: '#6b1521', dccdbf: '#6b1521',
+            d8c6b8: '#6b1521', ead9cb: '#6b1521', ffffff: '#1f2c3f', fbe3e1: '#8a2a35', e0ebfb: '#1d3a66', f8dedb: '#8a2a35', dbe6f8: '#1d3a66', f3c9c9: '#8a2a35' },
+    text: { '000000': '#ffffff', 881928: '#f3a9b3', 590713: '#f3a9b3', '52636f': '#b9c8c9' },
+    line: { dccdbf: '#74303a', efe3d6: '#5c1a25', e8dccf: '#5c1a25', d8c6b8: '#74303a', d3c6b8: '#74303a', cfc6bc: '#74303a', a0b4b5: '#52636f', 881928: '#c2495a', 590713: '#c2495a', fffaf2: '#430a12' }
+  };
   function flip(color, kind) {
     const m = color.match(/^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/); if (!m) return color;
+    const set = !m[4] && DARK[kind][[m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('')]; if (set) return set;
     const [h, s, l] = hsl(+m[1], +m[2], +m[3]), a = m[4] === undefined ? 1 : +m[4];
     let nl = l, ns = s;
     if (kind === 'text') { if (l < .6) { nl = Math.max(.74, 1 - l * .6); ns = Math.min(s, .75); } }
@@ -36,9 +44,10 @@
   function rules(list) { for (const r of list) { if (r.style) restyle(r.style, r.selectorText); if (r.cssRules) rules(r.cssRules); } }
   function sheets() { for (const el of document.querySelectorAll('style')) if (!el._dark && el.sheet) { el._dark = true; try { rules(el.sheet.cssRules); } catch (e) {} } }
   if (dark) {
+    document.documentElement.classList.add('dark');
     const base = document.createElement('style'); base._dark = true;
-    base.textContent = ':root { color-scheme: dark; } body { background: #1d1517; color: #f1e6e0; }' +
-      'select, input, textarea { background-color: #1c1b1b; color: #f1e6e0; } button { background-color: #46352b; color: #f1e6e0; border: 1px solid #6b5345; }';     // for pages that leave these to the browser
+    base.textContent = ':root { color-scheme: dark; } body { background: #2b050a; color: #ffffff; }' +
+      'select, input, textarea { background-color: #1f2c3f; color: #ffffff; } button { background-color: #6b1521; color: #ffffff; border: 1px solid #8f3a47; }';     // for pages that leave these to the browser
     document.head.prepend(base); sheets();
     // Styles and colored elements that the pages add later
     const did = new WeakSet(), one = el => { if (el.style && !did.has(el) && el.hasAttribute('style')) { did.add(el); restyle(el.style); } };

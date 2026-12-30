@@ -19,12 +19,12 @@
 <script src="roles.js"></script>
 <script src="scantable.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
   h1 { margin: 10px 0 2px; font-size: 24px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
   #event { flex: 1 1 240px; min-width: 0; max-width: 100%; } #team, #match { width: 100px; } #q { flex: 1 1 180px; }
@@ -35,17 +35,18 @@
   #login { display: none; background: #fffaf2; padding: 14px; border-radius: 10px; max-width: 420px; }
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   @media (max-width: 600px) { body { padding: 10px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -59,7 +60,7 @@
   <b>Sign in</b>
   <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
   <label>Password</label><input type="password" id="pass" autocomplete="current-password">
-  <p><button id="signin" type="button" style="background:#8b2635;color:#fff">Sign in</button></p>
+  <p><button id="signin" type="button" style="background:#881928;color:#fff">Sign in</button></p>
   <div class="note">Fixing scans needs a scanner, scout lead or admin login. Others can look.</div>
 </div>
 
@@ -80,7 +81,7 @@
   <div id="list"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Fix a Scan rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Fix a Scan rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);

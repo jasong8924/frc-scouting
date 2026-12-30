@@ -11,22 +11,23 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Quick Tour</title>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; } h1 { margin: 10px 0 2px; font-size: 24px; } h2 { font-size: 18px; margin: 0 0 6px; }
-  .sub, .note { color: #6b4a4f; font-size: 14px; } .note { font-size: 13px; margin: 6px 0; } .whoLine { text-align: right; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; } h1 { margin: 10px 0 2px; font-size: 24px; } h2 { font-size: 18px; margin: 0 0 6px; }
+  .sub, .note { color: #52636f; font-size: 14px; } .note { font-size: 13px; margin: 6px 0; } .whoLine { text-align: right; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; border: 1px solid #dccdbf; margin: 10px 0; display: none; } #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   .box { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 10px; padding: 14px; margin: 12px 0; }
-  select, input, textarea { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #b9a595; background: #fff; color: #2b1519; box-sizing: border-box; max-width: 100%; }
-  button.main, button.alt { font-size: 15px; padding: 10px 16px; border-radius: 6px; border: 0; cursor: pointer; margin: 6px 8px 0 0; background: #8b2635; color: #fff; } button.alt { background: #e8d9cc; color: #5a1822; } button:disabled { opacity: .5; }
+  select, input, textarea { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; box-sizing: border-box; max-width: 100%; }
+  button.main, button.alt { font-size: 15px; padding: 10px 16px; border-radius: 6px; border: 0; cursor: pointer; margin: 6px 8px 0 0; background: #881928; color: #fff; } button.alt { background: #e8d9cc; color: #590713; } button:disabled { opacity: .5; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; } .nav .home { text-decoration: none; font-size: 16px; }
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; } .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; } .tabs a { background: #fffaf2; } .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; } .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; } .tabs a { background: #fffaf2; } .tabs b { background: #881928; border-color: #881928; color: #fff; }
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #7a5a5f; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   body { max-width: 760px; margin: 0 auto; line-height: 1.5; } h2 { margin-top: 24px; } li { margin: 4px 0; } td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #dccdbf; vertical-align: top; } table { border-collapse: collapse; font-size: 15px; }
   .jobs { display: flex; flex-wrap: wrap; gap: 8px; } .jobs a { padding: 8px 14px; border: 1px solid #dccdbf; border-radius: 999px; background: #fffaf2; text-decoration: none; font-size: 15px; }
   h2 { border-top: 1px solid #dccdbf; padding-top: 18px; } table { width: 100%; margin: 8px 0; } td:first-child { width: 38%; } td i { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: -2px; }
   @media print { body { background: #fff; font-size: 13px; padding: 0; } .nav, .jobs { display: none; } h2 { break-after: avoid; } tr, li { break-inside: avoid; } }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -80,6 +81,6 @@
 <tr><td>A page says it can't be used</td><td>Your login doesn't include it. Ask a mentor.</td></tr>
 <tr><td>The code won't scan</td><td>Turn the phone's brightness up and hold it still.</td></tr>
 <tr><td>Hard to see the screen</td><td>Turn <b>dark mode</b> on or off at the bottom of the start page.</td></tr></table>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Quick Tour rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Quick Tour rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 </body>
 </html>

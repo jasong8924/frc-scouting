@@ -18,16 +18,16 @@
 <script src="offline.js"></script>
 <script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   h1 { margin: 4px 0 1px; font-size: 19px; }
   h2 { margin: 0 0 2px; font-size: 16px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 8px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 8px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-  select { font-size: 15px; padding: 6px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  select { font-size: 15px; padding: 6px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; }
   #event { flex: 1 1 220px; }
-  button { font-size: 15px; padding: 6px 12px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 4px 0 0; }
+  button { font-size: 15px; padding: 6px 12px; border-radius: 6px; border: 0; background: #e8d9cc; color: #000000; }
+  .note { color: #52636f; font-size: 13px; margin: 4px 0 0; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
@@ -38,38 +38,39 @@
   .charts select { max-width: 100%; min-width: 0; font-size: 14px; padding: 4px 5px; }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .zoom { display: flex; gap: 4px; }
-  .zoom button { min-width: 26px; height: 24px; padding: 0 5px; font-size: 15px; line-height: 1; border: 1px solid #dccdbf; color: #7a1f2e;
+  .zoom button { min-width: 26px; height: 24px; padding: 0 5px; font-size: 15px; line-height: 1; border: 1px solid #dccdbf; color: #881928;
                  display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation; }
   .zoom .lvl { font-size: 13px; background: none; border-color: transparent; }
   .zoom button:disabled { opacity: .4; }
-  .zoom .on { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .zoom .on { background: #881928; border-color: #881928; color: #fff; }
   .zoom svg { width: 1.05em; height: 1.05em; }
   @media (max-width: 699px), (max-height: 500px) and (pointer: coarse) { .charts { grid-template-columns: minmax(0, 1fr); }
     select, .charts select { font-size: 16px; } .zoom button { min-width: 38px; height: 36px; font-size: 18px; } .zoom .lvl { font-size: 13px; } }
   .aim, .aim * { cursor: zoom-in !important; }
   #scatter.zoomed { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
-  .row label { font-size: 14px; color: #6b4a4f; }
+  .row label { font-size: 14px; color: #52636f; }
   svg { width: 100%; height: auto; display: block; }
-  svg text { font-family: -apple-system, sans-serif; fill: #4a2a2f; }
-  .bar { fill: #9aa5b8; cursor: pointer; } .bar:hover { fill: #7a1f2e; }
-  .bar.mine, .dot.mine { fill: #7a1f2e; }
-  .dot { fill: #6f86ad; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
-  .dot:hover, .dot.sel { fill: #7a1f2e; stroke: #2b1519; }
-  .grid { stroke: #e6d6c8; } .axis { stroke: #b9a595; } .med { stroke: #b9a595; stroke-dasharray: 4 4; }
+  svg text { font-family: -apple-system, sans-serif; fill: #590713; }
+  .bar { fill: #a0b4b5; cursor: pointer; } .bar:hover { fill: #881928; }
+  .bar.mine, .dot.mine { fill: #881928; }
+  .dot { fill: #52636f; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
+  .dot:hover, .dot.sel { fill: #881928; stroke: #000000; }
+  .grid { stroke: #e6d6c8; } .axis { stroke: #a0b4b5; } .med { stroke: #a0b4b5; stroke-dasharray: 4 4; }
   .num { paint-order: stroke; stroke: #fffaf2; stroke-width: 3px; stroke-linejoin: round; }
   .lead { stroke: #a58d80; stroke-width: .8; }
   #pick { min-height: 19px; font-size: 14px; margin-top: 4px; }
-  #rev { margin-top: 12px; padding-top: 8px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #rev { margin-top: 12px; padding-top: 8px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -119,7 +120,7 @@
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Charts rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Charts rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);

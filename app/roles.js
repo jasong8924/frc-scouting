@@ -281,7 +281,7 @@ window.ScoutScan = {
       c.textContent = '.tabs { justify-content: flex-end; }' +
         '.subtabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #dccdbf; }' +
         '.subtabs a, .subtabs b { padding: 10px 14px; margin-bottom: -2px; font-size: 16px; text-align: center; text-decoration: none; border-bottom: 4px solid transparent; }' +
-        '.subtabs a { color: #6b4a4f; } .subtabs b { color: #7a1f2e; border-bottom-color: #8b2635; }' +
+        '.subtabs a { color: #52636f; } .subtabs b { color: #881928; border-bottom-color: #881928; }' +
         '@media (max-width: 600px) { .subtabs a, .subtabs b { flex: 1 1 auto; padding: 10px 6px; font-size: 15px; } }';
       document.head.appendChild(c);
     }
@@ -298,7 +298,7 @@ window.ScoutScan = {
     // The group's own pages, above the title
     let row = document.querySelector('nav.subtabs'); const list = mine ? inGroup(mine) : [], h1 = document.querySelector('h1');
     if (list.length < 2 || !h1) { if (row) row.remove(); return; }
-    if (!row) { row = document.createElement('nav'); row.className = 'subtabs'; h1.before(row); }
+    if (!row) { row = document.createElement('nav'); row.className = 'subtabs'; (h1.closest('.head') || h1).before(row); }
     row.setAttribute('aria-label', GROUPS[mine][0]); row.textContent = '';
     for (const k of list) tab(row, PAGES[k][0], PAGES[k][1], k === cur, true);
   }

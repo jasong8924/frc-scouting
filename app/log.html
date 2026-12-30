@@ -10,33 +10,34 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Scan Station Log</title>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f0e6; color: #2b1519; }
-  a.back { color: #7a1f2e; text-decoration: none; font-size: 17px; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f0e6; color: #000000; }
+  a.back { color: #881928; text-decoration: none; font-size: 17px; }
   h1 { margin: 10px 0 4px; font-size: 22px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 14px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 14px; }
   #filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-  #filters button { padding: 8px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #b9a595; background: #fffaf2; color: #5a3a3f; }
-  #filters button.on { background: #7a1f2e; color: #fff; border-color: #7a1f2e; font-weight: bold; }
+  #filters button { padding: 8px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #a0b4b5; background: #fffaf2; color: #590713; }
+  #filters button.on { background: #881928; color: #fff; border-color: #881928; font-weight: bold; }
   #tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   #q { flex: 1; min-width: 220px; padding: 9px; font-size: 16px; border-radius: 6px; border: 0; }
   #tools button { padding: 9px 14px; font-size: 15px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; color: #7a5a5f; font-weight: normal; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #d8c6b8; position: sticky; top: 0; background: #f7f0e6; }
+  th { text-align: left; color: #52636f; font-weight: normal; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #d8c6b8; position: sticky; top: 0; background: #f7f0e6; }
   td { padding: 6px 8px; border-bottom: 1px solid #efe3d6; vertical-align: top; }
-  td.t { color: #8a6a6f; font-family: ui-monospace, monospace; font-size: 12px; white-space: nowrap; }
-  td.ev { color: #8a6a6f; font-size: 12px; white-space: nowrap; }
+  td.t { color: #52636f; font-family: ui-monospace, monospace; font-size: 12px; white-space: nowrap; }
+  td.ev { color: #52636f; font-size: 12px; white-space: nowrap; }
   td.what { font-weight: bold; white-space: nowrap; }
   td.why { color: #b45309; font-size: 13px; }
-  td.raw { color: #8a6a6f; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
-  td.msg { color: #7a5a5f; }
+  td.raw { color: #52636f; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+  td.msg { color: #52636f; }
   .tag { display: inline-block; font-size: 11px; font-weight: bold; padding: 1px 7px; border-radius: 4px; min-width: 70px; text-align: center; }
   .ok { background: #166534; color: #dcfce7; } .pit { background: #6d28d9; color: #ede9fe; }
   .upd { background: #b45309; color: #ffedd5; } .dup { background: #854d0e; color: #fef9c3; }
-  .sus { background: #a16207; color: #fff; }    .disc { background: #d8c6b8; color: #4a2a2f; }
+  .sus { background: #a16207; color: #fff; }    .disc { background: #d8c6b8; color: #590713; }
   .info { background: #1f2937; color: #9ca3af; }
-  #empty { color: #8a6a6f; padding: 30px 0; text-align: center; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #empty { color: #52636f; padding: 30px 0; text-align: center; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
@@ -56,7 +57,7 @@
 </table>
 <div id="empty" style="display:none">Nothing to show.</div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station Log rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station Log rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 // Reads the log the Scan Station keeps on this device (same browser storage).
 const $ = id => document.getElementById(id);

@@ -16,38 +16,38 @@ window.ScanTable = function (o) {
   .scanlist .wrap { overflow: auto; max-height: 85vh; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; margin-bottom: 14px; }
   .scanlist table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
   .scanlist th, .scanlist td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #efe3d6; }
-  .scanlist th { position: sticky; top: 0; background: #f3eadf; color: #6b4a4f; font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; z-index: 2; }
-  .scanlist th.on { color: #2b1519; } .scanlist th.on::after { content: ' \\25BC'; font-size: 10px; } .scanlist th.on.asc::after { content: ' \\25B2'; }
+  .scanlist th { position: sticky; top: 0; background: #f3eadf; color: #52636f; font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; z-index: 2; }
+  .scanlist th.on { color: #000000; } .scanlist th.on::after { content: ' \\25BC'; font-size: 10px; } .scanlist th.on.asc::after { content: ' \\25B2'; }
   .scanlist th.l, .scanlist td.l { text-align: left; }
   /* team + match stay put while swiping sideways */
   .scanlist th:nth-child(1), .scanlist td:nth-child(1) { position: sticky; left: 0; background: #f3eadf; text-align: left; font-weight: bold; z-index: 1; box-sizing: border-box; width: 72px; min-width: 72px; max-width: 72px; }
   .scanlist th:nth-child(2), .scanlist td:nth-child(2) { position: sticky; left: 72px; background: #f3eadf; z-index: 1; }
   .scanlist th:nth-child(1), .scanlist th:nth-child(2) { z-index: 3; }
   .scanlist tr.r { cursor: pointer; } .scanlist tr.r:hover td, .scanlist tr.r.open td { background: #efe3d6; }
-  .scanlist tr.r:focus-visible { outline: 2px solid #7a1f2e; outline-offset: -2px; }
-  .scanlist tr.off td { color: #a08d8f; }
+  .scanlist tr.r:focus-visible { outline: 2px solid #881928; outline-offset: -2px; }
+  .scanlist tr.off td { color: #52636f; }
   .scanlist td.txt { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
   .scanlist tr.det td { position: static; width: auto; max-width: none; padding: 0; text-align: left; white-space: normal; font-weight: normal; background: #fffaf2; }
   .scanlist .scan { position: sticky; left: 0; box-sizing: border-box; width: var(--w, 100%); padding: 10px 12px; }
   .scanlist h2 { font-size: 17px; margin: 12px 0 6px; }
-  .scanlist .none { color: #7a5a5f; font-size: 13px; margin: 6px 0 14px; }
+  .scanlist .none { color: #52636f; font-size: 13px; margin: 6px 0 14px; }
   .scanlist .tag { display: inline-block; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 4px; min-width: 72px; text-align: center; }
-  .scanlist .COUNTED { background: #166534; color: #dcfce7; } .scanlist .REPLACED { background: #d8c6b8; color: #4a2a2f; }
+  .scanlist .COUNTED { background: #166534; color: #dcfce7; } .scanlist .REPLACED { background: #d8c6b8; color: #590713; }
   .scanlist .REMOVED { background: #7f1d1d; color: #fee2e2; } .scanlist .SUSPECT { background: #a16207; color: #fff; }
   .scanlist .WAITING { background: #1e3a8a; color: #dbeafe; }
-  .scanlist .meta { color: #7a5a5f; font-size: 13px; }
+  .scanlist .meta { color: #52636f; font-size: 13px; }
   .scanlist .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; margin: 8px 0; }
   .scanlist .fgrid .f { min-width: 0; }
-  .scanlist .fgrid .fl { font-size: 11px; color: #8a6a6f; text-transform: uppercase; letter-spacing: .03em; }
-  .scanlist .fgrid .fv { font-size: 15px; color: #2b1519; font-weight: bold; overflow-wrap: anywhere; }
+  .scanlist .fgrid .fl { font-size: 11px; color: #52636f; text-transform: uppercase; letter-spacing: .03em; }
+  .scanlist .fgrid .fv { font-size: 15px; color: #000000; font-weight: bold; overflow-wrap: anywhere; }
   .scanlist .fgrid .f.wide { grid-column: 1 / -1; }
-  .scanlist .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #fff; color: #2b1519; border: 1px solid #b9a595; border-radius: 4px; }
+  .scanlist .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #fff; color: #000000; border: 1px solid #a0b4b5; border-radius: 4px; }
   .scanlist .fgrid input.bad { border-color: #ef4444; }
   .scanlist .why { color: #b45309; font-size: 13px; }
-  .scanlist .raw { color: #8a6a6f; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 6px 0; }
+  .scanlist .raw { color: #52636f; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; margin: 6px 0; }
   .scanlist .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .scanlist .acts button { font-size: 15px; padding: 8px 12px; margin: 0; border-radius: 6px; border: 0; cursor: pointer; } .scanlist .acts button:disabled { opacity: .5; cursor: default; }
-  .scanlist .b-remove { background: #7f1d1d; color: #fff; } .scanlist .b-restore { background: #8b2635; color: #fff; }
+  .scanlist .b-remove { background: #7f1d1d; color: #fff; } .scanlist .b-restore { background: #881928; color: #fff; }
   .scanlist .b-count { background: #166534; color: #fff; }
   .scanlist .acts select { width: auto; font-size: 14px; padding: 6px; border-radius: 6px; border: 0; }
   @media (max-width: 600px) { .scanlist table { font-size: 14px; } .scanlist th, .scanlist td { padding: 8px 7px; } }`;

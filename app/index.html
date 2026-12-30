@@ -9,65 +9,66 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>WatchDawg FRC Scouting App</title>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f0e6; color: #2b1519; }
-  a.btn { display: block; padding: 20px; margin: 12px 0; background: #7a1f2e; color: #fff;
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f0e6; color: #000000; }
+  a.btn { display: block; padding: 20px; margin: 12px 0; background: #881928; color: #fff;
           text-decoration: none; border-radius: 12px; font-size: 20px; }
   .sub { font-size: 14px; color: #bbb; margin-top: 4px; }
   h1 { margin-bottom: 0; }
-  #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #7a1f2e; text-decoration: underline; cursor: pointer; }
-  a.btn.settings { background: #fffaf2; color: #7a1f2e; border: 2px solid #7a1f2e; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
-  a.btn.settings .sub { color: #6b4a4f; }
+  #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #881928; text-decoration: underline; cursor: pointer; }
+  a.btn.settings { background: #fffaf2; color: #881928; border: 2px solid #881928; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
+  a.btn.settings .sub { color: #52636f; }
   #dataLink { margin-top: 24px; }
   #head { display: flex; align-items: center; gap: 12px; }
   #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
-  #authBox { background: #fffaf2; border: 2px solid #7a1f2e; border-radius: 12px; padding: 12px 14px; margin: 10px 0 6px; }
+  #authBox { background: #fffaf2; border: 2px solid #881928; border-radius: 12px; padding: 12px 14px; margin: 10px 0 6px; }
   #authBox.out { border-color: #dc2626; }
   #authRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   #authRow #signout { margin: 0; flex: none; }
-  #who { font-size: 15px; color: #2b1519; }
+  #who { font-size: 15px; color: #000000; }
   #who.in { text-align: right; line-height: 1.35; overflow-wrap: anywhere; }
-  #who .lbl { color: #7a5a5f; font-size: 13px; } #who .em { font-weight: bold; font-size: 14px; } #who .rl { color: #7a5a5f; } #authBox.out #who { color: #dc2626; font-weight: bold; }
-  #authBox label { display: block; margin: 8px 0 2px; font-size: 13px; color: #555; }
-  #authBox input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px; border: 1px solid #999; border-radius: 6px; }
-  #authBox button { font-size: 16px; padding: 9px 16px; border-radius: 6px; border: 0; background: #7a1f2e; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
-  #authBox button.alt { background: #e8d9cc; color: #5a1822; }
-  #authBox details { margin-top: 10px; font-size: 14px; color: #555; } #authBox summary { cursor: pointer; }
+  #who .lbl { color: #52636f; font-size: 13px; } #who .em { font-weight: bold; font-size: 14px; } #who .rl { color: #52636f; } #authBox.out #who { color: #dc2626; font-weight: bold; }
+  #authBox label { display: block; margin: 8px 0 2px; font-size: 13px; color: #52636f; }
+  #authBox input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px; border: 1px solid #a0b4b5; border-radius: 6px; }
+  #authBox button { font-size: 16px; padding: 9px 16px; border-radius: 6px; border: 0; background: #881928; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
+  #authBox button.alt { background: #e8d9cc; color: #590713; }
+  #authBox details { margin-top: 10px; font-size: 14px; color: #52636f; } #authBox summary { cursor: pointer; }
   #authBox .pw { position: relative; } #authBox .pw input { padding-right: 68px; }
-  #authBox .pw .eye { position: absolute; right: 0; top: 0; bottom: 0; margin: 0; padding: 0 14px; background: none; color: #7a1f2e; font-size: 14px; }
-  #signupForm { font-size: 14px; color: #555; } #signupForm b { font-size: 16px; color: #2b1519; }
+  #authBox .pw .eye { position: absolute; right: 0; top: 0; bottom: 0; margin: 0; padding: 0 14px; background: none; color: #881928; font-size: 14px; }
+  #signupForm { font-size: 14px; color: #52636f; } #signupForm b { font-size: 16px; color: #000000; }
   .req { color: #b91c1c; font-weight: bold; } .reqNote { font-size: 13px; margin-top: 6px; }
-  #authBox label.tick { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 2px; padding: 4px 0; font-size: 15px; color: #2b1519; cursor: pointer; }
-  #authBox label.tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #7a1f2e; }
-  .pwLink { color: #7a1f2e; font-size: 14px; }
+  #authBox label.tick { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 2px; padding: 4px 0; font-size: 15px; color: #000000; cursor: pointer; }
+  #authBox label.tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #881928; }
+  .pwLink { color: #881928; font-size: 14px; }
   #authBox input.wrong { border: 2px solid #b91c1c; background: #fef2f2; padding: 8px; } #authBox .pw input.wrong { padding-right: 67px; }
   #authBox input.wrong:focus { outline: 2px solid #f3b4b4; outline-offset: 0; }
   .wrongMsg { color: #b91c1c; font-size: 14px; margin-top: 4px; }
   #suWebsite { position: absolute; left: -9999px; }
   .count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: #b45309; color: #fff; font-size: 14px; }
-  #authMsg { font-size: 14px; margin-top: 8px; } #authMsg.bad { color: #b91c1c; } #authMsg.ok { color: #15803d; }
-  #saved { font-size: 14px; color: #555; margin: 4px 0 0; }
+  #authMsg { font-size: 14px; margin-top: 8px; } #authMsg.bad { color: #b91c1c; } #authMsg.ok { color: #166534; }
+  #saved { font-size: 14px; color: #52636f; margin: 4px 0 0; }
   #saved.off { color: #fde68a; background: #451a03; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
-  #saved a { color: #7a1f2e; }
+  #saved a { color: #881928; }
   #evAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 9; align-items: center; justify-content: center; padding: 20px; }
   #evAsk.show { display: flex; }
-  #evBox { background: #fffaf2; border: 3px solid #8b2635; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
-  #evBox h2 { margin: 0 0 4px; font-size: 22px; } #evSub { font-size: 15px; color: #6b4a4f; margin-bottom: 14px; }
-  #evBox .grp { font-size: 13px; color: #7a5a5f; margin: 14px 0 6px; }
-  #evBox .pick { display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; font-size: 17px; border-radius: 10px; border: 1px solid #dccdbf; background: #fff; color: #2b1519; cursor: pointer; }
-  #evBox .pick small { display: block; font-size: 13px; color: #7a5a5f; margin-top: 2px; }
-  #evBox .pick.top { background: #8b2635; border-color: #8b2635; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
-  #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #7a1f2e; text-decoration: underline; font-size: 15px; cursor: pointer; }
+  #evBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #evBox h2 { margin: 0 0 4px; font-size: 22px; } #evSub { font-size: 15px; color: #52636f; margin-bottom: 14px; }
+  #evBox .grp { font-size: 13px; color: #52636f; margin: 14px 0 6px; }
+  #evBox .pick { display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; font-size: 17px; border-radius: 10px; border: 1px solid #dccdbf; background: #fff; color: #000000; cursor: pointer; }
+  #evBox .pick small { display: block; font-size: 13px; color: #52636f; margin-top: 2px; }
+  #evBox .pick.top { background: #881928; border-color: #881928; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
+  #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #881928; text-decoration: underline; font-size: 15px; cursor: pointer; }
   #evBar { display: none; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; padding: 10px 14px; background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; }
-  #evBar.show { display: flex; } #evBar .lbl { font-size: 13px; color: #7a5a5f; } #evBar b { display: block; font-size: 16px; color: #2b1519; overflow-wrap: anywhere; } #evBar.none b { color: #b45309; }
-  #evBar button { flex: none; font-size: 15px; padding: 8px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #5a1822; cursor: pointer; }
+  #evBar.show { display: flex; } #evBar .lbl { font-size: 13px; color: #52636f; } #evBar b { display: block; font-size: 16px; color: #000000; overflow-wrap: anywhere; } #evBar.none b { color: #b45309; }
+  #evBar button { flex: none; font-size: 15px; padding: 8px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #590713; cursor: pointer; }
   #progress { display: block; visibility: hidden; margin: 8px 0 4px; }  /* space kept so the page height never jumps (iOS scroll bug) */
   #progress.on { visibility: visible; }
   #progress.gone { display: none; }
   #progress .track { height: 10px; background: #e5e5e5; border-radius: 5px; overflow: hidden; }
   #progress .fill { height: 100%; width: 0; background: #16a34a; border-radius: 5px; transition: width .4s linear; }
-  #progress .label { font-size: 13px; color: #555; margin-top: 4px; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dcc9bb; color: #888; font-size: 12px; }
+  #progress .label { font-size: 13px; color: #52636f; margin-top: 4px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -123,7 +124,7 @@
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
 <div id="more"><a href="help.html">Quick Tour</a><button type="button" id="darkBtn"></button></div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // pass a setup link through to the scan page
   if (location.search) {

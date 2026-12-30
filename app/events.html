@@ -18,64 +18,65 @@
 <script src="offline.js"></script>
 <script src="roles.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
-  a { color: #7a1f2e; text-decoration: none; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
   h1 { margin: 10px 0 2px; font-size: 22px; }
   h2 { margin: 0 0 4px; font-size: 18px; }
-  .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; }
+  select { font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; }
   #event { flex: 1 1 220px; }
-  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #2b1519; }
-  .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
+  button { font-size: 16px; padding: 9px 14px; border-radius: 6px; border: 0; background: #e8d9cc; color: #000000; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
   .card { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 14px; margin: 14px 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-  .row label { font-size: 14px; color: #6b4a4f; }
+  .row label { font-size: 14px; color: #52636f; }
   svg { width: 100%; height: auto; display: block; }
-  svg text { font-family: -apple-system, sans-serif; fill: #4a2a2f; }
-  .bar { fill: #9aa5b8; cursor: pointer; } .bar:hover { fill: #7a1f2e; }
-  .bar.mine, .dot.mine { fill: #7a1f2e; }
-  .dot { fill: #6f86ad; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
-  .dot:hover, .dot.sel { fill: #7a1f2e; stroke: #2b1519; }
-  .grid { stroke: #e6d6c8; } .axis { stroke: #b9a595; } .med { stroke: #b9a595; stroke-dasharray: 4 4; }
+  svg text { font-family: -apple-system, sans-serif; fill: #590713; }
+  .bar { fill: #a0b4b5; cursor: pointer; } .bar:hover { fill: #881928; }
+  .bar.mine, .dot.mine { fill: #881928; }
+  .dot { fill: #52636f; fill-opacity: .8; stroke: #fffaf2; stroke-width: 1.5; cursor: pointer; }
+  .dot:hover, .dot.sel { fill: #881928; stroke: #000000; }
+  .grid { stroke: #e6d6c8; } .axis { stroke: #a0b4b5; } .med { stroke: #a0b4b5; stroke-dasharray: 4 4; }
   #pick { min-height: 22px; font-size: 15px; margin-top: 6px; }
-  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #8a6a6f; font-size: 12px; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-  .nav .home { color: #7a1f2e; text-decoration: none; font-size: 16px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
-  .tabs a { background: #fffaf2; color: #7a1f2e; }
-  .tabs b { background: #8b2635; border-color: #8b2635; color: #fff; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
   .whoLine { text-align: right; }
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
   .ev { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
-  .ev.cur { border: 2px solid #8b2635; }
-  .ev.done { background: #ece4da; border-color: #d3c6b8; color: #6f5a5e; }
-  .ev.done .nm { color: #6f5a5e; }
-  .pill.doneP { background: #9a8a8d; }
-  .ev.done .links a { background: #f4eee7; color: #6f5a5e; }
+  .ev.cur { border: 2px solid #881928; }
+  .ev.done { background: #ece4da; border-color: #d3c6b8; color: #52636f; }
+  .ev.done .nm { color: #52636f; }
+  .pill.doneP { background: #52636f; }
+  .ev.done .links a { background: #f4eee7; color: #52636f; }
   .ev .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .ev .nm { font-weight: 600; font-size: 16px; }
-  .ev .meta { color: #7a5a5f; font-size: 14px; margin: 2px 0 8px; }
-  .pill { background: #8b2635; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+  .ev .meta { color: #52636f; font-size: 14px; margin: 2px 0 8px; }
+  .pill { background: #881928; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; }
   .links a { padding: 6px 12px; border-radius: 999px; border: 1px solid #dccdbf; background: #fff; font-size: 14px; }
   .adm { display: none; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
   .isAdmin .adm { display: flex; }
   .form { display: none; margin-top: 8px; }
   .form.open { display: grid; gap: 6px; }
-  .form input { font-size: 16px; padding: 8px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; }
-  .form label { font-size: 13px; color: #6b4a4f; }
+  .form input { font-size: 16px; padding: 8px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; width: 100%; box-sizing: border-box; }
+  .form label { font-size: 13px; color: #52636f; }
   .teamsLine { font-size: 14px; margin-top: 8px; }
-  .teamsLine button { background: none; border: 0; padding: 4px 0; font-size: 14px; color: #7a1f2e; text-decoration: underline; }
+  .teamsLine button { background: none; border: 0; padding: 4px 0; font-size: 14px; color: #881928; text-decoration: underline; }
   .tlist { display: none; margin-top: 6px; font-size: 14px; columns: 220px; } .tlist.open { display: block; }
-  .form textarea { font: 16px ui-monospace, monospace; padding: 8px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; width: 100%; box-sizing: border-box; min-height: 130px; }
-  button.main { background: #8b2635; color: #fff; }
+  .form textarea { font: 16px ui-monospace, monospace; padding: 8px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; width: 100%; box-sizing: border-box; min-height: 130px; }
+  button.main { background: #881928; color: #fff; }
   #addBox { display: none; }
   .isAdmin #addBox { display: block; }
 </style>
+<link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -103,7 +104,7 @@
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Events rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#7a1f2e;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scouting Events rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);

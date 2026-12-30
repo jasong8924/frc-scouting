@@ -10,16 +10,16 @@
 
   function build() {
     const css = el('style');
-    css.textContent = '.tpBtn { font: inherit; font-size: 16px; padding: 9px 26px 9px 10px; border-radius: 6px; border: 1px solid #cdb8a8; background: #fff; color: #2b1519; text-align: left; position: relative;' +
+    css.textContent = '.tpBtn { font: inherit; font-size: 16px; padding: 9px 26px 9px 10px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; text-align: left; position: relative;' +
       ' overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; margin: 0; min-width: 0; }' +
-      '.tpBtn::after { content: "\\25BE"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: #7a5a5f; }' +
+      '.tpBtn::after { content: "\\25BE"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: #52636f; }' +
       '#tpBack { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 20; } #tpBack.show { display: block; }' +
-      '#tpBox { box-sizing: border-box; display: flex; flex-direction: column; width: min(520px, calc(100% - 20px)); margin: 10px auto 0; padding: 12px; background: #fffaf2; border: 2px solid #8b2635; border-radius: 12px; }' +
-      '#tpTop { display: flex; gap: 8px; } #tpIn { flex: 1; min-width: 0; box-sizing: border-box; font: inherit; font-size: 18px; padding: 11px; border: 1px solid #cdb8a8; border-radius: 8px; background: #fff; color: #2b1519; }' +
-      '#tpX { font: inherit; font-size: 16px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; background: #e8d9cc; color: #5a1822; cursor: pointer; }' +
-      '#tpList { overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; } #tpList .grp { font-size: 13px; color: #7a5a5f; padding: 10px 6px 4px; }' +
-      '#tpList .opt { padding: 11px 10px; font-size: 16px; color: #2b1519; border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; } #tpList .opt small { display: block; font-size: 13px; color: #7a5a5f; }' +
-      '#tpList .opt.at { background: #f0e0d2; } #tpList .opt[aria-selected=true] { font-weight: 600; } #tpList .none { padding: 14px 10px; color: #7a5a5f; font-size: 15px; }';
+      '#tpBox { box-sizing: border-box; display: flex; flex-direction: column; width: min(520px, calc(100% - 20px)); margin: 10px auto 0; padding: 12px; background: #fffaf2; border: 2px solid #881928; border-radius: 12px; }' +
+      '#tpTop { display: flex; gap: 8px; } #tpIn { flex: 1; min-width: 0; box-sizing: border-box; font: inherit; font-size: 18px; padding: 11px; border: 1px solid #a0b4b5; border-radius: 8px; background: #fff; color: #000000; }' +
+      '#tpX { font: inherit; font-size: 16px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; background: #e8d9cc; color: #590713; cursor: pointer; }' +
+      '#tpList { overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; } #tpList .grp { font-size: 13px; color: #52636f; padding: 10px 6px 4px; }' +
+      '#tpList .opt { padding: 11px 10px; font-size: 16px; color: #000000; border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; } #tpList .opt small { display: block; font-size: 13px; color: #52636f; }' +
+      '#tpList .opt.at { background: #f0e0d2; } #tpList .opt[aria-selected=true] { font-weight: 600; } #tpList .none { padding: 14px 10px; color: #52636f; font-size: 15px; }';
     document.head.append(css);
     box = el('div'); box.id = 'tpBack';
     const panel = el('div'), top = el('div'), x = el('button', '', 'Cancel'); panel.id = 'tpBox'; top.id = 'tpTop'; x.id = 'tpX'; x.type = 'button';
