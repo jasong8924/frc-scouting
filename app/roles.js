@@ -248,7 +248,7 @@ window.ScoutScan = {
   function state() {
     if (!hasSavedLogin()) return { who: 'out', roles: [] };
     const c = cached();
-    return c ? { who: 'in', roles: c.roles, email: c.email } : { who: 'unknown', roles: [] };
+    return c ? { who: 'in', roles: c.roles, email: c.email, team: c.team } : { who: 'unknown', roles: [] };
   }
   // May this device show the page? Signed out: only the Scan Station (scans wait on the device until someone signs in).
   function can(page) {
@@ -331,7 +331,14 @@ window.ScoutScan = {
     box.appendChild(t); box.appendChild(a);
     if (!old) (document.querySelector('.nav') || document.body).after(box);
   }
-  function apply() { renderTabs(); guard(); try { if (window.onScoutRoles) window.onScoutRoles(); } catch (e) {} }
+  // "Signed in: name@x.org (scanner) · Team 1712". Written again when the role or team arrives.
+  let whoArgs = null;
+  function showWho(el, email, roles) {
+    whoArgs = [el, email, roles];
+    const s = cached() || {}, mine = (s.email || '').toLowerCase() === (email || '').toLowerCase(), r = roles || (mine ? s.roles : null);
+    el.textContent = 'Signed in: ' + email + (r ? ' (' + (r.join(', ') || 'no role') + ')' : '') + (mine && s.team ? ' \u00B7 Team ' + s.team : '');
+  }
+  function apply() { if (whoArgs && whoArgs[0].textContent.startsWith('Signed in: ')) showWho(...whoArgs); renderTabs(); guard(); try { if (window.onScoutRoles) window.onScoutRoles(); } catch (e) {} }
 
   // Look up this login's roles and keep them on the device (works offline from then on)
   async function refresh() {
@@ -343,10 +350,14 @@ window.ScoutScan = {
       const { data } = await sb.auth.getSession();
       if (!data.session) { clear(); apply(); return; }
       if (window.Scout2FA && window.Scout2FA.go()) return;
+      const team = sb.rpc('my_team', {}, { get: true }).then(r => r.error ? undefined : r.data, () => undefined);
       const { data: roles, error } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
       if (error || !roles) return;
       if (!roles.length && window.Scout2FA && await window.Scout2FA.setup(sb)) return;
-      save({ uid: data.session.user.id, email: data.session.user.email, roles: roles.map(x => x.role) });
+      // The login's team, shown beside its role. If it can't be read, keep the one this device knew.
+      const was = cached(), t = await team;
+      save({ uid: data.session.user.id, email: data.session.user.email, roles: roles.map(x => x.role),
+        team: t !== undefined ? t : was && was.uid === data.session.user.id && was.team || null });
       apply();
     } catch (e) {}
   }
@@ -379,7 +390,7 @@ window.ScoutScan = {
   };
   window.ScoutTeams = ScoutTeams;
 
-  window.ScoutRoles = { can, canTab, limited, state, apply, refresh, save, clear, hasSavedLogin, PAGES, ORDER, GROUPS, inGroup };
+  window.ScoutRoles = { showWho, can, canTab, limited, state, apply, refresh, save, clear, hasSavedLogin, PAGES, ORDER, GROUPS, inGroup };
   const start = () => { if (window.Scout2FA && window.Scout2FA.go()) return; apply(); refresh(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.addEventListener('pageshow', e => { if (e.persisted) apply(); });

@@ -80,7 +80,7 @@ If someone never got their email, open **User Admin** and click **Email a passwo
 It sends the **Reset password** email, and using the link also confirms the address. It works for a forgotten
 password too.
 
-**Email the app link** (also on **User Admin**, and offered right after you add a login) sends someone the app's address with your server filled in,
+**Email the app link** (also on **User Admin**, and part of **Add Login and Email the Link** when you add one) sends someone the app's address with your server filled in,
 without changing their password. It uses the **Magic link** email, so replace that template first:
 
 - Subject: `Your link to the scouting app`

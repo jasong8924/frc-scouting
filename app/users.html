@@ -107,8 +107,8 @@
       <label>Role<select id="nRole"></select></label>
       <label>Team number<input id="nTeam" type="text" inputmode="numeric" maxlength="5" autocomplete="off"></label>
       <label id="nEventL">Scans at<select id="nEvent"></select></label>
-      <div class="note">It works right away. Tell them the password; after you add the login, a button here emails them the link to the app.</div>
-      <button class="act" id="nGo" type="submit">Add Login</button>
+      <div class="note">It works right away. The email has the link to the app but not the password, so tell them that yourself.</div>
+      <button class="act" id="nGo" type="submit">Add Login and Email the Link</button><button class="act alt" id="nOnly" type="submit">Add Without Emailing</button>
     </form>
   </details>
   <details><summary>Sign-up link for other teams</summary>
@@ -246,28 +246,33 @@ function setupAdd() {
   $('nRole').onchange = () => { $('nEventL').style.display = scans($('nRole').value) ? '' : 'none'; };
 }
 $('addForm').onsubmit = async e => {
-  e.preventDefault();
+  e.preventDefault(); const mail = !(e.submitter && e.submitter.id === 'nOnly'); let made = '';
   const role = $('nRole').value, email = $('nEmail').value.trim(), team = $('nTeam').value.trim();
   if (team && !validTeam(team)) { msg('Enter the team number, like 1712.', true); return; }
   if (role === 'admin' && !await adminGate(email, 'Add ' + email + ' as an admin?', ADMIN_CAN, 'Yes, Add Admin')) return;
-  $('newBox').style.display = 'none';                         // the last login's email button
-  if (await run([$('nGo')], async () => {
-    const made = (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
+  $('newBox').style.display = 'none';                         // "try again" from the last login
+  if (await run([$('nGo'), $('nOnly')], async () => {
+    made = (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
       name: $('nName').value, role, event: scans(role) && $('nEvent').value || null })).message;
     if (!team || +team === dbTeam) return made;
     const { error } = await sb.rpc('set_user_team', { p_email: email, p_team: +team });
-    return made + (error ? ", but its team number wasn't saved (" + error.message + '). Set it in the list below.' : ', for team ' + team);
+    return made += (error ? ", but its team number wasn't saved (" + error.message + '). Set it in the list below.' : ', for team ' + team);
   })) {
     for (const k of ['nEmail', 'nPass', 'nName']) $(k).value = '';
     $('nTeam').value = dbTeam || '';
-    $('addBox').open = false; offerLink(email);
+    $('addBox').open = false;
+    if (!mail) return;
+    const b = $('nGo'); b.disabled = true; msg(made + '. Emailing the link...');
+    const why = await mailLink(email); b.disabled = false;
+    msg(made + '. ' + (why ? "But the link wasn't emailed. " + why : linkSent(email)), !!why);
+    if (why) offerLink(email);
   }
 };
-// Right after a login is added: a button that emails its owner the link to the app (never the password)
+// The login was added but its email didn't go out: a button to try again
 function offerLink(email) {
   const box = $('newBox'), t = document.createElement('div'), n = document.createElement('div'), b = document.createElement('button'), no = document.createElement('button');
   t.className = 'email'; t.textContent = email;
-  n.className = 'note'; n.style.marginBottom = '0'; n.textContent = 'Email them the link to the app? The password is not in the email, so tell them that yourself.';
+  n.className = 'note'; n.style.marginBottom = '0'; n.textContent = 'This login was added, but the link to the app wasn\'t emailed. Try again?';
   b.type = no.type = 'button'; b.className = 'act'; b.textContent = 'Email the App Link'; no.className = 'act alt'; no.textContent = 'Not Now';
   no.onclick = () => { box.style.display = 'none'; };
   b.onclick = async () => { if (await sendAppLink(email, b)) box.style.display = 'none'; };
@@ -310,16 +315,20 @@ function emailButton(u) {
 // Emails the setup link (the app's address with this server filled in). The password doesn't change.
 // It goes out as Supabase's Magic link email, whose template holds the setup link instead of a sign-in
 // link (setup guide, step 4b), so it comes from the team's mail server like the others.
+async function mailLink(email) {                              // what went wrong, or '' when it was sent
+  let error; try { ({ error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })); } catch (x) { error = x; }
+  if (!error) return '';
+  if (error.status === 429) return 'Too many emails were sent just now. Wait a minute and try again.';
+  if (/signups? not allowed/i.test(error.message) || ['otp_disabled', 'signup_disabled'].includes(error.code))
+    return email + " hasn't confirmed its address yet. Use Email a password link instead: that connects their device too.";
+  return "Couldn't send the email: " + error.message;
+}
+const linkSent = email => 'App link sent to ' + email + '. If it doesn\'t arrive, have them check their junk folder.';
 async function sendAppLink(email, b) {                        // true when it was sent
   b.disabled = true; msg('Sending...');
-  let error; try { ({ error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })); } catch (x) { error = x; }
-  b.disabled = false;
-  if (!error) msg('App link sent to ' + email + '. If it doesn\'t arrive, have them check their junk folder.');
-  else if (error.status === 429) msg('Too many emails were sent just now. Wait a minute and try again.', true);
-  else if (/signups? not allowed/i.test(error.message) || ['otp_disabled', 'signup_disabled'].includes(error.code))
-    msg(email + " hasn't confirmed its address yet. Use Email a password link instead: that connects their device too.", true);
-  else msg("Couldn't send the email: " + error.message, true);
-  return !error;
+  const why = await mailLink(email); b.disabled = false;
+  msg(why || linkSent(email), !!why);
+  return !why;
 }
 function linkButton(u) {
   const b = document.createElement('button');

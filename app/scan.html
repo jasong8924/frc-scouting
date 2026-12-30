@@ -449,8 +449,8 @@ function render() {
   else                   { c.className = 'on';   c.textContent = '\u25CF Online'; }
   const a = $('auth');
   a.className = !signedInAs ? 'out' : (canUpload() ? 'in' : 'noup');
-  a.textContent = signedInAs ? 'Signed in: ' + signedInAs + (myRoles !== null ? ' (' + roleName() + ')' : '')
-                             : 'Not signed in: tap to sign in on the start page';
+  if (signedInAs) window.ScoutRoles.showWho(a, signedInAs, myRoles);
+  else a.textContent = 'Not signed in: tap to sign in on the start page';
   const known = events.some(e => e.event_key === cfg.event);
   const ev = $('evt');
   if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b>'; }

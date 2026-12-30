@@ -134,7 +134,7 @@ async function start() {
   sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
   const { data } = await sb.auth.getSession();
   if (!data.session) { msg('Sign in on the start page to see events.', true); return; }
-  $('who').textContent = 'Signed in: ' + data.session.user.email;
+  window.ScoutRoles.showWho($('who'), data.session.user.email);
   const { data: roles } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
   isAdmin = (roles || []).some(r => r.role === 'admin');
   document.body.classList.toggle('isAdmin', isAdmin);

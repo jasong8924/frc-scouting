@@ -177,7 +177,7 @@ async function start() {
     sb.from('events').select('event_key, name, start_date, end_date').order('start_date', { ascending: true }).order('event_key', { ascending: true })
   ]);
   const r = (roles || []).map(x => x.role);
-  $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + (r.join(', ') || 'no role') + ')';
+  window.ScoutRoles.showWho($('who'), data.session.user.email, r);
   canEdit = r.includes('strategy') || r.includes('admin');
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   views = t;

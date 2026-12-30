@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| not yet numbered | 2026-12-30 | **Team number beside the signed-in email and role**, on the start page and in the "Signed in" line of every page that has one. All of those lines now show the role too |
+| not yet numbered | 2026-12-30 | **User Admin**: **Add Login and Email the Link** does both in one tap. **Add Without Emailing** is beside it, for shared logins with no real mailbox. If the email fails, the login is still added and a button offers to try again |
 | not yet numbered | 2026-12-30 | **User Admin**: making or removing an admin takes two steps: type the login's email, then a last yes. The same goes for adding a login as admin, and for disabling, enabling or deleting an admin. Every other role change asks once first (before, one tap changed it) |
 | not yet numbered | 2026-12-30 | **User Admin**: **Delete account** on every login but your own, after a warning. The login, its roles and its note are gone for good; its scans stay, and its email can sign up again (**Disable** stops that). The audit log records who deleted it. Database: `sql/upgrade-delete-login.sql`; Edge Function `accounts` updated |
 | not yet numbered | 2026-12-30 | **User Admin**: the search box finds logins by team number too, both the login's team and the team its owner signed up with |

@@ -131,11 +131,7 @@ async function start() {
   sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
   const { data } = await sb.auth.getSession();
   if (!data.session) { $('login').style.display = 'block'; $('email').value = cfg.email || ''; return; }
-  $('who').textContent = 'Signed in: ' + data.session.user.email;
-  sb.from('user_roles').select('role').eq('user_id', data.session.user.id).then(({ data: roles }) => {
-    const r = (roles || []).map(x => x.role).join(', ') || 'no role';
-    $('who').textContent = 'Signed in: ' + data.session.user.email + ' (' + r + ')';
-  });
+  window.ScoutRoles.showWho($('who'), data.session.user.email);
   $('login').style.display = 'none';
   await loadSetup();
 }
