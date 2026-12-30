@@ -228,17 +228,18 @@ async function load(quiet) {
 
 // overall numbers only: the medians added up (as on Match Plan), and how many matches that's based on
 function overall(t) {
-  const med = cols.filter(isMedian), words = new Set(med.map(c => c.split('_').pop()));      // all "..._fuel": "Total fuel"
+  const med = cols.filter(isMedian), words = new Set(med.map(c => c.split('_').pop()));      // all "..._fuel": "Median fuel per match"
   const s = stats[t], has = s ? med.filter(c => s[c] != null) : [];
-  return { name: 'Total' + (words.size === 1 ? ' ' + [...words][0] : ''), any: med.length > 0,
+  return { name: 'Median ' + (words.size === 1 ? [...words][0] : 'total') + ' per match', any: med.length > 0,
            total: has.length ? +has.reduce((a, c) => a + +s[c], 0).toFixed(1) : null, matches: s ? s.matches : null };
 }
 function facts(t) {
   if (!stats[t]) return 'No scans at this event';
   const o = overall(t), out = [];
   if (o.any) out.push(o.name + ' <b>' + (o.total ?? '–') + '</b>');
-  if (o.matches != null) out.push('<b>' + o.matches + '</b> match' + (+o.matches === 1 ? '' : 'es'));
-  return out.join(' · ');
+  const m = o.matches == null ? '' : o.matches + ' match' + (+o.matches === 1 ? '' : 'es');
+  if (m) out.push('<span style="white-space:nowrap">' + (o.any ? '(' + m + ')' : m) + '</span>');
+  return out.join(' ');
 }
 
 function draw() {
