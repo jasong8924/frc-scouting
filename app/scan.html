@@ -898,8 +898,6 @@ async function loadTeam() {
   const { data } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
   if (data?.team_number) {
     try { localStorage.setItem('teamInfo', JSON.stringify({ number: data.team_number, name: data.team_name || '' })); } catch {}
-    const t = 'Team ' + data.team_number + (data.team_name ? ' ' + data.team_name : '') + ' Scan Station';
-    $('title').textContent = t; document.title = t;
   }
 }
 

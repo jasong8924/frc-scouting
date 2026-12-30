@@ -75,7 +75,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="charts"></nav></div>
 <div id="who" class="note whoLine"></div>
-<h1 id="title">Charts</h1>
+<h1 id="title">Team Charts</h1>
 <div class="sub" id="sub"></div>
 
 <div id="msg"></div>
@@ -180,7 +180,6 @@ async function loadSetup() {
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   statsView = t.stats_view;
   [myTeam] = await Promise.all([ScoutTeams.mine(sb, t.team_number), ScoutTeams.load(sb)]);
-  if (t.team_number) $('title').textContent = 'Team ' + t.team_number + (t.team_name ? ' ' + t.team_name : '') + ' Charts';
   if (!statsView) { msg("No stats view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
   const sel = $('event'); sel.innerHTML = '<option value="*">All competitions</option>';
   for (const e of ev || []) {
