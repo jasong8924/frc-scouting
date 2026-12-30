@@ -15,10 +15,11 @@
   .sub { font-size: 14px; color: #bbb; margin-top: 4px; }
   h1 { margin-bottom: 0; }
   #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #881928; text-decoration: underline; cursor: pointer; } #more #darkBtn { text-decoration: none; }
-  a.btn.settings { background: #fffaf2; color: #881928; border: 2px solid #881928; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
+  a.btn.settings { background: #fffaf2; color: #881928; border: 2px solid #881928; font-size: 17px; padding: 14px 20px; }
   a.btn.scout { background: #fffaf2; color: #881928; border: 2px solid #881928; padding: 18px; }      /* no login needed: set apart from the app's own buttons */
   a.btn.settings .sub, a.btn.scout .sub { color: #52636f; }
-  #dataLink { margin-top: 24px; }
+  /* a wider gap above the admin buttons; Advanced Settings takes it for a login without User Admin */
+  #usersLink, #usersLink[style*="none"] + #dataLink { margin-top: 30px; }
   #head { display: flex; align-items: center; gap: 12px; }
   #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
   #authBox { background: #fffaf2; border: 2px solid #881928; border-radius: 12px; padding: 12px 14px; margin: 10px 0 6px; }
