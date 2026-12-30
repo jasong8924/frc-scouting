@@ -92,6 +92,7 @@
   </table>
 </details>
 <div id="msg"></div>
+<div id="newBox" class="box" style="display:none"></div>
 <div id="main" style="display:none">
   <div id="waitBox" style="display:none"><h2>Waiting for approval</h2><div id="waitList"></div></div>
   <details id="addBox"><summary>Add a login</summary>
@@ -102,7 +103,7 @@
       <label>Role<select id="nRole"></select></label>
       <label>Team number<input id="nTeam" type="text" inputmode="numeric" maxlength="5" autocomplete="off"></label>
       <label id="nEventL">Scans at<select id="nEvent"></select></label>
-      <div class="note">It works right away. Give the email and password to whoever will use it.</div>
+      <div class="note">It works right away. Tell them the password; after you add the login, a button here emails them the link to the app.</div>
       <button class="act" id="nGo" type="submit">Add Login</button>
     </form>
   </details>
@@ -216,6 +217,7 @@ $('addForm').onsubmit = async e => {
   const role = $('nRole').value, email = $('nEmail').value.trim(), team = $('nTeam').value.trim();
   if (team && !validTeam(team)) { msg('Enter the team number, like 1712.', true); return; }
   if (role === 'admin' && !confirm('Make ' + email + ' an admin?\n\nAdmins can change everything, including other logins.')) return;
+  $('newBox').style.display = 'none';                         // the last login's email button
   if (await run([$('nGo')], async () => {
     const made = (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
       name: $('nName').value, role, event: scans(role) && $('nEvent').value || null })).message;
@@ -225,9 +227,19 @@ $('addForm').onsubmit = async e => {
   })) {
     for (const k of ['nEmail', 'nPass', 'nName']) $(k).value = '';
     $('nTeam').value = dbTeam || '';
-    $('addBox').open = false;
+    $('addBox').open = false; offerLink(email);
   }
 };
+// Right after a login is added: a button that emails its owner the link to the app (never the password)
+function offerLink(email) {
+  const box = $('newBox'), t = document.createElement('div'), n = document.createElement('div'), b = document.createElement('button'), no = document.createElement('button');
+  t.className = 'email'; t.textContent = email;
+  n.className = 'note'; n.style.marginBottom = '0'; n.textContent = 'Email them the link to the app? The password is not in the email, so tell them that yourself.';
+  b.type = no.type = 'button'; b.className = 'act'; b.textContent = 'Email the App Link'; no.className = 'act alt'; no.textContent = 'Not Now';
+  no.onclick = () => { box.style.display = 'none'; };
+  b.onclick = async () => { if (await sendAppLink(email, b)) box.style.display = 'none'; };
+  box.replaceChildren(t, n, b, no); box.style.display = '';
+}
 $('suCopy').onclick = async () => {
   try { await navigator.clipboard.writeText($('suLink').value); msg('Sign-up link copied'); }
   catch { $('suLink').select(); msg('Copy the selected link', true); }
@@ -265,19 +277,23 @@ function emailButton(u) {
 // Emails the setup link (the app's address with this server filled in). The password doesn't change.
 // It goes out as Supabase's Magic link email, whose template holds the setup link instead of a sign-in
 // link (setup guide, step 4b), so it comes from the team's mail server like the others.
+async function sendAppLink(email, b) {                        // true when it was sent
+  b.disabled = true; msg('Sending...');
+  let error; try { ({ error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })); } catch (x) { error = x; }
+  b.disabled = false;
+  if (!error) msg('App link sent to ' + email + '. If it doesn\'t arrive, have them check their junk folder.');
+  else if (error.status === 429) msg('Too many emails were sent just now. Wait a minute and try again.', true);
+  else if (/signups? not allowed/i.test(error.message) || ['otp_disabled', 'signup_disabled'].includes(error.code))
+    msg(email + " hasn't confirmed its address yet. Use Email a password link instead: that connects their device too.", true);
+  else msg("Couldn't send the email: " + error.message, true);
+  return !error;
+}
 function linkButton(u) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.textContent = 'Email the app link';
   b.onclick = async () => {
     if (!confirm('Email ' + u.email + ' the link to the app?\n\nIt connects their device to this server. They sign in with the password they already have.\n\nIf you emailed them a password link they haven\'t used yet, that one stops working.')) return;
-    b.disabled = true; msg('Sending...');
-    let error; try { ({ error } = await sb.auth.signInWithOtp({ email: u.email, options: { shouldCreateUser: false } })); } catch (x) { error = x; }
-    b.disabled = false;
-    if (!error) msg('App link sent to ' + u.email + '. If it doesn\'t arrive, have them check their junk folder.');
-    else if (error.status === 429) msg('Too many emails were sent just now. Wait a minute and try again.', true);
-    else if (/signups? not allowed/i.test(error.message) || ['otp_disabled', 'signup_disabled'].includes(error.code))
-      msg(u.email + " hasn't confirmed its address yet. Use Email a password link instead: that connects their device too.", true);
-    else msg("Couldn't send the email: " + error.message, true);
+    await sendAppLink(u.email, b);
   };
   return b;
 }
