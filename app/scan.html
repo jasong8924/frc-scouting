@@ -87,6 +87,7 @@
   .hint { font-size: 13px; color: #52636f; margin-top: 6px; }
   .okpit { background: #6d28d9 !important; border-color: #6d28d9 !important; color: #fff; font-weight: bold; }
   .upd { background: #b45309 !important; border-color: #b45309 !important; }
+  #evtRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; } #evtDates { font-size: 15px; color: #52636f; } #evtDates:empty { display: none; }
   #evt b { color: #166534; } #evt.warn b { color: #b45309; } #evt.off b { color: #b91c1c; text-decoration: line-through; }
   #auth { display: block; font-size: 13px; color: #52636f; text-align: right; text-decoration: none; }
   #conn { margin: 0; padding: 2px 12px; font-size: 16px; font-weight: bold; border-radius: 999px; border: 2px solid; background: transparent; cursor: pointer; }
@@ -111,7 +112,7 @@
   #askType { display: flex; gap: 10px; } #askTeamIn { flex: 1; min-width: 0; font-size: 20px; padding: 12px; border: 1px solid #a0b4b5; border-radius: 10px; }
   #askTeamGo { margin: 0; padding: 12px 14px; border-radius: 10px; border: 0; background: #881928; color: #fff; }
   #askTeamErr { color: #b91c1c; font-size: 15px; margin-top: 8px; }
-  #evChange { display: none; margin: 0 0 0 4px; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
+  #evChange { display: none; margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
   #evAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 9; align-items: center; justify-content: center; padding: 20px; }
   #evAsk.show { display: flex; }
   #evBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
@@ -129,7 +130,7 @@
   #stErr { color: #b91c1c; font-size: 16px; font-weight: bold; margin-top: 10px; } #stErr:empty { display: none; }
   #stSave { background: #881928; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
   #stLater { background: none; border: 0; color: #881928; text-decoration: underline; font-size: 15px; }
-  #camLink { width: 100%; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px 0; padding: 12px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
+  #camLink { width: fit-content; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px auto; padding: 12px 22px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
   /* Pop-up for each scan: stays on screen however far down the page is scrolled, and never takes a tap */
   #pop { display: none; position: fixed; z-index: 9; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
          padding: 14px 18px 16px; border-radius: 16px; text-align: center; color: #fff; background: #166534; border: 3px solid #fff; box-shadow: 0 10px 34px rgba(43,21,25,.45); pointer-events: none; }
@@ -163,14 +164,14 @@
 <h1 id="title">Scan Station</h1>
 <div id="paneScan" role="tabpanel" aria-labelledby="tabScan">
 <div id="status">Ready: scan a QR code</div>
-<button id="camLink" type="button" tabindex="-1" style="display:none">Scan With This Phone's Camera</button>
+<button id="camLink" type="button" tabindex="-1" style="display:none">Scan With Device Camera</button>
 <script>window.onScoutRoles = () => { const r = window.ScoutRoles, ok = r.state().who === 'in' && r.can('cam'); document.getElementById('camLink').style.display = ok ? 'block' : 'none'; if (!ok && window.stationCam) stationCam.close(); };</script>
 <div id="bar">
   <span>Saved: <b id="nSaved">0</b></span>
   <span>Pending: <b id="nPending">0</b></span>
   <button id="conn" type="button" title="Tap to switch between online and offline"></button>
   <button id="snd" type="button" tabindex="-1" title="Beep for each scan"></button>
-  <span><span id="evt"></span> <button id="evChange" type="button" tabindex="-1">Change</button></span>
+  <span><span id="evt"></span><span id="evtRow"><span id="evtDates"></span><button id="evChange" type="button" tabindex="-1">Change</button></span></span>
 </div>
 <details id="secEvent" class="sec" style="margin-top:0">
   <summary>Station <span id="sumEvent" class="sumv"></span></summary>
@@ -460,6 +461,8 @@ function render() {
          ev.querySelector('b').textContent = eventTitle(cfg.event);
          if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' \u00B7 ' + rosterOf(cfg.event).length + ' teams' : ' \u00B7 no team list: teams not checked'); }
   if (!signedInAs) ev.className = 'off';
+  const now = events.find(e => e.event_key === cfg.event);   // (an older saved roles.js has no when())
+  $('evtDates').textContent = now && ScoutEvents.when ? ScoutEvents.when(now) : '';
   lsTitle();
   $('evChange').style.display = picks() ? 'inline-block' : 'none';
   $('sumEvent').textContent = cfg.station || 'no station name'; $('sumEvent').className = 'sumv' + (cfg.station ? '' : ' bad');
@@ -1306,7 +1309,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
 setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-// ---- Scanning with this phone's camera (camera.js): each code goes through handleScan like any other ----
+// ---- Scanning with this device's camera (camera.js): each code goes through handleScan like any other ----
 window.stationCam = window.ScoutCamera ? ScoutCamera({ store, onCode: handleScan,
   onOther: raw => { flash('err', 'Not a scouting code'); logRow([['tag disc', 'NOT SCOUTING'], ['raw', raw]], { label: 'NOT SCOUTING', cls: 'disc', what: '', why: 'not a scouting code', raw }); },
   asking: () => ['ask', 'evAsk', 'stAsk'].some(id => $(id).classList.contains('show')) }) : null;

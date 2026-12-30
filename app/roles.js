@@ -109,12 +109,16 @@ window.ScoutEvents = {
   at() { return ScoutEvents._get('myEvent', '') || (ScoutEvents._get('cfg', {}) || {}).event || ''; },
   view(all) { return all && ScoutEvents._get('viewAll', false) ? '*' : ScoutEvents._get('viewEvent', '') || ScoutEvents.at(); },
   setView(ev) { ScoutEvents._set('viewAll', ev === '*'); if (ev !== '*') ScoutEvents._set('viewEvent', ev || ''); },
+  // An event's dates in words: Mar 5 \u2013 Mar 7, 2027 (nothing if they aren't set)
+  when(e) {
+    const day = d => new Date(d + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return !e.start_date ? '' : day(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + day(e.end_date) : '') + ', ' + e.start_date.slice(0, 4);
+  },
   // The list of events to pick from (start page and Scan Station): this weekend's first, or what's coming up.
   // o: events, current, sub(any on now), pick(event, isOnNow, noQuestion), all, tab (reachable with the Tab key), extra: [text, action]
   fillPicker(list, o) {
     const today = ScoutEvents.day(), done = e => (e.end_date || e.start_date || '9999') < today; list.innerHTML = '';
-    const day = d => new Date(d + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
-    const when = e => !e.start_date ? '' : day(e.start_date) + (e.end_date && e.end_date !== e.start_date ? ' \u2013 ' + day(e.end_date) : '') + ', ' + e.start_date.slice(0, 4);
+    const when = ScoutEvents.when;
     const grp = t => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; list.appendChild(d); };
     const button = (cls, text) => { const b = document.createElement('button'); b.type = 'button'; if (!o.tab) b.tabIndex = -1; b.className = cls; b.textContent = text; return b; };
     const add = (e, top, free) => {      // free: no 'not on this weekend' question

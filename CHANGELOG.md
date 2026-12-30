@@ -11,6 +11,8 @@ is updated to match.
 |---|---|---|
 | Next | 2026-12-30 | **Events**: Add an event is folded up at the bottom of the page. Tap it to open it. |
 | Next | 2026-12-30 | **Team Overview**: the rank no longer follows a Matches sort on Statistics, which could put every team at #1. It uses median teleop fuel instead, also when Statistics is sorted by a column where high is bad. Ties are marked. |
+| Next | 2026-12-30 | **Scan Station**: the camera button says **Scan With Device Camera**, since it works on phones, tablets and computers. It is no longer the full width of the page. |
+| Next | 2026-12-30 | **Scan Station**: the event's dates show under its name. |
 | 2.76 | 2026-12-30 | **Team Stats** and **Strategy**: one **Event** list above the tabs, for every page in the group. Opening Team Overview no longer switches Statistics and Charts off **All competitions**. |
 | 2.76 | 2026-12-30 | **Scan Station**: the phone camera is no longer marked "test". |
 | 2.76 | 2026-12-30 | **Team Overview**: the team list shows only teams at the picked event: those on its posted team list, plus any scanned there |
