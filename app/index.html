@@ -304,8 +304,8 @@
         if (at > 0) em.append(st.email.slice(0, at), document.createElement('wbr'), st.email.slice(at)); else em.textContent = st.email;
       }
       const roles = st.roles && st.roles.length ? st.roles.join(', ') : st.who === 'unknown' ? '' : 'no role';
-      if (roles) line('rl', roles);
-      if (st.team) line('rl', 'Team ' + st.team);
+      const both = [st.team ? 'Team ' + st.team : '', roles].filter(Boolean).join(' - ');
+      if (both) line('rl', both);
       const p = document.createElement('a'); p.className = 'pwLink'; p.href = 'password.html'; p.textContent = 'Change Password';
       line('', ''); w.lastChild.appendChild(p);
       if (window.Scout2FA && (st.roles.includes('admin') || Scout2FA.on())) {      // two-factor sign-in is for admins

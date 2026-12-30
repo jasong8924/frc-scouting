@@ -331,12 +331,13 @@ window.ScoutScan = {
     box.appendChild(t); box.appendChild(a);
     if (!old) (document.querySelector('.nav') || document.body).after(box);
   }
-  // "Signed in: name@x.org (scanner) · Team 1712". Written again when the role or team arrives.
+  // "Signed in: name@x.org (Team 1712 - scanner)". Written again when the role or team arrives.
   let whoArgs = null;
   function showWho(el, email, roles) {
     whoArgs = [el, email, roles];
     const s = cached() || {}, mine = (s.email || '').toLowerCase() === (email || '').toLowerCase(), r = roles || (mine ? s.roles : null);
-    el.textContent = 'Signed in: ' + email + (r ? ' (' + (r.join(', ') || 'no role') + ')' : '') + (mine && s.team ? ' \u00B7 Team ' + s.team : '');
+    const both = [mine && s.team ? 'Team ' + s.team : '', r ? r.join(', ') || 'no role' : ''].filter(Boolean).join(' - ');
+    el.textContent = 'Signed in: ' + email + (both ? ' (' + both + ')' : '');
   }
   function apply() { if (whoArgs && whoArgs[0].textContent.startsWith('Signed in: ')) showWho(...whoArgs); renderTabs(); guard(); try { if (window.onScoutRoles) window.onScoutRoles(); } catch (e) {} }
 
