@@ -78,8 +78,6 @@
   #lsMsg { display: none; padding: 12px; border-radius: 10px; margin: 8px 0; } #lsMsg.bad { display: block; background: #450a0a; color: #fecaca; } #lsMsg.ok { display: block; background: #14532d; color: #dcfce7; }
   #lsNote { font-size: 13px; color: #52636f; margin: 6px 0; } #lsNote.old { color: #b45309; font-weight: bold; }
   details { margin-top: 20px; background: #fffaf2; padding: 12px; border-radius: 8px; }
-  details.sec { margin-top: 12px; } details.sec > summary { font-size: 18px; cursor: pointer; }
-  .sumv { font-size: 14px; color: #52636f; margin-left: 8px; } .sumv.bad { color: #b91c1c; font-weight: bold; }
   details details { background: #fffaf2; }
   label { display: block; margin: 8px 0 2px; font-size: 14px; }
   input[type=text], input[type=password] { width: 100%; padding: 8px; font-size: 16px; box-sizing: border-box; }
@@ -122,6 +120,8 @@
   #evBox .pick small { display: block; font-size: 13px; color: #52636f; margin-top: 2px; }
   #evBox .pick.top { background: #881928; border-color: #881928; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
   #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #881928; text-decoration: underline; font-size: 15px; cursor: pointer; }
+  #stRow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; } #stRow label { margin: 0; font-size: 16px; white-space: nowrap; }
+  #stRow input { flex: 1; min-width: 0; max-width: 320px; border: 1px solid #a0b4b5; border-radius: 8px; } #stRow input.bad { border: 2px solid #b91c1c; }
   #stAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 11; align-items: center; justify-content: center; padding: 20px; }
   #stAsk.show { display: flex; }
   #stBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
@@ -173,11 +173,7 @@
   <button id="snd" type="button" tabindex="-1" title="Beep for each scan"></button>
   <span><span id="evt"></span><span id="evtRow"><span id="evtDates"></span><button id="evChange" type="button" tabindex="-1">Change</button></span></span>
 </div>
-<details id="secEvent" class="sec" style="margin-top:0">
-  <summary>Station <span id="sumEvent" class="sumv"></span></summary>
-  <label>Station name</label><input type="text" id="cfgStation" placeholder="e.g. pit-ipad">
-  <div class="hint">Pick the event at the top of this page (Change). If an admin tied this login to one event on the User Admin page, it always uses that one. The station name labels this device's scans (e.g. "Team 1712 iPad"). It is required: nothing can be scanned without one.</div>
-</details>
+<div id="stRow"><label for="cfgStation">Station name</label><input type="text" id="cfgStation" tabindex="-1" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="e.g. Team 1712 iPad"></div>
 <div id="stats">
   <div><span class="lbl">This device:</span><span id="statDev"></span></div>
   <div><span class="lbl" id="statDbLbl">In database:</span><span id="statDb">sign in to see</span></div>
@@ -465,7 +461,7 @@ function render() {
   $('evtDates').textContent = now && ScoutEvents.when ? ScoutEvents.when(now) : '';
   lsTitle();
   $('evChange').style.display = picks() ? 'inline-block' : 'none';
-  $('sumEvent').textContent = cfg.station || 'no station name'; $('sumEvent').className = 'sumv' + (cfg.station ? '' : ' bad');
+  $('cfgStation').className = cfg.station ? '' : 'bad';
 }
 function flash(cls, msg) {
   const s = $('status'); s.className = cls; s.textContent = msg;
@@ -887,8 +883,10 @@ $('cfgStation').addEventListener('change', () => {
   const v = $('cfgStation').value.trim();
   if (v && !v.includes(',')) { setStation(v); return; }
   $('cfgStation').value = cfg.station || '';               // can't be cleared, and a scan isn't a name
-  flash('err', v ? 'NOT saved: that was a scan. Tap outside the name box and scan it again' : 'The station name can\'t be blank');
+  flash('err', v ? 'NOT saved: that was a scan. Scan it again' : 'The station name can\'t be blank');
 });
+// Enter saves the name and gives the keyboard back to the scanner, so the next scan can't land in the box
+$('cfgStation').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('cfgStation').blur(); refocus(); } });
 // first = page just opened: scans wait for this, so nothing is saved under an old event.
 // Later changes wait their turn behind scans already made, which stay with the event they were scanned at.
 async function loadEvents(first) {
@@ -1242,7 +1240,6 @@ function refocus() {
 }
 document.addEventListener('click', () => setTimeout(refocus, 0));
 $('scan').addEventListener('blur', () => setTimeout(refocus, 100));
-document.querySelectorAll('details.sec').forEach(d => d.addEventListener('toggle', refocus));
 
 $('conn').addEventListener('click', () => {
   cfg.offline = !cfg.offline; store.set('cfg', cfg);
