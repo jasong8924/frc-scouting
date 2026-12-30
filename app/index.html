@@ -14,7 +14,7 @@
           text-decoration: none; border-radius: 12px; font-size: 20px; }
   .sub { font-size: 14px; color: #bbb; margin-top: 4px; }
   h1 { margin-bottom: 0; }
-  #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #881928; text-decoration: underline; cursor: pointer; }
+  #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #881928; text-decoration: underline; cursor: pointer; } #more #darkBtn { text-decoration: none; }
   a.btn.settings { background: #fffaf2; color: #881928; border: 2px solid #881928; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
   a.btn.settings .sub { color: #52636f; }
   #dataLink { margin-top: 24px; }
@@ -123,7 +123,7 @@
 <a class="btn" id="strategyLink" href="plan.html">Strategy<div class="sub">Match Planning and the Picklist</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
-<div id="more"><a href="help.html">Quick Tour</a><button type="button" id="darkBtn"></button></div>
+<div id="more"><a href="help.html">Quick Tour</a><button type="button" id="darkBtn" class="switch" role="switch" aria-checked="false">Dark mode <i></i></button></div>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.73 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // pass a setup link through to the scan page
@@ -337,8 +337,8 @@
   };
   applyButtons();
 
-  $('darkBtn').textContent = ScoutTheme.dark ? 'Use light mode' : 'Use dark mode';
-  $('darkBtn').onclick = () => ScoutTheme.set(!ScoutTheme.dark);
+  $('darkBtn').setAttribute('aria-checked', ScoutTheme.dark);
+  $('darkBtn').onclick = () => { $('darkBtn').setAttribute('aria-checked', !ScoutTheme.dark); setTimeout(() => ScoutTheme.set(!ScoutTheme.dark), 160); };     // let it slide, then redraw the page
 
   function connect() {
     sb = null;

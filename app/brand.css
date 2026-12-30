@@ -14,6 +14,16 @@ html.dark details.sec { border: 1px solid #74303a; }
 /* Home on the pages without the row of buttons (Quick Tour, passwords, 2FA) */
 .nav .home, body > a.home { display: inline-block; padding: 6px 14px; border: 1px solid #dccdbf; border-radius: 999px; background: #fffaf2; color: #881928; font-size: 14px; text-decoration: none; }
 html.dark .nav .home, html.dark body > a.home { background: #000000; color: #f3a9b3; border-color: #74303a; }
+/* On/off switch (dark mode, on the start page) */
+button.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 6px; background: none; border: 0; color: #881928; font-size: 15px; text-decoration: none; cursor: pointer; }
+button.switch i { position: relative; width: 46px; height: 26px; flex: none; border-radius: 999px; background: #52636f; transition: background .15s; }
+button.switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; transition: left .15s; }
+button.switch[aria-checked=true] i { background: #881928; } button.switch[aria-checked=true] i::after { left: 23px; }
+html.dark button.switch { color: #f3a9b3; background: none; border: 0; } html.dark button.switch[aria-checked=true] i { background: #c2495a; }
+@media (prefers-reduced-motion: reduce) { button.switch i, button.switch i::after { transition: none; } }
+/* A long event name must not push its list off the side of a phone */
+select { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) { #event { max-width: 100%; } }
 /* Buttons a page leaves to the browser */
 :where(button) { background: #e8d9cc; color: #590713; border: 0; border-radius: 6px; }
 table { font-variant-numeric: tabular-nums; }
