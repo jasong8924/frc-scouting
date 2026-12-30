@@ -201,6 +201,9 @@ people you recognize. **Decline** deletes the login, and that email can sign up 
 data, and its email can't sign up again. Its scans stay, and **Enable** puts it back as it was.
 **Delete account** (on any login but your own) removes it for good. Its scans stay, but that email can sign up again.
 
+Changing a role asks first. Giving or taking away **admin** (or adding, disabling, enabling or deleting an admin)
+takes two steps: type the login's email, then a last yes.
+
 **Add a note** on any login or sign-up keeps a reminder about it, such as a team number that doesn't match
 what they signed up with. Only admins see notes.
 
