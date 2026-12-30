@@ -1,6 +1,6 @@
 # Team setup guide
 
-About 20 minutes. You need a computer, a mentor's email, and your scouting app's QR format.
+About 30 minutes. You need a computer, a mentor's email, a free GitHub account, and your scouting app's QR format.
 
 Your team's data lives in **your own** free Supabase account. Nobody else, including the
 people who host the app, can see it.
@@ -58,7 +58,7 @@ Skip this if admins will set everyone's password on **User Admin**. Signed-in pe
 own password (start page > **Change Password**) without it.
 
 **The templates below are a manual step.** `install.sql` and app updates don't touch them, so paste them into
-the Supabase dashboard yourself. You need the sign-up link for `CODE`, so finish step 6 and sign in to the app first.
+the Supabase dashboard yourself. You need the sign-up link for `CODE`, so finish steps 6 and 8 and sign in to the app first.
 
 1. **Authentication** > **Emails** > **SMTP Settings**: enter your own mail server. Do this before the templates: on
    the Free plan, projects created since June 3, 2026 can't edit them while using Supabase's built-in email.
@@ -140,7 +140,7 @@ select setup_team(1712, 'Dawgma', 'mentor@yourteam.org');      -- makes this use
 select * from list_roles();                                       -- check
 ```
 
-Then sign in to the app and add everyone else under **User Admin**. In SQL, roles can also be
+Then put up your copy of the app (step 8), sign in, and add everyone else under **User Admin**. In SQL, roles can also be
 changed with `select grant_role('email', 'scout_lead');` and `select revoke_role('email', 'scout_lead');`
 
 ## 7. Describe your QR format
@@ -216,15 +216,29 @@ partner team, give the event its own login so it can't scan anywhere else:
 That login always scans to its own event, and can only add or fix scans there. It can see scans and stats from every event, but not any Picklist or team notes. Partner
 scouts must make their QR codes with the same scouting app and format as yours.
 
-## 8. Connect your devices
+## 8. Put up your copy of the app and connect your devices
 
-If `app/config.js` is filled in for your web address, skip this step: devices only need that address, and the
-start page doesn't show the **Server** box. Without it:
+The app at `jasong8924.github.io/frc-scouting` always connects to Dawgma's database, so another team needs its own
+copy. On GitHub it's free:
+
+1. Open the [frc-scouting repo](https://github.com/jasong8924/frc-scouting) and click **Fork**.
+2. In your fork, open **Settings** > **Pages**. Choose **Deploy from a branch**, branch **main**, folder **/ (root)**,
+   and **Save**. After a minute or two it shows your address, such as `https://yourteam.github.io/frc-scouting/`.
+3. In Supabase, open **Project Settings** > **API Keys** and copy the **Project URL** and the **publishable** key.
+   Never use the `secret` or `service_role` key.
+4. In your fork, edit `app/config.js`: set `SITE` to your address (keep the `/` at the end), and `url` and `key` to the
+   two values from Supabase. Commit the change.
+
+Devices then need only your address: open it and sign in. To update later, click **Sync fork** and keep your own
+`app/config.js`.
+
+**Without `app/config.js`** (it's empty, or `SITE` doesn't match your address), the start page shows a **Server** box
+and each device has to be connected:
 
 1. In Supabase: **Project Settings** > **API Keys**. Copy the **Project URL** and the
    **publishable** (or anon) key. Never use the `secret` or `service_role` key.
 2. Open the app's start page, open **Server**, paste both and tap **Save Server**. (Once signed in as a scout lead or admin, they live under **Advanced Settings**.)
-   Under **Setup Link**, check the address other devices will use (your Netlify address, or a
+   Under **Setup Link**, check the address other devices will use (your web address, or a
    PC's network address like `http://192.168.1.31:8000/`, never `localhost`), then tap
    **Copy Setup Link** (or **Email It**). On a plain `http://` address the browser won't copy,
    so the link is shown on screen to copy by hand.
@@ -237,8 +251,8 @@ start page doesn't show the **Server** box. Without it:
 The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code reader
 (usually a Bluetooth or USB scanner that types into the page like a keyboard).
 
-1. Open the setup link on the scan station. It opens the start page with the server filled
-   in; sign in there with the scanning login (the `scanner` role).
+1. Open your app's address (or the setup link, if you use one) on the scan station and sign in with the scanning
+   login (the `scanner` role).
 2. On a phone or tablet, add the app to the Home Screen; on a PC or Mac, bookmark it.
    Always open the Scan Station from there. This keeps scans saved on the device if the
    connection drops.
@@ -264,9 +278,8 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
 - Check the top of the screen: green **Signed in: (email)** means scans upload. Red
   **NOT SIGNED IN** means scans are kept on the device and held. At the next sign-in you're
   asked whether to upload or discard them (useful if they were test scans).
-  A **viewer** login can still scan: the status box turns amber ("Scan allowed: stored on
-  this device for review") and each scan is held on the device until a scout lead or admin
-  signs in on it. Scan stations should use the **scanner** login.
+  Scan stations should use the **scanner** login. Scout leads and admins can scan too; **viewer** and
+  **strategy** logins can't open the Scan Station.
 - **Pending** counts scans waiting for a connection. They upload on their own.
 - Tap **Online** in the top bar to switch to **Offline (manual)**, e.g. on a weak signal
   that keeps timing out. Scans stay on the device (status box turns blue) until you tap it
@@ -332,7 +345,7 @@ event. That never changes where scans are saved, and going back to the start pag
 
 **Statistics** (under **Team Stats**) shows a
 rankings table for your event: tap a column to sort, or tap **All teams** and type a number or name to find one.
-Any team login can see it, including the shared viewer login, so send the setup link to the
+Any team login can see it, including the shared viewer login, so send the app's address to the
 drive team's phones. It refreshes every minute.
 
 **Team Overview** (under **Team Stats**, or tap a team on the rankings) shows one team at an event:
