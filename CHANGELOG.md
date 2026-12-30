@@ -11,6 +11,7 @@ is updated to match.
 |---|---|---|
 | Next | 2026-12-30 | **Scan Station**: the station name is locked. It shows as text, and **Change** opens a box to edit it, so it can't be typed over by accident. |
 | Next | 2026-12-30 | **Scan Station**: the Online and Sound buttons no longer stretch tall on a wide screen. |
+| Next | 2026-12-30 | **Log File Editing**: **Station** is now the last column, right after the scan date. |
 | 2.77 | 2026-12-30 | **Events**: Add an event is folded up at the bottom of the page. Tap it to open it. |
 | 2.77 | 2026-12-30 | **Team Overview**: the rank no longer follows a Matches sort on Statistics, which could put every team at #1. It uses median teleop fuel instead, also when Statistics is sorted by a column where high is bad. Ties are marked. |
 | 2.77 | 2026-12-30 | **Scan Station**: the camera button says **Scan With Device Camera**, since it works on phones, tablets and computers. It is no longer the full width of the page. |

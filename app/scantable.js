@@ -79,19 +79,18 @@ window.ScanTable = function (o) {
       value: (f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',') : (parts[f.pos - 1 + (m.greedy && f.pos > m.greedy ? extra : 0)] || '')).trim() }));
   }
 
-  // Columns for one kind of scan: team, match, status, scout, station, every scanned value, then when it was scanned
+  // Columns for one kind of scan: team, match, status, scout, every scanned value, then when it was scanned and on which Scan Station
   function columns(kind) {
     const m = o.maps()[kind], c = [{ key: 'team_number', label: 'Team', num: true, asc: true, get: s => s.team_number }];
     if (kind === 'match') c.push({ key: 'match_number', label: 'Match', num: true, asc: true, get: s => s.match_number });
     c.push({ key: '_status', label: 'Status', l: true, asc: true, get: statusOf });
     if (o.allEvents && o.allEvents()) c.push({ key: '_event', label: 'Event', l: true, asc: true, get: s => s.event_key });
     const fields = (m && m.fields || []).filter(f => f.name !== 'team_number' && f.name !== 'match_number');
-    const add = list => { for (const f of list) c.push({ key: f.name, label: f.label, num: f.type !== 'text', l: f.type === 'text', txt: f.type === 'text', asc: f.type === 'text', get: (s, v) => v[f.name] }); };
-    add(fields.filter(f => FIRST.includes(f.name)));
-    c.push({ key: '_station', label: 'Station', l: true, txt: true, asc: true, get: s => s.station });   // the device it was scanned on
-    add(fields.filter(f => !FIRST.includes(f.name)));
+    for (const f of [...fields.filter(f => FIRST.includes(f.name)), ...fields.filter(f => !FIRST.includes(f.name))])
+      c.push({ key: f.name, label: f.label, num: f.type !== 'text', l: f.type === 'text', txt: f.type === 'text', asc: f.type === 'text', get: (s, v) => v[f.name] });
     if (!fields.length) c.push({ key: '_raw', label: 'Scan', l: true, txt: true, asc: true, get: s => s.raw });
     c.push({ key: '_when', label: 'Scanned', get: order, show: s => when(s.client_ts || s.scanned_at) });
+    c.push({ key: '_station', label: 'Station', l: true, txt: true, asc: true, get: s => s.station });   // the device it was scanned on
     return c;
   }
 
@@ -120,7 +119,7 @@ window.ScanTable = function (o) {
   }
 
   function table(kind, rows, atLeast) {
-    const cols = columns(kind), by = cols.find(c => c.key === (sort[kind] || {}).col) || cols[cols.length - 1];
+    const cols = columns(kind), by = cols.find(c => c.key === (sort[kind] || {}).col) || cols.find(c => c.key === '_when');      // newest first
     const asc = by.key === (sort[kind] || {}).col ? sort[kind].asc : false;
     const wrap = document.createElement('div'); wrap.className = 'wrap'; wrap.dataset.kind = kind;
     const t = document.createElement('table'), head = t.createTHead().insertRow(), body = t.createTBody(); wrap.appendChild(t);
