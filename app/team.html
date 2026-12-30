@@ -239,17 +239,18 @@ async function show() {
   $('sub').textContent = eventKey + ' · ' + (matches.data || []).length + ' match scan' + ((matches.data || []).length === 1 ? '' : 's') +
     ' · updated ' + (window.dataTime ? window.dataTime() : new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-  // ---- summary cards, with rank on the same column the Rankings page sorts by ----
+  // ---- summary cards, with rank on the same column the Rankings page sorts by,
+  // unless that column doesn't say who is better (matches played) or a high number is bad ----
   const cards = $('cards'); cards.innerHTML = '';
   const card = (v, k, cls) => { const d = document.createElement('div'); d.className = 'card ' + (cls || '');
     d.innerHTML = '<div class="v"></div><div class="k"></div>'; d.querySelector('.v').textContent = v; d.querySelector('.k').textContent = k; cards.appendChild(d); };
   if (mine) {
     const cols = Object.keys(mine).filter(c => c !== 'event_key' && c !== 'team_number');
     const saved = store.get('statsSort', {});
-    const rankCol = cols.includes(saved.col) ? saved.col : (cols.find(c => /median|mdn/.test(c) && /teleop/.test(c)) || cols.find(c => c !== 'matches'));
+    const rankCol = cols.includes(saved.col) && !/^matches$|std|dead|penalt/.test(saved.col) ? saved.col : (cols.find(c => /median|mdn/.test(c) && /teleop/.test(c)) || cols.find(c => c !== 'matches'));
     if (rankCol) {
-      const better = rowsAll.filter(r => (+r[rankCol] || 0) > (+mine[rankCol] || 0)).length;
-      card('#' + (better + 1) + ' of ' + rowsAll.length, 'Rank by ' + label(rankCol).toLowerCase(), 'rank');
+      const v = r => +r[rankCol] || 0, better = rowsAll.filter(r => v(r) > v(mine)).length, tied = rowsAll.filter(r => v(r) === v(mine)).length > 1;
+      card('#' + (better + 1) + ' of ' + rowsAll.length, 'Rank by ' + label(rankCol).toLowerCase() + (tied ? ' (tied)' : ''), 'rank');
     }
     for (const c of cols) card(fmt(c, mine[c]) || '0', label(c));
   } else {
