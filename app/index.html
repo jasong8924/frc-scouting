@@ -16,7 +16,8 @@
   h1 { margin-bottom: 0; }
   #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #881928; text-decoration: underline; cursor: pointer; } #more #darkBtn { text-decoration: none; }
   a.btn.settings { background: #fffaf2; color: #881928; border: 2px solid #881928; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
-  a.btn.settings .sub { color: #52636f; }
+  a.btn.scout { background: #fffaf2; color: #881928; border: 2px solid #881928; padding: 18px; }      /* no login needed: set apart from the app's own buttons */
+  a.btn.settings .sub, a.btn.scout .sub { color: #52636f; }
   #dataLink { margin-top: 24px; }
   #head { display: flex; align-items: center; gap: 12px; }
   #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
@@ -115,7 +116,7 @@
 <div id="evAsk"><div id="evBox" role="dialog" aria-modal="true" aria-labelledby="evTitle"><h2 id="evTitle">Which event are you at?</h2><div id="evSub"></div><div id="evList"></div></div></div>
 <div id="saved"></div>
 <div id="progress"><div class="track"><div class="fill"></div></div><div class="label"></div></div>
-<a class="btn" id="scoutLink" href="scout.html">Scout a Match<div class="sub">Make the QR code for a match or pit visit, on any phone or tablet. No login needed.</div></a>
+<a class="btn scout" id="scoutLink" href="scout.html">Scout a Match<div class="sub">Make the QR code for a match or pit visit, on any phone or tablet. No login needed.</div></a>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">Scan QR codes, and see or fix every scan at the event</div></a>
 <a class="btn" id="seasonLink" href="events.html">Events &amp; Teams<div class="sub">The season's events, and every team with the events and matches we scouted</div></a>
 <a class="btn" id="statsLink" href="stats.html">Team Stats<div class="sub">Statistics, Charts and Team Overview</div></a>
