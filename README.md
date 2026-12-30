@@ -66,7 +66,7 @@ Scouts open `app/scout.html` at your copy's address on their phones to make QR c
 | `app/settings.html` | Old address: forwards to the start page (sign-in lives there now) |
 | `app/fix.html` | Fix a Scan: scout leads remove, restore, count or move scans |
 | `app/scantable.js` | The match and pit scan tables, with editing, shared by the Scan Station and Fix a Scan |
-| `app/camera.js` | The Scan Station's camera (test): reads QR codes with a phone's rear camera; scanner, scout_lead and admin only |
+| `app/camera.js` | The Scan Station's camera: reads QR codes with a phone's rear camera; scanner, scout_lead and admin only |
 | `app/camera.html` | Old address: forwards to the Scan Station |
 | `app/jsqr.js` | QR code reader used by the camera where the phone has none built in (jsQR, Apache 2.0) |
 | `app/log.html` | Full activity log for a Scan Station device (filter, search, download) |
