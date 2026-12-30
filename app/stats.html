@@ -26,7 +26,7 @@
   .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
   select, input[type=search], input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
-  #event { flex: 1 1 220px; } #findBtn { flex: 1 1 160px; }
+  #findBtn { flex: 1 1 160px; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
   .note { color: #52636f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
@@ -64,6 +64,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="stats"></nav></div>
 <div id="who" class="note whoLine"></div>
+<div id="evTop"><label for="event">Event</label><select id="event"></select></div>
 <h1 id="title">Team Rankings</h1>
 <div class="sub" id="sub"></div>
 
@@ -79,7 +80,6 @@
 
 <div id="main" style="display:none">
   <div id="controls">
-    <select id="event"></select>
     <select id="find"><option value="">All teams</option></select>
     <button id="refresh" type="button">Refresh</button>
   </div>

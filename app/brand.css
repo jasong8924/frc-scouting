@@ -32,6 +32,11 @@ html.dark button.switch { color: #f3a9b3; background: none; border: 0; } html.da
 /* A long event name must not push its list off the side of a phone */
 select { min-width: 0; max-width: 100%; }
 @media (max-width: 600px) { #event { max-width: 100%; } }
+/* Team Stats: one event for the whole group, above its tabs (hidden until the events are read) */
+#evTop { display: flex; align-items: center; gap: 10px; max-width: 640px; margin: 12px 0 4px; } #evTop:has(#event:empty) { display: none; }
+#evTop label { margin: 0; font-size: 16px; font-weight: 700; } #evTop select { flex: 1 1 auto; width: auto; font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background-color: #ffffff; color: #000000; }
+.note.whoLine { margin: 6px 0; }      /* same height on all three, so the list doesn't jump between tabs */
+html.dark #evTop select { border-color: #52636f; background-color: #1f2c3f; color: #ffffff; }
 /* Buttons a page leaves to the browser */
 :where(button) { background: #e8d9cc; color: #590713; border: 0; border-radius: 6px; }
 table { font-variant-numeric: tabular-nums; }

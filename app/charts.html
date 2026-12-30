@@ -25,7 +25,6 @@
   .sub { color: #52636f; font-size: 14px; margin-bottom: 8px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
   select { font-size: 15px; padding: 6px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; }
-  #event { flex: 1 1 220px; }
   button { font-size: 15px; padding: 6px 12px; border-radius: 6px; border: 0; background: #e8d9cc; color: #000000; }
   .note { color: #52636f; font-size: 13px; margin: 4px 0 0; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
@@ -76,6 +75,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="charts"></nav></div>
 <div id="who" class="note whoLine"></div>
+<div id="evTop"><label for="event">Event</label><select id="event"></select></div>
 <h1 id="title">Team Charts</h1>
 <div class="sub" id="sub"></div>
 
@@ -83,7 +83,6 @@
 
 <div id="main" style="display:none">
   <div id="controls">
-    <select id="event"></select>
     <button id="refresh" type="button">Refresh</button>
   </div>
 

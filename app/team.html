@@ -28,7 +28,7 @@
   .note { color: #52636f; font-size: 13px; margin: 6px 0; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
-  #event { flex: 1 1 220px; } #teamBtn { flex: 1 1 220px; }
+  #teamBtn { flex: 1 1 220px; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
@@ -74,6 +74,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="team"></nav></div>
 <div id="who" class="note whoLine"></div>
+<div id="evTop"><label for="event">Event</label><select id="event"></select></div>
 <h1 id="title">Team Overview</h1>
 <div class="sub" id="sub"></div>
 <div id="msg"></div>
@@ -87,8 +88,8 @@
 </div>
 
 <div id="main" style="display:none">
+  <div class="note" id="oneNote" style="display:none">All competitions is picked for Statistics and Charts. Team Overview shows one event at a time.</div>
   <div id="controls">
-    <select id="event"></select>
     <select id="team"><option value="">Pick a team...</option></select>
   </div>
   <div id="body" style="display:none">
@@ -125,6 +126,7 @@ cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
 let sb = null, ts = null, myTeam = null;
 let eventKey = params.get('event') || ScoutEvents.view();
+let keepAll = ScoutEvents.view(true) === '*';      // Statistics and Charts are on All competitions: leave them there until an event is picked here
 let team = params.get('team') || store.get('teamOverview', '');
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
@@ -140,7 +142,7 @@ function fmt(c, v) {
 }
 // keep the page address shareable: ?event=...&team=...
 function remember() {
-  ScoutEvents.setView(eventKey); store.set('teamOverview', team);
+  if (!keepAll) ScoutEvents.setView(eventKey); store.set('teamOverview', team);
   const q = new URLSearchParams(); if (eventKey) q.set('event', eventKey); if (team) q.set('team', team);
   window.history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 }
@@ -168,7 +170,8 @@ async function start() {
     sel.appendChild(o);
   }
   if (!eventKey || !(ev || []).some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(ev);
-  ScoutEvents.setView(eventKey);                                // the other pages open on it too
+  if (!keepAll) ScoutEvents.setView(eventKey);                  // the other pages open on it too
+  $('oneNote').style.display = keepAll ? '' : 'none';
   sel.value = eventKey;
   $('main').style.display = 'block';
   await loadTeams(!!params.get('team'));
@@ -315,6 +318,7 @@ async function show() {
 TeamPick('team');
 $('team').addEventListener('change', show);
 $('event').addEventListener('change', async () => {
+  keepAll = false; $('oneNote').style.display = 'none';
   eventKey = $('event').value; await loadTeams(); remember();
   if ($('team').value) show(); else { $('body').style.display = 'none'; $('title').textContent = 'Team Overview'; $('sub').textContent = ''; }
 });
