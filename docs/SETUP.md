@@ -330,7 +330,7 @@ Pick another event on any page and the others follow, so moving from Match Plann
 event. That never changes where scans are saved, and going back to the start page returns to your event.
 
 **Statistics** (under **Team Stats**) shows a
-rankings table for your event: tap a column to sort, type a team number to find it.
+rankings table for your event: tap a column to sort, or tap **All teams** and type a number or name to find one.
 Any team login can see it, including the shared viewer login, so send the setup link to the
 drive team's phones. It refreshes every minute.
 
@@ -354,7 +354,7 @@ An existing database needs `sql/upgrade-team-events.sql`.
 six robots. For an event on this weekend it opens on the match scanned most recently.
 
 **Match Planning** (under **Strategy**) puts both alliances side by side. Pick a scanned match to fill
-in the six teams, or choose them from the drop-down lists (every team scouted at the event) for
+in the six teams, or tap a slot and type a number or name (every team scouted at the event) for
 an upcoming match. It shows an expected total for each alliance (each robot's medians added up),
 every stat with the best and worst of the six marked, the chance at least one robot on each
 alliance does each yes/no task, and pit facts. The address can be shared, so one person can set

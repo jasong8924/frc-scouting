@@ -17,6 +17,7 @@
 <script src="config.js"></script>
 <script src="offline.js"></script>
 <script src="roles.js"></script>
+<script src="teampick.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
   a { color: #7a1f2e; text-decoration: none; }
@@ -37,7 +38,7 @@
   .side { flex: 1 1 300px; padding: 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center; }
   .side.red { background: #fbe3e1; border: 1px solid #e0a5a0; } .side.blue { background: #e0ebfb; border: 1px solid #9db8e8; }
   .side b { width: 42px; font-size: 14px; }
-  .side select { width: 0; flex: 1 1 0; min-width: 72px; text-align: center; text-align-last: center; }
+  .side .tpBtn { width: 0; flex: 1 1 0; min-width: 72px; text-align: center; padding-left: 6px; padding-right: 20px; }
   .score { display: flex; gap: 10px; margin: 6px 0 4px; flex-wrap: wrap; }
   .score div { flex: 1 1 0; padding: 12px; border-radius: 10px; text-align: center; }
   .score .red { background: #fbe3e1; } .score .blue { background: #e0ebfb; }
@@ -107,7 +108,7 @@
     <div class="side red"><b>Red</b><select id="r0"></select><select id="r1"></select><select id="r2"></select></div>
     <div class="side blue"><b>Blue</b><select id="b0"></select><select id="b1"></select><select id="b2"></select></div>
   </div>
-  <div class="note">Pick a scanned match to fill the teams, or choose the six teams from the lists for an upcoming match.</div>
+  <div class="note">Pick a scanned match to fill the teams, or tap a slot to look up each team for an upcoming match.</div>
   <div id="out"></div>
 </div>
 
@@ -339,6 +340,7 @@ $('event').addEventListener('change', () => {
   SLOTS.forEach(s => setSlot(s, '')); load();
 });
 $('match').addEventListener('change', () => pick($('match').value));
+SLOTS.forEach((s, i) => TeamPick(s, { clear: 'No team', label: (i < 3 ? 'Red ' : 'Blue ') + (i % 3 + 1) }));
 SLOTS.forEach(s => $(s).addEventListener('change', () => { $('match').value = ''; draw(); }));
 $('swap').addEventListener('click', () => {
   const T = teams(); SLOTS.forEach((s, i) => setSlot(s, T[(i + 3) % 6])); draw();

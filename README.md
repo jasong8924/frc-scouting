@@ -50,6 +50,7 @@ Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on thei
 | `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts |
 | `app/picks.html` | Picklist: each team's own pick order for alliance selection (strategy and admin edit) |
 | `app/picksync.js` | Keeps Picklist changes on the device and sends them when there's a connection |
+| `app/teampick.js` | Type to find a team, in place of the long team lists on Team Overview, Statistics and Match Planning |
 | `app/offline.js` | Shared by the data pages: saves what they read so they work offline (amber "showing data saved" line), or "No Data Available (Offline)" if nothing is saved |
 | `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
 | `app/teams.html` | Teams: every team, its events and the matches scouted at each (any login; admins edit names, schools, towns and notes) |

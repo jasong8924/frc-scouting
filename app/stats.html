@@ -17,6 +17,7 @@
 <script src="config.js"></script>
 <script src="offline.js"></script>
 <script src="roles.js"></script>
+<script src="teampick.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
   a { color: #7a1f2e; text-decoration: none; }
@@ -25,7 +26,7 @@
   .sub { color: #7a5a5f; font-size: 14px; margin-bottom: 12px; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
   select, input[type=search], input[type=text], input[type=password] { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
-  #event { flex: 1 1 220px; } #find { flex: 1 1 160px; }
+  #event { flex: 1 1 220px; } #findBtn { flex: 1 1 160px; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
   .note { color: #7a5a5f; font-size: 13px; margin: 6px 0 10px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
@@ -229,6 +230,7 @@ function draw() {
 }
 
 $('event').addEventListener('change', () => { eventKey = $('event').value; ScoutEvents.setView(eventKey); load(); });
+TeamPick('find', { clear: 'All teams', label: 'Show' });
 $('find').addEventListener('change', draw);
 $('refresh').addEventListener('click', load);
 $('signin').addEventListener('click', async () => {

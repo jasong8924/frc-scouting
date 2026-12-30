@@ -17,6 +17,7 @@
 <script src="config.js"></script>
 <script src="offline.js"></script>
 <script src="roles.js"></script>
+<script src="teampick.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #2b1519; }
   a { color: #7a1f2e; text-decoration: none; }
@@ -27,7 +28,7 @@
   .note { color: #7a5a5f; font-size: 13px; margin: 6px 0; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
-  #event { flex: 1 1 220px; } #team { flex: 1 1 220px; }
+  #event { flex: 1 1 220px; } #teamBtn { flex: 1 1 220px; }
   button { font-size: 16px; padding: 9px 14px; border-radius: 6px; }
   #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; }
   #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
@@ -323,6 +324,7 @@ async function show() {
   $('body').style.display = 'block';
 }
 
+TeamPick('team');
 $('team').addEventListener('change', show);
 $('event').addEventListener('change', async () => {
   eventKey = $('event').value; remember(); await loadTeams();
