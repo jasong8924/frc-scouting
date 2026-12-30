@@ -187,7 +187,8 @@ which events are marked **This weekend**, and each scanning login has its own ev
 
 ### Letting other teams sign up
 
-1. **User Admin** > **Sign-up link for other teams** > **Copy Link**, and send it to the team.
+1. **User Admin** > **Sign-up link for other teams**: enter their email and tap **Email the Sign-Up Link**. Your email
+   app opens with the message written; send it from there. Or use **Copy Link** and send it yourself.
 2. They enter their team number, name, email and a password, and confirm they are an adult mentor or coach (the wording
    and time are saved with the request). Until you approve them they can't see
    or change anything.

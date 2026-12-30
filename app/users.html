@@ -112,8 +112,10 @@
     </form>
   </details>
   <details><summary>Sign-up link for other teams</summary>
-    <div class="box" style="margin-top:8px"><div class="note" style="margin-top:0">Send this to a team that wants to help scout. It opens the sign-up form; you approve them here. It contains no password.</div>
-      <input id="suLink" type="text" readonly style="width:100%"><button class="act" id="suCopy" type="button">Copy Link</button></div>
+    <form id="suForm" class="box" style="margin-top:8px"><div class="note" style="margin-top:0">For a team that wants to help scout. The link opens the sign-up form; you approve them here. It contains no password.</div>
+      <label style="display:block;margin-right:0">Their email address<input id="suTo" type="email" required autocapitalize="off" autocomplete="off" placeholder="mentor@example.org" style="width:100%;max-width:420px"></label>
+      <button class="act" id="suSend" type="submit">Email the Sign-Up Link</button><button class="act alt" id="suCopy" type="button">Copy Link</button>
+      <label style="display:block;margin:12px 0 0">The link they get<input id="suLink" type="text" readonly tabindex="-1" style="width:100%;border:0;padding:2px 0;background:none;color:inherit;font-size:14px"></label></form>
   </details>
   <h2>Logins</h2>
   <div class="note">Tap a role to give it or take it away; it asks first, and admin asks twice. The team number is the team marked "us", and the team whose picklist that login sees.</div>
@@ -278,6 +280,17 @@ function offerLink(email) {
   b.onclick = async () => { if (await sendAppLink(email, b)) box.style.display = 'none'; };
   box.replaceChildren(t, n, b, no); box.style.display = '';
 }
+// A new team has no login, and the database's own emails only go to logins, so this one is sent from the
+// admin's email app: it opens with the message written, ready to send.
+$('suForm').onsubmit = e => {
+  e.preventDefault();
+  const to = $('suTo').value.trim(), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '';
+  const text = ['Hi,', 'Here is the link to sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app:', $('suLink').value,
+    'Fill in your team number, name, email and a password. The person signing up needs to be an adult mentor or coach for the team. Once we approve the request, you can sign in.',
+    'Thanks!' + (us ? '\r\n' + us : '')].join('\r\n\r\n');
+  location.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app') + '&body=' + encodeURIComponent(text);
+  msg('Your email app should open with a message to ' + to + '. Tap Send there. If nothing opens, use Copy Link.');
+};
 $('suCopy').onclick = async () => {
   try { await navigator.clipboard.writeText($('suLink').value); msg('Sign-up link copied'); }
   catch { $('suLink').select(); msg('Copy the selected link', true); }

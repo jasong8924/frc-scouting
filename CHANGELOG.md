@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| not yet numbered | 2026-12-30 | **User Admin**: **Sign-up link for other teams** has a box for their email address. **Email the Sign-Up Link** opens your email app with the message written, ready to send. The link shows below it |
 | not yet numbered | 2026-12-30 | **Team number beside the account type** (Team 5895 - scout_lead), on the start page and in the "Signed in" line of every page that has one. All of those lines now show the role too |
 | not yet numbered | 2026-12-30 | **User Admin**: **Add Login and Email the Link** does both in one tap. **Add Without Emailing** is beside it, for shared logins with no real mailbox. If the email fails, the login is still added and a button offers to try again |
 | not yet numbered | 2026-12-30 | **User Admin**: making or removing an admin takes two steps: type the login's email, then a last yes. The same goes for adding a login as admin, and for disabling, enabling or deleting an admin. Every other role change asks once first (before, one tap changed it) |
