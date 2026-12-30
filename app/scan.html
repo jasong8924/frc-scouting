@@ -215,7 +215,7 @@
   <select id="lsKind" aria-label="Match or pit"><option value="">Match + pit</option><option value="match">Match only</option><option value="pit">Pit only</option></select>
   <select id="lsStatus" aria-label="Status"><option value="">Any status</option><option value="COUNTED">Counted</option><option value="REPLACED">Replaced</option>
     <option value="REMOVED">Removed</option><option value="SUSPECT">Suspect</option><option value="WAITING">Waiting to upload</option></select>
-  <input id="lsQ" type="search" autocomplete="off" placeholder="Search scout, notes, any text" aria-label="Search">
+  <input id="lsQ" type="search" autocomplete="off" placeholder="Search scout, station, notes" aria-label="Search">
   <button id="lsRefresh" type="button" tabindex="-1">Refresh</button>
 </div>
 <div id="lsNote"></div>
@@ -635,7 +635,7 @@ function drawList(drop) {
   const wait = waitingRows(), db = signedInAs && ls.ev === (cfg.event || '') ? [...ls.rows.values()] : [], all = [...wait, ...db];
   const team = $('lsTeam').value.trim(), match = $('lsMatch').value.trim(), kind = $('lsKind').value, st = $('lsStatus').value, q = $('lsQ').value.trim().toLowerCase();
   const shown = all.filter(s => (!team || String(s.team_number ?? '') === team) && (!match || String(s.match_number ?? '') === match) &&
-    (!kind || s.kind === kind) && (!st || table.statusOf(s) === st) && (!q || s.raw.toLowerCase().includes(q)));
+    (!kind || s.kind === kind) && (!st || table.statusOf(s) === st) && (!q || (s.raw + '\n' + (s.station || '')).toLowerCase().includes(q)));
   lsTitle();
   drawList.text = (shown.length === all.length ? '' : shown.length + ' of ') + all.length + ' scan' + (all.length === 1 ? '' : 's') + ' from every device' + (wait.length ? ', ' + wait.length + ' waiting on this one' : '');
   lsNote();
