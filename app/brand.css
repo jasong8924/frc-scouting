@@ -7,6 +7,10 @@
 body, button, input, select, textarea { font-family: Saira, -apple-system, Roboto, sans-serif; }
 h1 { font-family: Norwester, Saira, -apple-system, sans-serif; font-weight: 400; letter-spacing: .3px; }
 :where(h1) { color: #881928; } html.dark :where(h1) { color: #ffffff; }
+/* Advanced Settings is maroon in light mode; in dark mode it is black like the rest */
+html.adv.dark { background: #000000; } html.adv.dark .box { background: #000000; border: 1px solid #74303a; }
+html.adv.dark button.main { background: #881928; color: #ffffff; }
+html.dark details.sec { border: 1px solid #74303a; }
 /* Buttons a page leaves to the browser */
 :where(button) { background: #e8d9cc; color: #590713; border: 0; border-radius: 6px; }
 table { font-variant-numeric: tabular-nums; }
