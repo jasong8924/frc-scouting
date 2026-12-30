@@ -457,6 +457,7 @@ function render() {
          ev.querySelector('b').textContent = cfg.event;
          if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' (' + rosterOf(cfg.event).length + ' teams)' : ' (no team list: teams not checked)'); }
   if (!signedInAs) ev.className = 'off';
+  lsTitle();
   $('evChange').style.display = picks() ? 'inline-block' : 'none';
   $('sumEvent').textContent = cfg.station || 'no station name'; $('sumEvent').className = 'sumv' + (cfg.station ? '' : ' bad');
 }
@@ -624,13 +625,17 @@ function waitingRows() {
     return { id: 'w' + q.client_ts + q.raw, waiting: i + 1, kind, raw: q.raw, event_key: q.event_key, station: q.station, client_ts: q.client_ts, team_number: num(k.team), match_number: num(k.match) };
   });
 }
+function lsTitle() {      // the event's full name, then its code
+  const e = events.find(x => x.event_key === cfg.event);
+  $('lsHead').textContent = 'All scans at ' + (!cfg.event ? 'this event' : e && e.name ? e.name + ' (' + cfg.event + ')' : cfg.event);
+}
 function drawList(drop) {
   clearTimeout(drawList.t); drawList.t = 0;
   const wait = waitingRows(), db = signedInAs && ls.ev === (cfg.event || '') ? [...ls.rows.values()] : [], all = [...wait, ...db];
   const team = $('lsTeam').value.trim(), match = $('lsMatch').value.trim(), kind = $('lsKind').value, st = $('lsStatus').value, q = $('lsQ').value.trim().toLowerCase();
   const shown = all.filter(s => (!team || String(s.team_number ?? '') === team) && (!match || String(s.match_number ?? '') === match) &&
     (!kind || s.kind === kind) && (!st || table.statusOf(s) === st) && (!q || s.raw.toLowerCase().includes(q)));
-  $('lsHead').textContent = 'All scans at ' + (cfg.event || 'this event');
+  lsTitle();
   drawList.text = (shown.length === all.length ? '' : shown.length + ' of ') + all.length + ' scan' + (all.length === 1 ? '' : 's') + ' from every device' + (wait.length ? ', ' + wait.length + ' waiting on this one' : '');
   lsNote();
   return table.draw(shown, drop);
