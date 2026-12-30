@@ -11,6 +11,9 @@ h1 { font-family: Norwester, Saira, -apple-system, sans-serif; font-weight: 400;
 html.adv.dark { background: #000000; } html.adv.dark .box { background: #000000; border: 1px solid #74303a; }
 html.adv.dark button.main { background: #881928; color: #ffffff; }
 html.dark details.sec { border: 1px solid #74303a; }
+/* Home on the pages without the row of buttons (Quick Tour, passwords, 2FA) */
+.nav .home, body > a.home { display: inline-block; padding: 6px 14px; border: 1px solid #dccdbf; border-radius: 999px; background: #fffaf2; color: #881928; font-size: 14px; text-decoration: none; }
+html.dark .nav .home, html.dark body > a.home { background: #000000; color: #f3a9b3; border-color: #74303a; }
 /* Buttons a page leaves to the browser */
 :where(button) { background: #e8d9cc; color: #590713; border: 0; border-radius: 6px; }
 table { font-variant-numeric: tabular-nums; }

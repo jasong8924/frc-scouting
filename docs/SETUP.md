@@ -330,7 +330,7 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
 ## Statistics and strategy pages
 
 The start page groups these pages under one button each. Tabs at the top of the page switch between the ones in a group,
-and every page has these four buttons at the top right. **Home** goes back to the rest:
+and every page has these four buttons at the top right. **Home**, the first button in that row (a house on a phone), goes back to the rest:
 
 | Button | Pages |
 |---|---|

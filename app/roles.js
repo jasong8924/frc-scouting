@@ -267,7 +267,7 @@ window.ScoutScan = {
   // Scanner-only logins get just the This Device part of Advanced Settings
   function limited() { const st = state(); return st.who === 'in' && !st.roles.some(r => r === 'scout_lead' || r === 'admin'); }
   // Pages that share one start-page button. Tabs at the top of each switch between the pages in its group.
-  // Every page also has a button for each group at the top right.
+  // Every page also has a Home button and one for each group at the top right.
   const GROUPS = {
     season: ['Events & Teams', ['events', 'teams']],
     stats: ['Team Stats', ['stats', 'charts', 'team']],
@@ -278,7 +278,10 @@ window.ScoutScan = {
   function renderTabs() {
     if (!document.getElementById('tabsCss')) {
       const c = document.createElement('style'); c.id = 'tabsCss';
-      c.textContent = '.tabs { justify-content: flex-end; }' +
+      c.textContent = '.nav { justify-content: flex-end; } .tabs { justify-content: flex-end; }' +
+        '.tabs a.toHome { display: inline-flex; align-items: center; gap: 5px; } .tabs a.toHome svg { width: 1.15em; height: 1.15em; flex: none; }' +
+        '@media (max-width: 600px) { .tabs a.toHome span { display: none; } .tabs a.toHome svg { width: 1.35em; height: 1.35em; }' +
+        ' nav.tabs { gap: 3px; flex-wrap: nowrap; width: 100%; } nav.tabs a, nav.tabs b { flex: 1 1 auto; padding: 7px 4px; font-size: clamp(10.5px, 3.05vw, 13px); text-align: center; white-space: nowrap; } nav.tabs a.toHome { flex: 0 0 auto; justify-content: center; padding: 7px 8px; } }' +
         '.subtabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #dccdbf; }' +
         '.subtabs a, .subtabs b { padding: 10px 14px; margin-bottom: -2px; font-size: 16px; text-align: center; text-decoration: none; border-bottom: 4px solid transparent; }' +
         '.subtabs a { color: #52636f; } .subtabs b { color: #881928; border-bottom-color: #881928; }' +
@@ -294,6 +297,11 @@ window.ScoutScan = {
     };
     // One button for each group this login can use. The Scan Station and the settings pages are reached from Home.
     nav.textContent = ''; nav.setAttribute('aria-label', 'Pages');
+    // Home is the first button (just the house on a phone, so the row fits on one line). It replaces the plain link in the page.
+    const home = document.createElement('a'), plain = nav.parentElement.querySelector('.home'); if (plain) plain.remove();
+    home.className = 'toHome'; home.href = 'index.html'; home.title = 'Home'; home.setAttribute('aria-label', 'Home');
+    home.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg><span>Home</span>';
+    nav.appendChild(home);
     for (const g of Object.keys(GROUPS)) { const l = inGroup(g); if (l.length) tab(nav, GROUPS[g][0], PAGES[l[0]][1], g === mine, l.length === 1); }
     // The group's own pages, above the title
     let row = document.querySelector('nav.subtabs'); const list = mine ? inGroup(mine) : [], h1 = document.querySelector('h1');
