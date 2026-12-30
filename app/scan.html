@@ -439,6 +439,8 @@ async function loadDbStats() {
   } catch {}
 }
 
+// "FMA District Mount Olive Event (2027NJFLA)", or just the code when the name isn't known
+const eventTitle = key => { const e = events.find(x => x.event_key === key); return e && e.name && e.name !== key ? e.name + ' (' + key + ')' : key; };
 function render() {
   $('nPending').textContent = queue.length + (heldCount() ? ' (' + heldCount() + ' held)' : '');
   $('nSaved').textContent = saved;
@@ -456,8 +458,8 @@ function render() {
   if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b>'; }
   else { ev.className = events.length && !known ? 'warn' : '';
          ev.innerHTML = 'Event: <b></b>' + (events.length && !known ? ' (not in event list)' : '');
-         ev.querySelector('b').textContent = cfg.event;
-         if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' (' + rosterOf(cfg.event).length + ' teams)' : ' (no team list: teams not checked)'); }
+         ev.querySelector('b').textContent = eventTitle(cfg.event);
+         if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' \u00B7 ' + rosterOf(cfg.event).length + ' teams' : ' \u00B7 no team list: teams not checked'); }
   if (!signedInAs) ev.className = 'off';
   lsTitle();
   $('evChange').style.display = picks() ? 'inline-block' : 'none';
@@ -628,8 +630,7 @@ function waitingRows() {
   });
 }
 function lsTitle() {      // the event's full name, then its code
-  const e = events.find(x => x.event_key === cfg.event);
-  $('lsHead').textContent = 'All scans at ' + (!cfg.event ? 'this event' : e && e.name ? e.name + ' (' + cfg.event + ')' : cfg.event);
+  $('lsHead').textContent = 'All scans at ' + (cfg.event ? eventTitle(cfg.event) : 'this event');
 }
 function drawList(drop) {
   clearTimeout(drawList.t); drawList.t = 0;
@@ -830,7 +831,7 @@ function drawPicker(cancel) {
     sub: now => { $('evSub').textContent = now ? 'Tap the event this device is at.' : 'No event is on this weekend. Pick any event to try things out.'; } });
 }
 function choose(e, top) {
-  if (!top && !ScoutEvents.isTest(e) && !confirm(e.event_key + ' isn\'t on this weekend. Scan there anyway?\n\nNew scans will count in its stats.')) return;
+  if (!top && !ScoutEvents.isTest(e) && !confirm(eventTitle(e.event_key) + ' isn\'t on this weekend. Scan there anyway?\n\nNew scans will count in its stats.')) return;
   const was = cfg.event; cfg.evDay = ScoutEvents.day(); cfg.evBy = signedInAs;
   setEvent(e.event_key);
   if (was !== e.event_key) log('Event is now ' + e.event_key + ' (picked on this device)' + (was ? '. Earlier scans stay with ' + was : ''));

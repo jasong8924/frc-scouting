@@ -207,7 +207,7 @@ window.ScanTable = function (o) {
     if (admin && others.length && !mine) {
       const sel = document.createElement('select'); sel.disabled = !may; sel.setAttribute('aria-label', 'Move to event');
       sel.innerHTML = '<option value="">Move to event...</option>' + others.map(() => '<option></option>').join('');
-      others.forEach((e, i) => { sel.options[i + 1].value = e.event_key; sel.options[i + 1].textContent = e.event_key; });
+      others.forEach((e, i) => { sel.options[i + 1].value = e.event_key; sel.options[i + 1].textContent = e.name && e.name !== e.event_key ? e.name + ' (' + e.event_key + ')' : e.event_key; });
       sel.onchange = () => { const to = sel.value; sel.value = ''; sel.blur(); if (to) move(s, to); };
       acts.appendChild(sel);
     }
