@@ -171,41 +171,32 @@ async function start() {
   ScoutEvents.setView(eventKey);                                // the other pages open on it too
   sel.value = eventKey;
   $('main').style.display = 'block';
-  await loadTeams();
+  await loadTeams(!!params.get('team'));
   if (team) show(); else eventData();   // read the event now so it's saved for offline use
 }
 
-// Every team in the database, grouped: scanned at this event first, then other events only
-async function loadTeams() {
-  const all = [];
+// Only teams at this event: the ones on its posted team list, plus any that were scanned there
+async function loadTeams(keep) {                              // keep: hold on to a team that isn't at the event (it came in the page's address)
+  const ev = eventKey, all = [], readList = sb.from('event_teams').select('team_number').eq('event_key', ev).range(0, 999);
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from('scans').select('team_number, event_key, kind')
+    const { data, error } = await sb.from('scans').select('team_number, kind').eq('event_key', ev)
       .not('team_number', 'is', null).is('replaced_by', null).is('suspect', null).range(from, from + 999);
     if (error || !data) break;
     all.push(...data); if (data.length < 1000) break;
   }
-  const here = {}, elsewhere = new Set();
-  for (const r of all) {
-    if (r.event_key === eventKey) {
-      const t = here[r.team_number] ||= { m: 0, pit: false };
-      if (r.kind === 'pit') t.pit = true; else t.m++;
-    } else elsewhere.add(r.team_number);
-  }
-  const sel = $('team'); sel.innerHTML = '<option value="">Pick a team...</option>';
-  const group = (labelText, items) => {
-    if (!items.length) return;
-    const g = document.createElement('optgroup'); g.label = labelText;
-    for (const [n, text] of items) { const o = document.createElement('option'); o.value = n; o.textContent = text; g.appendChild(o); }
-    sel.appendChild(g);
-  };
+  const { data: listed } = await readList;
+  if (ev !== eventKey) return;                                // another event was picked meanwhile
+  const here = {};
+  for (const r of listed || []) here[r.team_number] = { m: 0, pit: false };
+  for (const r of all) { const t = here[r.team_number] ||= { m: 0, pit: false }; if (r.kind === 'pit') t.pit = true; else t.m++; }
+  const sel = $('team'), nums = Object.keys(here).map(Number).sort((a, b) => a - b); sel.innerHTML = '<option value="">Pick a team...</option>';
+  const add = (n, text) => { const o = document.createElement('option'); o.value = n; o.textContent = text; sel.appendChild(o); };
   const us = n => (ScoutTeams.name(n) ? ' ' + ScoutTeams.name(n) : '') + (myTeam === +n ? ' (us)' : '');
-  group('At ' + eventKey, Object.keys(here).map(Number).sort((a, b) => a - b).map(n =>
-    [n, n + us(n) + ' \u00B7 ' + here[n].m + ' match' + (here[n].m === 1 ? '' : 'es') + (here[n].pit ? ' \u00B7 pit' : '')]));
-  group('Other events only', [...elsewhere].filter(n => !here[n]).sort((a, b) => a - b).map(n => [n, n + us(n)]));
-  if (team && ![...sel.options].some(o => o.value === String(team))) {           // keep a team from a shared link
-    const o = document.createElement('option'); o.value = team; o.textContent = team + ' (no scans)'; sel.appendChild(o);
-  }
+  for (const n of nums) add(n, n + us(n) + ' \u00B7 ' + (here[n].m || !here[n].pit ? here[n].m ? here[n].m + ' match' + (here[n].m === 1 ? '' : 'es') : 'no scans yet' : '') +
+    (here[n].pit ? (here[n].m ? ' \u00B7 ' : '') + 'pit' : ''));
+  if (team && !here[team]) { if (keep) add(team, team + us(team) + ' \u00B7 not at this event'); else team = ''; }
   sel.value = team || '';
+  msg(nums.length ? '' : 'No teams at ' + ev + ' yet. They show here once an admin posts its team list on the Events page, or a scan comes in.');
 }
 
 // Everything this page shows for one event, read once and kept until the event changes
@@ -324,8 +315,8 @@ async function show() {
 TeamPick('team');
 $('team').addEventListener('change', show);
 $('event').addEventListener('change', async () => {
-  eventKey = $('event').value; remember(); await loadTeams();
-  if ($('team').value) show(); else { $('body').style.display = 'none'; }
+  eventKey = $('event').value; await loadTeams(); remember();
+  if ($('team').value) show(); else { $('body').style.display = 'none'; $('title').textContent = 'Team Overview'; $('sub').textContent = ''; }
 });
 $('signin').addEventListener('click', async () => {
   const email = $('email').value.trim(), password = $('pass').value;

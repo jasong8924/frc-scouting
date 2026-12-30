@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| not yet numbered | 2026-12-30 | **Team Overview**: the team list shows only teams at the picked event: those on its posted team list, plus any scanned there |
 | not yet numbered | 2026-12-30 | **Scan Station**: shows the event's full name with its code, instead of only the code. So does **Move to event** when editing a scan |
 | not yet numbered | 2026-12-30 | **Team Stats**: Team Overview is the first tab, and the page the Team Stats button opens |
 | not yet numbered | 2026-12-30 | Start page: even spacing between the buttons, with one wider gap above User Admin and Advanced Settings |
