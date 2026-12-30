@@ -340,7 +340,7 @@ and every page has these four buttons at the top right. **Home**, the first butt
 | Button | Pages |
 |---|---|
 | **Events & Teams** | Events, Teams |
-| **Team Stats** | Statistics, Charts, Team Overview |
+| **Team Stats** | Team Overview, Statistics, Charts |
 | **Match Results** | (one page) |
 | **Strategy** | Match Planning, Picklist |
 

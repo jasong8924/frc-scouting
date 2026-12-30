@@ -270,7 +270,7 @@ window.ScoutScan = {
   // Every page also has a Home button and one for each group at the top right.
   const GROUPS = {
     season: ['Events & Teams', ['events', 'teams']],
-    stats: ['Team Stats', ['stats', 'charts', 'team']],
+    stats: ['Team Stats', ['team', 'stats', 'charts']],
     match: ['Match Results', ['match']],
     strategy: ['Strategy', ['plan', 'picks']]
   };

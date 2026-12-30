@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| not yet numbered | 2026-12-30 | **Team Stats**: Team Overview is the first tab, and the page the Team Stats button opens |
 | not yet numbered | 2026-12-30 | Start page: even spacing between the buttons, with one wider gap above User Admin and Advanced Settings |
 | not yet numbered | 2026-12-30 | **User Admin**: **Sign-up link for other teams** has a box for their email address. **Email the Sign-Up Link** opens your email app with the message written, ready to send. The link shows below it |
 | not yet numbered | 2026-12-30 | **Team number beside the account type** (Team 5895 - scout_lead), on the start page and in the "Signed in" line of every page that has one. All of those lines now show the role too |
