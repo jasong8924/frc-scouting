@@ -70,7 +70,7 @@
   .fnote { font-size: 13px; color: #52636f; margin-top: 8px; } .fnote.bad { color: #b91c1c; }
   .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
   .fbtns .save { background: #881928; color: #fff; border: 0; border-radius: 6px; }
-  #lsHead { font-size: 18px; margin: 12px 0 4px; }
+  #lsHead { font-size: 18px; margin: 12px 0 4px; } #lsHead .when { font-size: 15px; font-weight: normal; color: #52636f; white-space: nowrap; margin-left: 4px; }
   #lsCtl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   #lsCtl input, #lsCtl select { width: auto; padding: 8px; font-size: 16px; border: 1px solid #dccdbf; border-radius: 6px; background: #fff; color: #000000; box-sizing: border-box; }
   #lsCtl #lsTeam, #lsCtl #lsMatch { width: 100px; } #lsCtl #lsQ { flex: 1 1 180px; min-width: 0; }
@@ -437,6 +437,8 @@ async function loadDbStats() {
 
 // "FMA District Mount Olive Event (2027NJFLA)", or just the code when the name isn't known
 const eventTitle = key => { const e = events.find(x => x.event_key === key); return e && e.name && e.name !== key ? e.name + ' (' + key + ')' : key; };
+// "Mar 5 – Mar 7, 2027" for the picked event (an older saved roles.js has no when())
+const eventDates = () => { const e = events.find(x => x.event_key === cfg.event); return e && ScoutEvents.when ? ScoutEvents.when(e) : ''; };
 function render() {
   $('nPending').textContent = queue.length + (heldCount() ? ' (' + heldCount() + ' held)' : '');
   $('nSaved').textContent = saved;
@@ -457,8 +459,7 @@ function render() {
          ev.querySelector('b').textContent = eventTitle(cfg.event);
          if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' \u00B7 ' + rosterOf(cfg.event).length + ' teams' : ' \u00B7 no team list: teams not checked'); }
   if (!signedInAs) ev.className = 'off';
-  const now = events.find(e => e.event_key === cfg.event);   // (an older saved roles.js has no when())
-  $('evtDates').textContent = now && ScoutEvents.when ? ScoutEvents.when(now) : '';
+  $('evtDates').textContent = eventDates();
   lsTitle();
   $('evChange').style.display = picks() ? 'inline-block' : 'none';
   $('stNow').textContent = cfg.station || 'no name yet'; $('stNow').className = cfg.station ? '' : 'bad';
@@ -627,8 +628,9 @@ function waitingRows() {
     return { id: 'w' + q.client_ts + q.raw, waiting: i + 1, kind, raw: q.raw, event_key: q.event_key, station: q.station, client_ts: q.client_ts, team_number: num(k.team), match_number: num(k.match) };
   });
 }
-function lsTitle() {      // the event's full name, then its code
+function lsTitle() {      // the event's full name, then its code and dates
   $('lsHead').textContent = 'All scans at ' + (cfg.event ? eventTitle(cfg.event) : 'this event');
+  const when = eventDates(); if (when) { const d = document.createElement('span'); d.className = 'when'; d.textContent = when; $('lsHead').append(' ', d); }
 }
 function drawList(drop) {
   clearTimeout(drawList.t); drawList.t = 0;
