@@ -37,7 +37,7 @@
   .dup { background: #a67c00 !important; border-color: #a67c00 !important; }
   .err { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff; }
   #scan { position: fixed; top: 0; left: -9999px; }   /* fixed: giving it focus must not scroll the page */
-  #bar { display: flex; gap: 16px; font-size: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  #bar { display: flex; align-items: center; gap: 16px; font-size: 16px; margin-bottom: 12px; flex-wrap: wrap; }
   a.home { color: #881928; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
   #logHead { display: flex; justify-content: space-between; font-size: 13px; color: #52636f; margin: 4px 0 2px; }
   #logLinks { margin-top: 18px; font-size: 15px; color: #52636f; } #logLinks a { color: #881928; }
@@ -85,7 +85,7 @@
   .hint { font-size: 13px; color: #52636f; margin-top: 6px; }
   .okpit { background: #6d28d9 !important; border-color: #6d28d9 !important; color: #fff; font-weight: bold; }
   .upd { background: #b45309 !important; border-color: #b45309 !important; }
-  #evtRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; } #evtDates { font-size: 15px; color: #52636f; } #evtDates:empty { display: none; }
+  #evtBox { flex: 1 0 100%; min-width: 0; } #evtRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; } #evtDates { font-size: 15px; color: #52636f; } #evtDates:empty { display: none; }
   #evt b { color: #166534; } #evt.warn b { color: #b45309; } #evt.off b { color: #b91c1c; text-decoration: line-through; }
   #auth { display: block; font-size: 13px; color: #52636f; text-align: right; text-decoration: none; }
   #conn { margin: 0; padding: 2px 12px; font-size: 16px; font-weight: bold; border-radius: 999px; border: 2px solid; background: transparent; cursor: pointer; }
@@ -110,7 +110,8 @@
   #askType { display: flex; gap: 10px; } #askTeamIn { flex: 1; min-width: 0; font-size: 20px; padding: 12px; border: 1px solid #a0b4b5; border-radius: 10px; }
   #askTeamGo { margin: 0; padding: 12px 14px; border-radius: 10px; border: 0; background: #881928; color: #fff; }
   #askTeamErr { color: #b91c1c; font-size: 15px; margin-top: 8px; }
-  #evChange { display: none; margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
+  #evChange { display: none; }
+  #evChange, #stChange { flex: none; margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
   #evAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 9; align-items: center; justify-content: center; padding: 20px; }
   #evAsk.show { display: flex; }
   #evBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
@@ -120,8 +121,7 @@
   #evBox .pick small { display: block; font-size: 13px; color: #52636f; margin-top: 2px; }
   #evBox .pick.top { background: #881928; border-color: #881928; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
   #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #881928; text-decoration: underline; font-size: 15px; cursor: pointer; }
-  #stRow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; } #stRow label { margin: 0; font-size: 16px; white-space: nowrap; }
-  #stRow input { flex: 1; min-width: 0; max-width: 320px; border: 1px solid #a0b4b5; border-radius: 8px; } #stRow input.bad { border: 2px solid #b91c1c; }
+  #stRow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 16px; } #stRow span { min-width: 0; overflow-wrap: anywhere; } #stNow.bad { color: #b91c1c; }
   #stAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 11; align-items: center; justify-content: center; padding: 20px; }
   #stAsk.show { display: flex; }
   #stBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
@@ -171,9 +171,9 @@
   <span>Pending: <b id="nPending">0</b></span>
   <button id="conn" type="button" title="Tap to switch between online and offline"></button>
   <button id="snd" type="button" tabindex="-1" title="Beep for each scan"></button>
-  <span><span id="evt"></span><span id="evtRow"><span id="evtDates"></span><button id="evChange" type="button" tabindex="-1">Change</button></span></span>
+  <span id="evtBox"><span id="evt"></span><span id="evtRow"><span id="evtDates"></span><button id="evChange" type="button" tabindex="-1">Change</button></span></span>
 </div>
-<div id="stRow"><label for="cfgStation">Station name</label><input type="text" id="cfgStation" tabindex="-1" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="e.g. Team 1712 iPad"></div>
+<div id="stRow"><span>Station: <b id="stNow"></b></span><button id="stChange" type="button" tabindex="-1">Change</button></div>
 <div id="stats">
   <div><span class="lbl">This device:</span><span id="statDev"></span></div>
   <div><span class="lbl" id="statDbLbl">In database:</span><span id="statDb">sign in to see</span></div>
@@ -461,7 +461,7 @@ function render() {
   $('evtDates').textContent = now && ScoutEvents.when ? ScoutEvents.when(now) : '';
   lsTitle();
   $('evChange').style.display = picks() ? 'inline-block' : 'none';
-  $('cfgStation').className = cfg.station ? '' : 'bad';
+  $('stNow').textContent = cfg.station || 'no name yet'; $('stNow').className = cfg.station ? '' : 'bad';
 }
 function flash(cls, msg) {
   const s = $('status'); s.className = cls; s.textContent = msg;
@@ -856,17 +856,21 @@ const NEED_NAME = 'Enter a station name first. That scan was NOT saved: scan it 
 const namingStation = () => $('stAsk').classList.contains('show');
 let nameHint = '';                          // the login's team, e.g. "Team 1819"
 function askStation(err) {
-  if (!namingStation()) { $('stName').value = nameHint; $('stAsk').classList.add('show'); }
+  if (!namingStation()) { $('stName').value = cfg.station || nameHint; $('stLater').textContent = cfg.station ? 'Cancel' : 'Not now'; $('stBox').querySelector('h2').textContent = cfg.station ? 'Change this station\'s name' : 'Name this station'; $('stAsk').classList.add('show'); }
   $('stErr').textContent = err || ''; $('stName').focus();
 }
 function setStation(name) {
-  cfg.station = name; store.set('cfg', cfg); $('cfgStation').value = name; render(); log('Station name set to ' + name);
+  cfg.station = name; store.set('cfg', cfg); render(); log('Station name set to ' + name);
 }
 function refuseScan(raw) { flash('err', 'NOT saved: enter a station name first'); logScan('NOT SAVED', 'disc', raw, 'no station name yet'); }
 function closeStation() { $('stAsk').classList.remove('show'); $('stName').blur(); checkEvent(); refocus(); if (cfg.station) idle(); }
 $('stBox').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('stName').value.trim();
+  if (v === cfg.station) { closeStation(); return; }
+  if (v.includes(',') && cfg.station) {        // changing the name: a scan landed in the box
+    flash('err', 'NOT saved: scan it again'); $('stName').value = cfg.station; askStation('That was a scan, not a name. It was NOT saved: close this box and scan it again.'); return;
+  }
   if (v.includes(',')) { refuseScan(nameHint && v.startsWith(nameHint) ? v.slice(nameHint.length).trim() : v); $('stName').value = nameHint; askStation(NEED_NAME); return; }
   if (!v) { askStation('Enter a name for this station.'); return; }
   setStation(v); closeStation();
@@ -879,14 +883,7 @@ async function suggestStation() {           // put the login's team in the box, 
   const n = await ScoutTeams.mine(sb, null), was = nameHint; if (!n) return;
   nameHint = 'Team ' + n + ' '; if (namingStation() && $('stName').value === was) $('stName').value = nameHint;
 }
-$('cfgStation').addEventListener('change', () => {
-  const v = $('cfgStation').value.trim();
-  if (v && !v.includes(',')) { setStation(v); return; }
-  $('cfgStation').value = cfg.station || '';               // can't be cleared, and a scan isn't a name
-  flash('err', v ? 'NOT saved: that was a scan. Scan it again' : 'The station name can\'t be blank');
-});
-// Enter saves the name and gives the keyboard back to the scanner, so the next scan can't land in the box
-$('cfgStation').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('cfgStation').blur(); refocus(); } });
+$('stChange').onclick = () => askStation();      // locked: the name changes only in that box
 // first = page just opened: scans wait for this, so nothing is saved under an old event.
 // Later changes wait their turn behind scans already made, which stay with the event they were scanned at.
 async function loadEvents(first) {
@@ -1248,7 +1245,6 @@ $('conn').addEventListener('click', () => {
   if (!cfg.offline) { flush(); loadDbStats(); loadEvents().catch(() => {}); loadList(); } else drawList();
   refocus();
 });
-$('cfgStation').value = cfg.station || '';
 
 // ---- Two tabs: the scanner, and every scan at the event to look through and edit ----
 // Both are on this one page, so a code scanned on either tab is saved. On the editing tab the pop-up shows it.
