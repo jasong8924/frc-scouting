@@ -199,6 +199,7 @@ Sign-ups don't send any email, so nobody is notified and email addresses aren't 
 people you recognize. **Decline** deletes the login, and that email can sign up again later.
 **Disable** (on a sign-up, or on any login in the list) blocks it instead: it can't sign in or see any
 data, and its email can't sign up again. Its scans stay, and **Enable** puts it back as it was.
+**Delete account** (on any login but your own) removes it for good. Its scans stay, but that email can sign up again.
 
 **Add a note** on any login or sign-up keeps a reminder about it, such as a team number that doesn't match
 what they signed up with. Only admins see notes.

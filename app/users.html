@@ -339,6 +339,24 @@ function enableButton(u) {
   return b;
 }
 
+// Delete: gone for good, unlike Disable. Asks in a box on the login first.
+function deleteLink(u) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.style.color = '#b91c1c'; b.textContent = 'Delete account';
+  b.onclick = () => {
+    const f = document.createElement('div'), t = document.createElement('div'), go = document.createElement('button'), no = document.createElement('button');
+    f.className = 'box'; f.style.cssText = 'margin-top: 8px; border: 2px solid #b91c1c;';
+    t.textContent = 'Delete ' + u.email + ' for good? This can\'t be undone. Its roles and note are deleted too; its scans stay. '
+      + 'That email can sign up again: to stop that, ' + (u.disabled_at ? 'leave it disabled.' : 'use Disable instead.');
+    go.type = no.type = 'button'; go.className = 'act'; go.style.background = '#b91c1c'; go.textContent = 'Delete Account'; no.className = 'act alt'; no.textContent = 'Cancel';
+    no.onclick = () => { f.replaceWith(b); b.focus(); };
+    f.onkeydown = e => { if (e.key === 'Escape') no.click(); };
+    go.onclick = () => run([go, no], async () => (await window.ScoutAccounts(sb, { action: 'delete', email: u.email })).message);
+    f.append(t, go, no); b.replaceWith(f); no.focus();
+  };
+  return b;
+}
+
 // Two-factor sign-in: which admins have it, and a way back in for one who lost their phone
 const tfOf = email => (twoFA || []).find(t => (t.email || '').toLowerCase() === (email || '').toLowerCase());
 function tfLine(u) {
@@ -389,7 +407,7 @@ function render() {
     if (u.disabled_at) {
       const t = document.createElement('div'); t.className = 'offTag';
       t.textContent = 'Disabled ' + stamp(u.disabled_at) + (u.disabled_by ? ' by ' + u.disabled_by : '') + ((u.roles || []).length ? '. Roles it had: ' + u.roles.join(', ') : '');
-      box.classList.add('off'); box.append(...[top, t, memo, enableButton(u), memoLink].filter(Boolean)); if (memoLink) memoLink.style.marginLeft = '12px'; list.appendChild(box); continue;
+      box.classList.add('off'); box.append(...[top, t, memo, enableButton(u), memoLink].filter(Boolean)); if (memoLink) memoLink.style.marginLeft = '12px'; box.append(deleteLink(u)); list.appendChild(box); continue;
     }
     const roles = document.createElement('div'); roles.className = 'roles';
     for (const r of ROLES) {
@@ -412,6 +430,7 @@ function render() {
     box.appendChild(pw);
     box.append(emailButton(u), linkButton(u)); if (tfR) box.append(tfR);
     if (memoLink) { memoLink.style.marginLeft = '16px'; box.append(memoLink); }
+    if ((u.email || '').toLowerCase() !== me) box.append(deleteLink(u));
     list.appendChild(box);
   }
 }

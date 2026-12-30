@@ -5,6 +5,7 @@
 //   decline       admin: turn down a sign-up and delete its login
 //   reset_2fa     admin (signed in with a 2FA code): remove a login's authenticator apps, for a lost phone
 //   disable       admin: block a login (its email can't sign in or sign up again); enable undoes it
+//   delete        admin: delete a login for good (its scans stay; the email can sign up again)
 // Deploy with "Verify JWT" OFF: people signing up have no login yet. Every admin action below is
 // checked by the database using the caller's own sign-in.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
@@ -123,6 +124,15 @@ Deno.serve(async (req) => {
         throw new Refused("Couldn't enable " + who + ': ' + r.error.message);
       }
       return reply({ ok: true, message: who + (off ? ' is disabled' : ' is enabled again, with the roles it had') });
+    }
+    if (b.action === 'delete') {
+      const who = email(b.email);
+      const { data: id, error } = await me.rpc('delete_login_user', { p_email: who });           // checks and records who asked
+      if (error) throw new Refused(error.message);
+      if (!id) throw new Refused("Couldn't find the login for " + who + '.');
+      const r = await root.auth.admin.deleteUser(id);
+      if (r.error) throw new Refused(who + " wasn't deleted. Try again. (" + r.error.message + ')');
+      return reply({ ok: true, message: who + ' is deleted' });
     }
     return reply({ error: 'Unknown action' }, 400);
   } catch (e) {
