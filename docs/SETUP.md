@@ -300,7 +300,7 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
   ending in an empty field): a box says why before anything is saved. **Discard** and scan
   the code again, or **Save Anyway** to keep it for the record. Either way it never replaces
   a good scan, and a saved one is left out of stats until it is accepted in **Fix a Scan**.
-- **View Full Log** (above the activity list) shows everything this device has done, with
+- **Activity log** (at the bottom of the **Log File Editing** tab) shows everything this device has done, with
   filters and search, and can download it.
 - start page > **Advanced Settings** > **Download Backup** saves every scan made on the device as a CSV file.
   Do this at the end of each day.
