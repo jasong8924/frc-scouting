@@ -162,7 +162,6 @@ async function start() {
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   ts = t;
   [myTeam] = await Promise.all([ScoutTeams.mine(sb, t.team_number), ScoutTeams.load(sb)]);
-  if (t.team_number) try { localStorage.setItem('teamInfo', JSON.stringify({ number: t.team_number, name: t.team_name || '' })); } catch {}
   if (!t.matches_view && !t.stats_view) { msg("No team views are set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) {

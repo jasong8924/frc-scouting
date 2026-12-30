@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>FRC Scouting</title>
+<title>WatchDawg FRC Scouting App</title>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f0e6; color: #2b1519; }
   a.btn { display: block; padding: 20px; margin: 12px 0; background: #7a1f2e; color: #fff;
@@ -15,7 +15,6 @@
   .sub { font-size: 14px; color: #bbb; margin-top: 4px; }
   h1 { margin-bottom: 0; }
   #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #7a1f2e; text-decoration: underline; cursor: pointer; }
-  #appName { color: #7a5a5f; font-size: 16px; margin: 2px 0 8px; }
   a.btn.settings { background: #fffaf2; color: #7a1f2e; border: 2px solid #7a1f2e; font-size: 17px; padding: 14px 20px; margin: 10px 0; }
   a.btn.settings .sub { color: #6b4a4f; }
   #dataLink { margin-top: 24px; }
@@ -79,10 +78,9 @@
 <script src="roles.js"></script>
 </head>
 <body>
-<div id="head"><h1 id="teamTitle">FRC Scouting</h1>
+<div id="head"><h1>WatchDawg FRC Scouting App</h1>
 <img id="logo" src="icons/icon-192.png" alt="">
 </div>
-<div id="appName"></div>
 <div id="authBox">
   <div id="authRow"><button id="signout" class="alt" type="button" style="display:none">Sign Out</button><div id="who">Checking sign-in...</div></div>
   <div id="signinForm" style="display:none">
@@ -242,17 +240,6 @@
   window.addEventListener('online', () => showSaved());
   window.addEventListener('offlinechange', () => showSaved());
 
-  // Team name and number: shown right away from this device's memory,
-  // then checked against the database when signed in
-  function showTeam(t) {
-    if (!t || !t.number) return;
-    const name = 'Team ' + t.number + (t.name ? ' ' + t.name : '');
-    document.getElementById('teamTitle').textContent = name;
-    document.getElementById('appName').textContent = 'FRC Scouting';
-    document.title = name + ' Scouting';
-    refreshScroll();
-  }
-  try { showTeam(JSON.parse(localStorage.getItem('teamInfo'))); } catch {}
   showSaved();
   // ---- Sign in / out, here on the start page ----
   const $ = id => document.getElementById(id);
@@ -518,12 +505,6 @@
       }
       // At most every 10 minutes (Save now any time), but a save that didn't finish carries on right away
       if (store.get('savedPart', null) || Date.now() - store.get('savedDone', 0) > HOLD) setTimeout(() => saveForOffline(), 1500);
-      const { data: t } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
-      if (t && t.team_number) {
-        const info = { number: t.team_number, name: t.team_name || '' };
-        try { localStorage.setItem('teamInfo', JSON.stringify(info)); } catch {}
-        showTeam(info);
-      }
     } catch {}
   })();
 </script>

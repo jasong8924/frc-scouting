@@ -894,13 +894,6 @@ async function loadEvents(first) {
 
 // ---- Export everything in the database as CSV, one column per field ----
 
-async function loadTeam() {
-  const { data } = await sb.from('team_settings').select('team_number, team_name').maybeSingle();
-  if (data?.team_number) {
-    try { localStorage.setItem('teamInfo', JSON.stringify({ number: data.team_number, name: data.team_name || '' })); } catch {}
-  }
-}
-
 // Sign-in happens on the start page; this picks up the saved session
 async function connect() {
   if (!cfg.url || !cfg.key) {
@@ -922,7 +915,6 @@ async function connect() {
   if (!data.session) { showWho(null); log('Not signed in: open the start page to sign in'); return; }
   showWho(data.session.user.email);
   log('Connected as ' + data.session.user.email);
-  loadTeam();
   suggestStation().catch(() => {});
   loadMaps().catch(() => {});
   const ready = loadEvents(true).catch(() => {}).then(() => { evReady = true; checkEvent(); });

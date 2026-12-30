@@ -21,7 +21,7 @@
   if (window.name === 'offlineSave') {
     const real = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) {
-      if (/^sb-|^(teamNames|myRoles|teamInfo)$/.test(k)) real.call(this, k, v);
+      if (/^sb-|^(teamNames|myRoles)$/.test(k)) real.call(this, k, v);
     };
   }
   // How many database reads are under way (the start page waits for them to finish)
