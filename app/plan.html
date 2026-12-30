@@ -33,7 +33,7 @@
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-  #event { flex: 1 1 220px; } #match { flex: 0 1 220px; }
+  #match { flex: 1 1 130px; max-width: 220px; }
   .lineup { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .side { flex: 1 1 300px; padding: 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center; }
   .side.red { background: #fbe3e1; border: 1px solid #e0a5a0; } .side.blue { background: #e0ebfb; border: 1px solid #9db8e8; }
@@ -85,6 +85,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="plan"></nav></div>
 <div id="who" class="note whoLine"></div>
+<div id="evTop"><label for="event">Event</label><select id="event"></select></div>
 <h1 id="title">Match Planning</h1>
 <div class="sub" id="sub">Both alliances side by side, from this event's scouting.</div>
 
@@ -100,7 +101,6 @@
 
 <div id="main" style="display:none">
   <div id="controls">
-    <select id="event"></select>
     <select id="match"></select>
     <button id="swap" type="button">Swap Sides</button>
     <button id="clear" type="button">Clear</button>
@@ -113,7 +113,7 @@
   <div id="out"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.75 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.76 &middot; 2026-12-30</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);

@@ -9,18 +9,18 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
-| Next | 2026-12-30 | **Team Stats**: one **Event** list above the tabs, for Team Overview, Statistics and Charts together. Opening Team Overview no longer switches Statistics and Charts off **All competitions**. |
-| Next | 2026-12-30 | **Scan Station**: the phone camera is no longer marked "test". |
-| not yet numbered | 2026-12-30 | **Team Overview**: the team list shows only teams at the picked event: those on its posted team list, plus any scanned there |
-| not yet numbered | 2026-12-30 | **Scan Station**: shows the event's full name with its code, instead of only the code. So does **Move to event** when editing a scan |
-| not yet numbered | 2026-12-30 | **Team Stats**: Team Overview is the first tab, and the page the Team Stats button opens |
-| not yet numbered | 2026-12-30 | Start page: even spacing between the buttons, with one wider gap above User Admin and Advanced Settings |
-| not yet numbered | 2026-12-30 | **User Admin**: **Sign-up link for other teams** has a box for their email address. **Email the Sign-Up Link** opens your email app with the message written, ready to send. The link shows below it |
-| not yet numbered | 2026-12-30 | **Team number beside the account type** (Team 5895 - scout_lead), on the start page and in the "Signed in" line of every page that has one. All of those lines now show the role too |
-| not yet numbered | 2026-12-30 | **User Admin**: **Add Login and Email the Link** does both in one tap. **Add Without Emailing** is beside it, for shared logins with no real mailbox. If the email fails, the login is still added and a button offers to try again |
-| not yet numbered | 2026-12-30 | **User Admin**: making or removing an admin takes two steps: type the login's email, then a last yes. The same goes for adding a login as admin, and for disabling, enabling or deleting an admin. Every other role change asks once first (before, one tap changed it) |
-| not yet numbered | 2026-12-30 | **User Admin**: **Delete account** on every login but your own, after a warning. The login, its roles and its note are gone for good; its scans stay, and its email can sign up again (**Disable** stops that). The audit log records who deleted it. Database: `sql/upgrade-delete-login.sql`; Edge Function `accounts` updated |
-| not yet numbered | 2026-12-30 | **User Admin**: the search box finds logins by team number too, both the login's team and the team its owner signed up with |
+| 2.76 | 2026-12-30 | **Team Stats** and **Strategy**: one **Event** list above the tabs, for every page in the group. Opening Team Overview no longer switches Statistics and Charts off **All competitions**. |
+| 2.76 | 2026-12-30 | **Scan Station**: the phone camera is no longer marked "test". |
+| 2.76 | 2026-12-30 | **Team Overview**: the team list shows only teams at the picked event: those on its posted team list, plus any scanned there |
+| 2.76 | 2026-12-30 | **Scan Station**: shows the event's full name with its code, instead of only the code. So does **Move to event** when editing a scan |
+| 2.76 | 2026-12-30 | **Team Stats**: Team Overview is the first tab, and the page the Team Stats button opens |
+| 2.76 | 2026-12-30 | Start page: even spacing between the buttons, with one wider gap above User Admin and Advanced Settings |
+| 2.76 | 2026-12-30 | **User Admin**: **Sign-up link for other teams** has a box for their email address. **Email the Sign-Up Link** opens your email app with the message written, ready to send. The link shows below it |
+| 2.76 | 2026-12-30 | **Team number beside the account type** (Team 5895 - scout_lead), on the start page and in the "Signed in" line of every page that has one. All of those lines now show the role too |
+| 2.76 | 2026-12-30 | **User Admin**: **Add Login and Email the Link** does both in one tap. **Add Without Emailing** is beside it, for shared logins with no real mailbox. If the email fails, the login is still added and a button offers to try again |
+| 2.76 | 2026-12-30 | **User Admin**: making or removing an admin takes two steps: type the login's email, then a last yes. The same goes for adding a login as admin, and for disabling, enabling or deleting an admin. Every other role change asks once first (before, one tap changed it) |
+| 2.76 | 2026-12-30 | **User Admin**: **Delete account** on every login but your own, after a warning. The login, its roles and its note are gone for good; its scans stay, and its email can sign up again (**Disable** stops that). The audit log records who deleted it. Database: `sql/upgrade-delete-login.sql`; Edge Function `accounts` updated |
+| 2.76 | 2026-12-30 | **User Admin**: the search box finds logins by team number too, both the login's team and the team its owner signed up with |
 | 2.75 | 2026-12-29 | **User Admin**: after you add a login, a button offers to email its owner the link to the app. The email never has the password. It's the same email as **Email the app link** under each login. |
 | 2.75 | 2026-12-29 | **iPhone and iPad, from the Home Screen**: every page starts about 0.1" lower, clear of the hazy strip iOS puts under its status bar. **Camera on an iPhone**: switching between the Scan Station's two tabs no longer changes the page's address, which makes iPhones take the camera away from Home Screen apps. |
 | 2.74 | 2026-12-29 | **Home is a button** in the row at the top of every page, instead of a text link. On a phone it shows as a house. **Dark mode is a switch** at the bottom of the start page. **Scout a Match** has the light, outlined look of the admin buttons, to set it apart from the rest. **Events and Teams** have maroon names and a maroon edge on each item; completed events stay gray. A long event name no longer pushes the event picker off the side of a phone (Teams, Statistics, Charts, Team Overview, Match Results and Match Planning). |

@@ -33,7 +33,7 @@
   #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
   #login input { width: 100%; box-sizing: border-box; }
   #controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-  #event { flex: 1 1 190px; min-width: 0; } .chks { display: flex; flex-direction: column; gap: 4px; } .chks input { width: 17px; height: 17px; margin: 0; accent-color: #881928; } #add { width: 110px; }
+  .chks { display: flex; flex-direction: column; gap: 4px; } .chks input { width: 17px; height: 17px; margin: 0; accent-color: #881928; } #add { width: 110px; }
   label.chk { font-size: 15px; display: flex; align-items: center; gap: 6px; } label.chk[hidden] { display: none; }
   #list.only .row:not(.sel) { display: none; } #noSel { display: none; } #list.only.none + #noSel { display: block; }
   #list { display: flex; flex-direction: column; gap: 3px; }
@@ -92,6 +92,7 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="picks"></nav></div>
 <div id="who" class="note whoLine"></div>
+<div id="evTop"><label for="event">Event</label><select id="event"></select></div>
 <div class="head"><h1 id="title">Picklist</h1><button id="dl" class="edit" type="button" style="display:none">Download Picklist</button></div>
 <div class="sub" id="sub">Your team's pick order for alliance selection. Other teams can't see it.</div>
 
@@ -109,7 +110,6 @@
   <div id="waitBar" role="status"></div>
   <div id="newsBar" role="status"></div>
   <div id="controls">
-    <select id="event"></select>
     <span class="edit"><input id="add" type="text" inputmode="numeric" placeholder="Team #"> <button id="addBtn" type="button">Add</button></span>
     <button id="seed" class="edit" type="button">Add All Scouted Teams</button>
     <div class="chks">
@@ -140,7 +140,7 @@
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.75 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.76 &middot; 2026-12-30</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
