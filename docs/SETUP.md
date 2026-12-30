@@ -285,8 +285,9 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
 - **Correcting a scan:** have the scout fix it in their app and scan the new QR code. Pit
   scans and same-scout match scans replace the old one automatically. If the **team or match
   number** itself was wrong, the corrected scan is added as new: tap the
-  wrong one in the tables below (or in **Fix a Scan**) and tap **Remove from stats**.
-- **All scans at the event:** the tables at the bottom of the Scan Station list every match and
+  wrong one on the **Log File Editing** tab (or in **Fix a Scan**) and tap **Remove from stats**.
+- **All scans at the event:** the Scan Station has two tabs, **Scanner** and **Log File Editing**.
+  The scanner keeps working on both. The tables on **Log File Editing** list every match and
   pit scan from every device, the same as **Fix a Scan**. Filter by team, match, type, status or
   any text, and tap a column to sort. New scans from other devices appear within about 30 seconds.
   Scans not uploaded yet say **Waiting**. Offline, it shows the last list this device had.

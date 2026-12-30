@@ -40,7 +40,8 @@
   #bar { display: flex; gap: 16px; font-size: 16px; margin-bottom: 12px; flex-wrap: wrap; }
   a.home { color: #881928; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
   #logHead { display: flex; justify-content: space-between; font-size: 13px; color: #52636f; margin: 4px 0 2px; }
-  #logHead a { color: #881928; text-decoration: none; font-size: 15px; }
+  #logLinks { margin-top: 18px; font-size: 15px; color: #52636f; } #logLinks a { color: #881928; }
+  .subtabs a.on { color: #881928; border-bottom-color: #881928; font-weight: bold; }
   #log { font-size: 14px; }
   #log > div { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #dccdbf;
                white-space: nowrap; overflow: hidden; }
@@ -67,7 +68,7 @@
   .fnote { font-size: 13px; color: #52636f; margin-top: 8px; } .fnote.bad { color: #b91c1c; }
   .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
   .fbtns .save { background: #881928; color: #fff; border: 0; border-radius: 6px; }
-  #lsHead { font-size: 18px; margin: 24px 0 4px; }
+  #lsHead { font-size: 18px; margin: 12px 0 4px; }
   #lsCtl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   #lsCtl input, #lsCtl select { width: auto; padding: 8px; font-size: 16px; border: 1px solid #dccdbf; border-radius: 6px; background: #fff; color: #000000; box-sizing: border-box; }
   #lsCtl #lsTeam, #lsCtl #lsMatch { width: 100px; } #lsCtl #lsQ { flex: 1 1 180px; min-width: 0; }
@@ -154,7 +155,12 @@
 <body>
 <div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="scan"></nav></div>
 <a id="auth" class="whoLine" href="index.html" title="Open the start page to sign in or out"></a>
+<div class="subtabs" id="stTabs" role="tablist" aria-label="Scan Station">
+  <a id="tabScan" class="on" role="tab" href="#scanner" tabindex="-1" aria-selected="true" aria-controls="paneScan">Scanner</a>
+  <a id="tabLog" role="tab" href="#log-editing" tabindex="-1" aria-selected="false" aria-controls="paneLog">Log File Editing</a>
+</div>
 <h1 id="title">Scan Station</h1>
+<div id="paneScan" role="tabpanel" aria-labelledby="tabScan">
 <div id="status">Ready: scan a QR code</div>
 <button id="camLink" type="button" tabindex="-1" style="display:none">Scan With This Phone's Camera <span>test</span></button>
 <script>window.onScoutRoles = () => { const r = window.ScoutRoles, ok = r.state().who === 'in' && r.can('cam'); document.getElementById('camLink').style.display = ok ? 'block' : 'none'; if (!ok && window.stationCam) stationCam.close(); };</script>
@@ -173,6 +179,9 @@
 <div id="stats">
   <div><span class="lbl">This device:</span><span id="statDev"></span></div>
   <div><span class="lbl" id="statDbLbl">In database:</span><span id="statDb">sign in to see</span></div>
+</div>
+<div id="logHead"><span>Recent activity (last 25)</span></div>
+<div id="log"></div>
 </div>
 <div id="stAsk"><form id="stBox" novalidate><h2>Name this station</h2>
   <div id="stSub">Every scan from this device is labeled with this name. Add something that tells your devices apart, like "iPad" or "laptop 2".</div>
@@ -199,8 +208,7 @@
 </div>
 <div id="pop" role="status"><div id="popTeam"></div><div id="popName"></div><div id="popWhat"></div></div>
 <input id="scan" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
-<div id="logHead"><span>Recent activity (last 25)</span><span><a href="data.html">Device Backup</a> &middot; <a href="log.html" id="logLink">View Full Log &rsaquo;</a></span></div>
-<div id="log"></div>
+<div id="paneLog" role="tabpanel" aria-labelledby="tabLog" hidden>
 <h2 id="lsHead">All scans at this event</h2>
 <div id="lsMsg" role="status"></div>
 <div id="lsCtl">
@@ -214,9 +222,8 @@
 </div>
 <div id="lsNote"></div>
 <div id="lsList"></div>
-
-
-
+<div id="logLinks"><span>This device only:</span> <a href="log.html" id="logLink">Activity log</a> &middot; <a href="data.html">Device backup</a></div>
+</div>
 
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station rev 2.71 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
@@ -731,7 +738,7 @@ async function saveEdit(row, box, list, note, saveBtn) {
   if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
   if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scanner, scout lead and admin logins can edit scans.'; return; }
   const tp = teamProblem(raw, scanFields(raw).kind, sc.event);
-  if (tp && !confirm('This scan ' + tp + '. Save it anyway? It stays out of the stats until someone taps Count it on it in the list of scans.')) return;
+  if (tp && !confirm('This scan ' + tp + '. Save it anyway? It stays out of the stats until someone taps Count it on it on the Log File Editing tab.')) return;
   const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
   saveBtn.disabled = true; note.textContent = 'Saving...';
   try {
@@ -1132,7 +1139,7 @@ async function processScan(raw, note) {     // note: set when the team number wa
         (wrongTeam.startsWith('is for') ? ': team ' + k.team + ' isn\'t on the ' + ev + ' team list.'
                                         : ': "' + (k.team || 'blank') + '" isn\'t a team number.'),
       'It has NOT been saved. Rescan the code, or fix the team number (check it with the scout). ' +
-      'Save Anyway keeps it out of the stats until someone taps Count it on it in the list of scans below.',
+      'Save Anyway keeps it out of the stats until someone taps Count it on it on the Log File Editing tab.',
       { replace: 'Save Anyway', keep: null, discard: 'Rescan' },
       { sug, check: t => list.length && !list.includes(t) ? 'Team ' + t + ' isn\'t on the ' + ev + ' list either' : '' });
     if (c && c.team) return processScan(withTeam(raw, kind, c.team), 'team fixed: was ' + (k.team || 'blank'));
@@ -1144,7 +1151,7 @@ async function processScan(raw, note) {     // note: set when the team number wa
               : 'It may be garbled or badly copied.';
     const c = await ask('This scan ' + sus + '.',
       why + ' It has NOT been saved. Discard it and scan the code again, or save it anyway if the sheet really looks like this. ' +
-      'A scan saved anyway is left out of stats until someone taps Count it on it in the list of scans below.',
+      'A scan saved anyway is left out of stats until someone taps Count it on it on the Log File Editing tab.',
       { replace: 'Save Anyway', keep: null, discard: 'Discard' });
     if (c !== 'replace') { flash('dup', 'Discarded: scan the code again'); logScan('DISCARDED', 'disc', raw, sus); bump('discarded'); return; }
   }
@@ -1235,6 +1242,22 @@ $('conn').addEventListener('click', () => {
   refocus();
 });
 $('cfgStation').value = cfg.station || '';
+
+// ---- Two tabs: the scanner, and every scan at the event to look through and edit ----
+// Both are on this one page, so a code scanned on either tab is saved. On the editing tab the pop-up shows it.
+// The tab is in the address (#log-editing), so a reload or a link opens on it.
+function showTab() {
+  const log = location.hash === '#log-editing';
+  $('paneScan').hidden = log; $('paneLog').hidden = !log;
+  for (const [id, on] of [['tabScan', !log], ['tabLog', log]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-selected', on); }
+}
+for (const id of ['tabScan', 'tabLog']) $(id).onclick = e => {
+  e.preventDefault(); if ($(id).classList.contains('on')) return;
+  window.history.replaceState(null, '', $(id).getAttribute('href')); showTab(); window.scrollTo(0, 0);
+  if (id === 'tabLog') loadList();
+};
+$('stTabs').addEventListener('mousedown', e => e.preventDefault());      // the scan box keeps the keyboard
+window.addEventListener('hashchange', showTab); showTab();
 
 // ---- The list's filters and buttons ----
 const lsFilter = () => { if (!drawList()) lsMsg('Save or cancel the open edit to see the new filter.', 'bad'); };
