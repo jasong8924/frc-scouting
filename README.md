@@ -8,7 +8,7 @@ scout lead scans it with a QR scanner into the **Scan Station**, which uploads i
 live over cellular to your team's own database.
 
 - **Your data stays yours.** Each team uses its own free [Supabase](https://supabase.com)
-  account. The hosted app holds no data.
+  account. The app itself holds no data.
 - **Works with bad venue signal.** Scans queue on the device and upload when the
   connection returns. Duplicate scans are ignored.
 - **Roles and an audit log.** Scanners, viewers, scout leads, strategy and admins. Every edit and
@@ -27,10 +27,13 @@ live over cellular to your team's own database.
 
 ## Get started
 
-Follow [docs/SETUP.md](docs/SETUP.md) (about 20 minutes).
+Follow [docs/SETUP.md](docs/SETUP.md) (about 30 minutes).
 
-Use the hosted app at **https://jasong8924.github.io/frc-scouting/**, or host your own copy (below).
-Scouts open **https://jasong8924.github.io/frc-scouting/app/scout.html** on their phones to make QR codes.
+Your team needs its own free copy of the app: setup step 8 shows how to put one up on GitHub. The one at
+**https://jasong8924.github.io/frc-scouting/** always connects to Dawgma's database. It's for Dawgma and the teams
+that scout with us.
+
+Scouts open `app/scout.html` at your copy's address on their phones to make QR codes.
 
 ## What's in here
 
