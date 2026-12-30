@@ -2,7 +2,7 @@
 // with no connection. Pages load from the network when it answers (so updates
 // show up right away) and fall back to the saved copy when it doesn't.
 // Database data is saved separately, by offline.js.
-const SHELL = 'scout-pages-v13';
+const SHELL = 'scout-pages-v14';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 const PAGES = ['./', 'index.html', 'scan.html', 'camera.html', 'camera.js', 'jsqr.js', 'log.html', 'stats.html', 'charts.html', 'events.html', 'match.html', 'team.html', 'plan.html', 'picks.html',
   'fix.html', 'data.html', 'scout.html', 'users.html', 'teams.html', 'password.html', 'twofactor.html', 'help.html', 'theme.js', 'brand.css', 'fonts/norwester.woff2', 'fonts/saira-400.woff2', 'fonts/saira-700.woff2', 'config.js', 'offline.js', 'picksync.js', 'roles.js', 'scantable.js', 'teampick.js', 'qrcode.js',
