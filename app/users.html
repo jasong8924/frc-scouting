@@ -114,7 +114,7 @@
   <h2>Logins</h2>
   <div class="note">Tap a role to give it or take it away. The team number is the team marked "us", and the team whose picklist that login sees.</div>
   <div id="tfSum" class="note" style="display:none"></div>
-  <input id="filter" type="text" placeholder="Find a login or note" autocapitalize="off">
+  <input id="filter" type="text" placeholder="Find a login, team number or note" autocapitalize="off">
   <div id="list"></div>
 </div>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.75 &middot; 2026-12-29</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
@@ -360,6 +360,13 @@ function tfSummary() {
   $('tfSum').textContent = have + ' of ' + admins.length + ' admin login' + (admins.length === 1 ? '' : 's') + ' ' + (have === 1 ? 'has' : 'have') + ' 2FA set up.';
 }
 
+// A team number finds the login's own team and the team its owner signed up with: "1712", "team 1712", or just the start, "17"
+const signupOf = u => signups.find(s => (s.email || '').toLowerCase() === (u.email || '').toLowerCase());
+function teamMatch(u, q) {
+  const n = (/^(?:team\s*)?#?(\d{1,5})$/.exec(q) || [])[1];
+  return !!n && [u.team_number, (signupOf(u) || {}).team_number].some(t => t && String(t).startsWith(n));
+}
+
 function render() {
   tfSummary();
   const q = $('filter').value.trim().toLowerCase(), list = $('list');
@@ -369,7 +376,7 @@ function render() {
   for (const u of [...on, ...off]) {                          // disabled logins go last
     if (hold.has((u.email || '').toLowerCase())) continue;      // listed above
     if (q && !(u.email || '').toLowerCase().includes(q) && !(u.display_name || '').toLowerCase().includes(q)
-        && !((noteOf(u.email) || {}).note || '').toLowerCase().includes(q)) continue;
+        && !((noteOf(u.email) || {}).note || '').toLowerCase().includes(q) && !teamMatch(u, q)) continue;
     const box = document.createElement('div'); box.className = 'user' + ((u.email || '').toLowerCase() === me ? ' me' : '');
     const top = document.createElement('div'); top.className = 'top';
     const em = document.createElement('div'); em.className = 'email'; em.textContent = u.email;
@@ -396,7 +403,7 @@ function render() {
     box.appendChild(teamBox(u));
     if (canScan(u) || u.event_key) box.appendChild(eventPicker(u));
     if (!(u.roles || []).length) { const n = document.createElement('div'); n.className = 'none'; n.textContent = 'No role: this login can sign in but can\'t see any team data.'; box.appendChild(n); }
-    const who = signups.find(s => (s.email || '').toLowerCase() === (u.email || '').toLowerCase());
+    const who = signupOf(u);
     if (who) { const n = document.createElement('div'); n.className = 'seen'; n.textContent = 'Signed up by ' + who.person + ', team ' + who.team_number; top.after(n); }
     if (memo) roles.before(memo);
     const tf = tfLine(u), tfR = tfReset(u); if (tf) roles.after(tf);

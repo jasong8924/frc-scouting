@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| not yet numbered | 2026-12-30 | **User Admin**: the search box finds logins by team number too, both the login's team and the team its owner signed up with |
 | 2.75 | 2026-12-29 | **User Admin**: after you add a login, a button offers to email its owner the link to the app. The email never has the password. It's the same email as **Email the app link** under each login. |
 | 2.75 | 2026-12-29 | **iPhone and iPad, from the Home Screen**: every page starts about 0.1" lower, clear of the hazy strip iOS puts under its status bar. **Camera on an iPhone**: switching between the Scan Station's two tabs no longer changes the page's address, which makes iPhones take the camera away from Home Screen apps. |
 | 2.74 | 2026-12-29 | **Home is a button** in the row at the top of every page, instead of a text link. On a phone it shows as a house. **Dark mode is a switch** at the bottom of the start page. **Scout a Match** has the light, outlined look of the admin buttons, to set it apart from the rest. **Events and Teams** have maroon names and a maroon edge on each item; completed events stay gray. A long event name no longer pushes the event picker off the side of a phone (Teams, Statistics, Charts, Team Overview, Match Results and Match Planning). |
