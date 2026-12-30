@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Next | 2026-12-30 | **Events**: Add an event is folded up at the bottom of the page. Tap it to open it. |
 | 2.76 | 2026-12-30 | **Team Stats** and **Strategy**: one **Event** list above the tabs, for every page in the group. Opening Team Overview no longer switches Statistics and Charts off **All competitions**. |
 | 2.76 | 2026-12-30 | **Scan Station**: the phone camera is no longer marked "test". |
 | 2.76 | 2026-12-30 | **Team Overview**: the team list shows only teams at the picked event: those on its posted team list, plus any scanned there |
