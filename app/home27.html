@@ -20,6 +20,7 @@
                  ['plan', 'plan.html', 'Match Plan'], ['picks', 'picks.html', 'Picklist']];
   .sub { color: #f3dfe2; }
   .season { display: flex; gap: 4px; padding: 4px; margin: 14px 0 6px; background: #e8d9cc; border-radius: 12px; } .season a, .season b { flex: 1; text-align: center; padding: 10px 6px; border-radius: 9px; font-size: 16px; font-weight: 700; text-decoration: none; color: #590713; } .season b { background: #881928; color: #fff; }
+  a.btn.alt { background: #fffaf2; color: #881928; border: 2px solid #881928; } a.btn.alt .sub { color: #52636f; }
   .testNote { background: #7c2d12; color: #fff; border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; line-height: 1.4; }
   h2 { font-size: 17px; margin: 26px 0 4px; } .later { padding: 14px 18px; margin: 10px 0; border: 2px dashed #a0b4b5; border-radius: 12px; font-size: 18px; color: #52636f; } .later .sub { color: #52636f; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
@@ -32,9 +33,10 @@
 <img id="logo" src="icons/icon-192.png" alt="">
 </div>
 <nav class="season" aria-label="Season"><a href="index.html">2026</a><b aria-current="page">2027 (Test)</b></nav>
-<div class="testNote"><b>Next season's app, being built and tested.</b> Nothing here is saved to the database. For real scouting, switch back to 2026.</div>
+<div class="testNote"><b>Next season's app, being built and tested.</b> Scans here go in their own 2027 table and may be wiped at any time. For real scouting, switch back to 2026.</div>
 <a class="btn" href="scout27.html">Scout a Match 2027<div class="sub">The new 20-field QR codes, with Red or Blue, position and the dead bot timer</div></a>
-<a class="btn" href="scan27.html">Test Scan Station<div class="sub">Scan a 2027 code and see every field it holds</div></a>
+<a class="btn" href="scan27.html">Scan Station 2027<div class="sub">Scan the new codes and save them to the 2027 test table. Sign in first, with any role.</div></a>
+<a class="btn alt" href="check27.html">Check a QR Code<div class="sub">See every field a code holds. Nothing is saved, and no login is needed.</div></a>
 <h2>Coming after kickoff</h2>
 <div class="later">Team Stats<div class="sub">Rankings, charts and team pages, with % of time dead</div></div>
 <div class="later">Match Results</div>

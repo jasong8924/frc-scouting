@@ -2,7 +2,7 @@
 // Station (onCode), exactly as if a Bluetooth scanner had typed it. So history, counts, duplicate and team
 // checks, the event and the upload are all the Scan Station's own. This file only runs the camera.
 //   ScoutCamera({ onCode, onOther, asking, store }).open() / .close()
-window.ScoutCamera = function ({ onCode: give, onOther, asking, store }) {
+window.ScoutCamera = function ({ onCode: give, onOther, asking, store, may = () => window.ScoutRoles.can('cam') }) {      // may: is this person allowed to use it?
 const $ = id => document.getElementById(id);
 const IDLE_MS = 90000;                          // camera turns itself off after this long without a code
 const css = document.createElement('style');
@@ -80,7 +80,7 @@ function firstPicture(v, ms, turn) {
 }
 async function start(id) {
   if (starting) return;
-  if (!window.ScoutRoles.can('cam')) return;
+  if (!may()) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('bad', 'This browser can\'t use the camera here. Open the page at its https address in Safari or Chrome.'); return; }
   wanted = true; release();
   const turn = starting = run; began = Date.now();    // release() moves run on: this start was overtaken (app left, or Stop)
@@ -174,7 +174,7 @@ const homes = [];
 function borrow(id, into) { const el = $(id), mark = document.createComment(id); el.before(mark); $(into).append(el); homes.push([el, mark]); }
 let isOpen = false;
 async function openUI() {
-  if (isOpen || !window.ScoutRoles.can('cam')) return;
+  if (isOpen || !may()) return;
   isOpen = true; ui.classList.add('show'); ui.scrollTop = 0; document.body.style.overflow = 'hidden';
   borrow('status', 'camHold'); borrow('bar', 'camHold'); borrow('log', 'camLog');
   say('', '');

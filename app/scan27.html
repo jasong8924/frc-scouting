@@ -4,35 +4,1283 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Scan 2027">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Test Scan Station 2027</title>
+<title>Scan Station 2027 (Test)</title>
+<!-- Pinned version + integrity hash: the browser refuses the file if it was ever altered -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<!-- Optional: self-hosting teams can put their server details in config.js -->
+<script src="config.js"></script>
+<script src="roles.js"></script>
+<script src="fields27.js"></script>
+<script src="camera.js"></script>
+<script src="scantable.js"></script>
 <style>
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f0e6; color: #000000; }
-  h1 { margin-bottom: 0; }
-  #rd { margin-top: 28px; padding: 12px; border: 2px dashed #b45309; border-radius: 12px; background: #fffaf2; color: #000000; } #rd h2 { margin: 0 0 4px; font-size: 18px; color: #881928; }
-  #rdIn { margin-top: 8px; } #rdMsg { display: none; margin: 10px 0; padding: 10px; border-radius: 8px; font-weight: 700; color: #fff; }
-  #rdMsg.good { display: block; background: #166534; } #rdMsg.stop { display: block; background: #b91c1c; }
-  #rdT { width: 100%; border-collapse: collapse; font-size: 14px; } #rdT td { padding: 5px 6px; border-bottom: 1px solid #dccdbf; }
-  #rdT td:first-child { width: 30px; color: #52636f; } #rdT td:last-child { font-weight: 700; text-align: right; overflow-wrap: anywhere; } #rdT .pct td { background: #fef3c7; color: #7c2d12; }
-  #rdIn { width: 100%; box-sizing: border-box; font-size: 18px; padding: 12px; border: 2px solid #a0b4b5; border-radius: 10px; background: #fff; color: #000000; } .hint { font-size: 14px; color: #52636f; }
-  a.home { color: #881928; text-decoration: none; font-size: 16px; }
-  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
+  .testNote { background: #7c2d12; color: #fff; border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; font-size: 14px; }
+  .subtabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #dccdbf; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f0e6; color: #000000; }
+  h1 { margin: 0 0 12px; font-size: 22px; }
+  #status { padding: 24px; border-radius: 12px; font-size: 28px; text-align: center; background: #dccdbf; margin-bottom: 12px;
+            border: 3px solid transparent; transition: background .15s; }
+  /* Ready states (steady): dark fill + bright outline */
+  #status.ready   { background: #0f3d22; color: #bbf7d0; border-color: #22c55e; }   /* online, signed in */
+  #status.readyoff{ background: #172554; color: #bfdbfe; border-color: #3b82f6; }   /* offline, signed in */
+  #status.off     { background: #450a0a; color: #fecaca; border-color: #ef4444; }   /* signed out or a problem */
+  #status.heldok  { background: #3b2a05; color: #fde68a; border-color: #f59e0b; }   /* viewer: scans allowed, held for review */
+  .held { background: #b45309 !important; border-color: #b45309 !important; color: #fff; font-weight: bold; }
+  /* Scan results (flash): solid fill */
+  .ok { background: #16a34a !important; color: #fff; border-color: #16a34a !important; font-weight: bold; }
+  .dup { background: #a67c00 !important; border-color: #a67c00 !important; }
+  .err { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff; }
+  #scan { position: fixed; top: 0; left: -9999px; }   /* fixed: giving it focus must not scroll the page */
+  #bar { display: flex; align-items: center; gap: 16px; font-size: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  a.home { color: #881928; text-decoration: none; font-size: 16px; display: inline-block; margin-bottom: 6px; }
+  #logHead { display: flex; justify-content: space-between; font-size: 13px; color: #52636f; margin: 4px 0 2px; }
+  #logLinks { margin-top: 18px; font-size: 15px; color: #52636f; } #logLinks a { color: #881928; }
+  .subtabs button { margin: 0 0 -2px; padding: 10px 14px; font-size: 16px; background: transparent; color: #52636f; border: 0; border-bottom: 4px solid transparent; border-radius: 0; cursor: pointer; }
+  .subtabs button.on { color: #881928; border-bottom-color: #881928; font-weight: bold; }
+  @media (max-width: 600px) { .subtabs button { flex: 1 1 auto; padding: 10px 6px; font-size: 15px; } }
+  #log { font-size: 14px; }
+  #log > div { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #dccdbf;
+               white-space: nowrap; overflow: hidden; }
+  #log .t { color: #52636f; font-size: 12px; font-family: ui-monospace, monospace; flex: none; }
+  #log .info { color: #52636f; }
+  #log .tag { flex: none; font-size: 12px; font-weight: bold; padding: 1px 8px; border-radius: 4px; min-width: 74px; text-align: center; }
+  #log .tag.ok { background: #166534; color: #dcfce7; }    #log .tag.pit { background: #6d28d9; color: #ede9fe; }
+  #log .tag.upd { background: #b45309; color: #ffedd5; }   #log .tag.dup { background: #854d0e; color: #fef9c3; }
+  #log .tag.sus { background: #a16207; color: #fff; }       #log .tag.disc { background: #d8c6b8; color: #590713; }
+  #log .sum { flex: none; font-weight: bold; color: #000000; }
+  #log .why { flex: none; color: #b45309; font-size: 13px; }
+  #log .raw { color: #52636f; font-family: ui-monospace, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  #log > div.scanrow { cursor: pointer; }
+  #log > div.scanrow:hover { background: #f3eadf; }
+  #log > div.open { border-bottom: 0; background: #f3eadf; }
+  #log > div.fields { display: block; white-space: normal; overflow: visible; background: #f3eadf; padding: 4px 10px 12px; cursor: default; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 14px; }
+  .fgrid .f { min-width: 0; }
+  .fgrid .fl { font-size: 11px; color: #52636f; text-transform: uppercase; letter-spacing: .03em; }
+  .fgrid .fv { font-size: 16px; color: #000000; font-weight: bold; overflow-wrap: anywhere; }
+  .fgrid .f.wide { grid-column: 1 / -1; }
+  .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #fff; color: #000000; border: 1px solid #a0b4b5; border-radius: 4px; }
+  .fgrid input.bad { border-color: #ef4444; }
+  .fnote { font-size: 13px; color: #52636f; margin-top: 8px; } .fnote.bad { color: #b91c1c; }
+  .fbtns button { margin: 10px 8px 0 0; padding: 8px 14px; font-size: 15px; }
+  .fbtns .save { background: #881928; color: #fff; border: 0; border-radius: 6px; }
+  #lsHead { font-size: 18px; margin: 12px 0 4px; } #lsHead .when { font-size: 15px; font-weight: normal; color: #52636f; white-space: nowrap; margin-left: 4px; }
+  #lsCtl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  #lsCtl input, #lsCtl select { width: auto; padding: 8px; font-size: 16px; border: 1px solid #dccdbf; border-radius: 6px; background: #fff; color: #000000; box-sizing: border-box; }
+  #lsCtl #lsTeam, #lsCtl #lsMatch { width: 100px; } #lsCtl #lsQ { flex: 1 1 180px; min-width: 0; }
+  #lsCtl button { margin: 0; padding: 8px 14px; border: 0; border-radius: 6px; background: #dccdbf; color: #590713; }
+  #lsMsg { display: none; padding: 12px; border-radius: 10px; margin: 8px 0; } #lsMsg.bad { display: block; background: #450a0a; color: #fecaca; } #lsMsg.ok { display: block; background: #14532d; color: #dcfce7; }
+  #lsNote { font-size: 13px; color: #52636f; margin: 6px 0; } #lsNote.old { color: #b45309; font-weight: bold; }
+  details { margin-top: 20px; background: #fffaf2; padding: 12px; border-radius: 8px; }
+  details details { background: #fffaf2; }
+  label { display: block; margin: 8px 0 2px; font-size: 14px; }
+  input[type=text], input[type=password] { width: 100%; padding: 8px; font-size: 16px; box-sizing: border-box; }
+  button { margin: 10px 8px 0 0; padding: 10px 16px; font-size: 16px; }
+  .hint { font-size: 13px; color: #52636f; margin-top: 6px; }
+  .okpit { background: #6d28d9 !important; border-color: #6d28d9 !important; color: #fff; font-weight: bold; }
+  .upd { background: #b45309 !important; border-color: #b45309 !important; }
+  #evtBox { flex: 1 0 100%; min-width: 0; } #evtRow { display: flex; align-items: center; gap: 10px; margin-top: 4px; } #evtDates { font-size: 15px; color: #52636f; } #evtDates:empty { display: none; }
+  #evt b { color: #166534; } #evt.warn b { color: #b45309; } #evt.off b { color: #b91c1c; text-decoration: line-through; }
+  #auth { display: block; font-size: 13px; color: #52636f; text-align: right; text-decoration: none; }
+  #conn { margin: 0; padding: 2px 12px; font-size: 16px; font-weight: bold; border-radius: 999px; border: 2px solid; background: transparent; cursor: pointer; }
+  #conn.on { color: #166534; border-color: #22c55e; } #conn.man { color: #bfdbfe; border-color: #3b82f6; background: #172554; }
+  #conn.none { color: #b91c1c; border-color: #ef4444; }
+  #auth.out { color: #b91c1c; font-weight: bold; } #auth.noup { color: #b45309; font-weight: bold; }
+  #stats { font-size: 14px; color: #52636f; margin: 16px 0 16px; line-height: 1.8; text-align: center; }
+  #stats b { color: #000000; } #stats .lbl { color: #52636f; margin-right: 4px; }
+  #stats .warn { color: #b45309; } #stats .bad { color: #b91c1c; }
+  select { width: 100%; padding: 8px; font-size: 16px; box-sizing: border-box; }
+  #ask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 10;
+         align-items: center; justify-content: center; padding: 20px; }
+  #ask.show { display: flex; }
+  #askBox { background: #fffaf2; border: 3px solid #d97706; border-radius: 14px; padding: 24px; max-width: 640px; width: 100%; }
+  #askMsg { font-size: 22px; line-height: 1.35; margin-bottom: 8px; }
+  #askSub { font-size: 15px; color: #52636f; margin-bottom: 18px; }
+  #askBtns { display: flex; gap: 12px; flex-wrap: wrap; }
+  #askBtns button { flex: 1; min-width: 150px; margin: 0; padding: 18px 10px; font-size: 20px; border-radius: 10px; border: 0; }
+  #askReplace { background: #881928; color: #fff; } #askKeep { background: #15803d; color: #fff; } #askDiscard { background: #52636f; color: #fff; }
+  #askTeam { display: none; margin-bottom: 18px; } #askTeam.show { display: block; }
+  #askSug { display: flex; gap: 10px; flex-wrap: wrap; } #askSug button { flex: 1; min-width: 150px; margin: 0 0 10px; padding: 16px 10px; font-size: 20px; border-radius: 10px; border: 0; background: #15803d; color: #fff; }
+  #askType { display: flex; gap: 10px; } #askTeamIn { flex: 1; min-width: 0; font-size: 20px; padding: 12px; border: 1px solid #a0b4b5; border-radius: 10px; }
+  #askTeamGo { margin: 0; padding: 12px 14px; border-radius: 10px; border: 0; background: #881928; color: #fff; }
+  #askTeamErr { color: #b91c1c; font-size: 15px; margin-top: 8px; }
+  #evChange { display: none; }
+  #evChange, #stChange { flex: none; margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
+  #evAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 9; align-items: center; justify-content: center; padding: 20px; }
+  #evAsk.show { display: flex; }
+  #evBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #evBox h2 { margin: 0 0 4px; font-size: 22px; } #evSub { font-size: 15px; color: #52636f; margin-bottom: 14px; }
+  #evBox .grp { font-size: 13px; color: #52636f; margin: 14px 0 6px; }
+  #evBox .pick { display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; font-size: 17px; border-radius: 10px; border: 1px solid #dccdbf; background: #fff; color: #000000; cursor: pointer; }
+  #evBox .pick small { display: block; font-size: 13px; color: #52636f; margin-top: 2px; }
+  #evBox .pick.top { background: #881928; border-color: #881928; color: #fff; } #evBox .pick.top small { color: #f3dfe2; }
+  #evBox .more { margin: 6px 0 0; background: none; border: 0; padding: 6px 0; color: #881928; text-decoration: underline; font-size: 15px; cursor: pointer; }
+  #stRow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 16px; } #stRow span { min-width: 0; overflow-wrap: anywhere; } #stNow.bad { color: #b91c1c; }
+  #stAsk { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 11; align-items: center; justify-content: center; padding: 20px; }
+  #stAsk.show { display: flex; }
+  #stBox { background: #fffaf2; border: 3px solid #881928; border-radius: 14px; padding: 22px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  #stBox h2 { margin: 0 0 4px; font-size: 22px; } #stSub { font-size: 15px; color: #52636f; margin-bottom: 14px; }
+  #stName { font-size: 20px !important; padding: 12px !important; border: 1px solid #a0b4b5; border-radius: 10px; }
+  #stErr { color: #b91c1c; font-size: 16px; font-weight: bold; margin-top: 10px; } #stErr:empty { display: none; }
+  #stSave { background: #881928; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
+  #stLater { background: none; border: 0; color: #881928; text-decoration: underline; font-size: 15px; }
+  #camLink { width: fit-content; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px auto; padding: 12px 22px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
+  /* Pop-up for each scan: stays on screen however far down the page is scrolled, and never takes a tap */
+  #pop { display: none; position: fixed; z-index: 9; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
+         padding: 14px 18px 16px; border-radius: 16px; text-align: center; color: #fff; background: #166534; border: 3px solid #fff; box-shadow: 0 10px 34px rgba(43,21,25,.45); pointer-events: none; }
+  #pop.show { display: block; animation: popIn .18s ease-out; } @keyframes popIn { from { opacity: 0; transform: translate(-50%, -24px) scale(.94); } }
+  #pop.p-pit { background: #6d28d9; } #pop.p-upd { background: #b45309; } #pop.p-dup { background: #7a5200; } #pop.p-bad { background: #b91c1c; }
+  #popTeam { font-size: clamp(44px, 12vw, 76px); line-height: 1.05; font-weight: 800; } #popName { font-size: 18px; } #popWhat { font-size: 22px; font-weight: bold; margin-top: 4px; }
+  @media (prefers-reduced-motion: reduce) { #pop.show { animation: none; } }
+  #snd { margin: 0; padding: 2px 12px; font-size: 14px; border-radius: 999px; border: 1px solid #881928; background: #fffaf2; color: #881928; cursor: pointer; }
+  #askWait { margin-top: 14px; font-size: 14px; color: #b45309; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
 </style>
 <link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
-<a class="home" href="home27.html">&lsaquo; 2027</a>
-<h1>Test Scan Station</h1>
-<div id="rd"><div class="hint">Nothing here is saved. Tap the box, then scan a code from Scout a Match 2027 with a Bluetooth or USB scanner. You can also paste one.</div>
-<input type="text" id="rdIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Scan or paste a code" placeholder="Scan or paste a code here">
-<div id="rdMsg" role="status"></div><table id="rdT"></table></div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Test Scan Station 2027 rev 2.78 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
-<script src="scout27-test.js"></script>
-<script>document.getElementById('rdIn').focus();</script>
-<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<div class="nav"><a class="home" href="home27.html">&lsaquo; 2027</a></div>
+<a id="auth" class="whoLine" href="index.html" title="Open the start page to sign in or out"></a>
+<div class="subtabs" id="stTabs" role="tablist" aria-label="Scan Station">
+  <button id="tabScan" class="on" role="tab" type="button" tabindex="-1" aria-selected="true" aria-controls="paneScan">Scanner</button>
+  <button id="tabLog" role="tab" type="button" tabindex="-1" aria-selected="false" aria-controls="paneLog">Log File Editing</button>
+</div>
+<h1 id="title">Scan Station 2027</h1>
+<div class="testNote"><b>2027 test.</b> Scans save to their own 2027 table, apart from the 2026 scans.</div>
+<div id="paneScan" role="tabpanel" aria-labelledby="tabScan">
+<div id="status">Ready: scan a QR code</div>
+<button id="camLink" type="button" tabindex="-1">Scan With Device Camera</button>
+<div id="bar">
+  <span>Saved: <b id="nSaved">0</b></span>
+  <span>Pending: <b id="nPending">0</b></span>
+  <button id="conn" type="button" title="Tap to switch between online and offline"></button>
+  <button id="snd" type="button" tabindex="-1" title="Beep for each scan"></button>
+  <span id="evtBox"><span id="evt"></span><span id="evtRow"><span id="evtDates"></span><button id="evChange" type="button" tabindex="-1">Change</button></span></span>
+</div>
+<div id="stRow"><span>Station: <b id="stNow"></b></span><button id="stChange" type="button" tabindex="-1">Change</button></div>
+<div id="stats">
+  <div><span class="lbl">This device:</span><span id="statDev"></span></div>
+  <div><span class="lbl" id="statDbLbl">In database:</span><span id="statDb">sign in to see</span></div>
+</div>
+<div id="logHead"><span>Recent activity (last 25)</span></div>
+<div id="log"></div>
+</div>
+<div id="stAsk"><form id="stBox" novalidate><h2>Name this station</h2>
+  <div id="stSub">Every scan from this device is labeled with this name. Add something that tells your devices apart, like "iPad" or "laptop 2".</div>
+  <input id="stName" type="text" maxlength="60" autocomplete="off" aria-label="Station name" placeholder="e.g. Team 1712 iPad">
+  <div id="stErr" role="alert"></div>
+  <button id="stSave" type="submit">Save</button><button id="stLater" type="button">Not now</button></form></div>
+<div id="evAsk"><div id="evBox"><h2>Which event are you scanning at?</h2><div id="evSub"></div><div id="evList"></div></div></div>
+<div id="ask">
+  <div id="askBox">
+    <div id="askMsg"></div>
+    <div id="askSub"></div>
+    <div id="askTeam">
+      <div id="askSug"></div>
+      <div id="askType"><input type="text" id="askTeamIn" inputmode="numeric" autocomplete="off" placeholder="Team #" aria-label="Correct team number"><button type="button" id="askTeamGo" tabindex="-1">Use This Number</button></div>
+      <div id="askTeamErr"></div>
+    </div>
+    <div id="askBtns">
+      <button type="button" id="askReplace" tabindex="-1">Replace</button>
+      <button type="button" id="askKeep" tabindex="-1">Keep Both</button>
+      <button type="button" id="askDiscard" tabindex="-1">Discard New</button>
+    </div>
+    <div id="askWait"></div>
+  </div>
+</div>
+<div id="pop" role="status"><div id="popTeam"></div><div id="popName"></div><div id="popWhat"></div></div>
+<input id="scan" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div id="paneLog" role="tabpanel" aria-labelledby="tabLog" hidden>
+<h2 id="lsHead">All scans at this event</h2>
+<div id="lsMsg" role="status"></div>
+<div id="lsCtl">
+  <input id="lsTeam" type="text" inputmode="numeric" autocomplete="off" placeholder="Team #" aria-label="Team number">
+  <input id="lsMatch" type="text" inputmode="numeric" autocomplete="off" placeholder="Match #" aria-label="Match number">
+  <select id="lsKind" aria-label="Match or pit"><option value="">Match + pit</option><option value="match">Match only</option><option value="pit">Pit only</option></select>
+  <select id="lsStatus" aria-label="Status"><option value="">Any status</option><option value="COUNTED">Counted</option><option value="REPLACED">Replaced</option>
+    <option value="REMOVED">Removed</option><option value="SUSPECT">Suspect</option><option value="WAITING">Waiting to upload</option></select>
+  <input id="lsQ" type="search" autocomplete="off" placeholder="Search scout, station, notes" aria-label="Search">
+  <button id="lsRefresh" type="button" tabindex="-1">Refresh</button>
+</div>
+<div id="lsNote"></div>
+<div id="lsList"></div>
+</div>
+
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station 2027 Test rev 2.78 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<script>
+// Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
+const APP_REV = '2.78';
+const $ = id => document.getElementById(id);
+const store = {
+  // This page's own scans, counts and settings are kept apart from the 2026 Scan Station's
+  own: new Set(['cfg', 'queue', 'seen', 'saved', 'stats', 'history', 'logfile']),
+  name(k) { return this.own.has(k) ? '27.' + k : k; },
+  get(k, d) { try { return JSON.parse(localStorage.getItem(this.name(k))) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(this.name(k), JSON.stringify(v)); } catch {} }
+};
+
+// ---- Server settings: setup link > saved > config.js ----
+const FILE = window.SCOUT_CONFIG || {};
+// The server always comes from the main app; the event and station name start as the same ones
+const main = (() => { try { return JSON.parse(localStorage.getItem('cfg')) || {}; } catch { return {}; } })();
+let cfg = Object.assign({ event: main.event, station: main.station }, store.get('cfg', {}), { url: main.url, key: main.key });
+delete cfg.pass;   // older versions saved the password; never keep it
+cfg.url = cfg.url || FILE.url || '';
+cfg.key = cfg.key || FILE.key || '';
+store.set('cfg', cfg);
+
+let queue = store.get('queue', []);        // scans not yet confirmed by DB
+let seen = new Set(store.get('seen', []));  // event + raw of scans already made on this device
+const seenKey = raw => (cfg.event || '') + '\u241F' + raw;   // duplicates are per event
+let saved = store.get('saved', 0);         // rows the database actually added
+// What this device has done since the last "Start fresh"
+const STAT0 = { scanned: 0, ignored: 0, dup: 0, updated: 0, discarded: 0, suspect: 0, kept: 0 };
+let stats = Object.assign({}, STAT0, store.get('stats', {}));
+function bump(k, n = 1) { stats[k] += n; store.set('stats', stats); renderStats(); }
+let history = store.get('history', []);     // local backup of every scan: [time, kind, event, raw]
+let maps = Fields27.maps;                    // each code's fields
+let sb = null, flushing = false;
+
+let signedInAs = null;                    // email of the signed-in user, or null
+let myRoles = null;                       // that user's roles (null = not checked yet)
+// Can this login upload scans? Unknown counts as yes until checked;
+// the database enforces it either way.
+const canUpload = () => !!signedInAs && (myRoles === null || myRoles.length > 0);      // any role, while this is a test
+const roleName = () => myRoles === null ? '' : (myRoles.length ? myRoles.join(', ') : 'no role');
+// Online = the device has a connection AND nobody switched to offline mode by hand
+const isOnline = () => navigator.onLine && !cfg.offline;
+function readyText() {
+  if (!signedInAs) return 'Not signed in: scans will wait on this device';
+  if (!canUpload()) return 'Scan allowed: stored on this device for review (' + roleName() + ' login can\'t upload)';
+  if (!isOnline()) return (cfg.offline ? 'Offline mode' : 'No connection') + ': ready to scan (scans upload when back online)';
+  return 'Ready: scan a match or pit QR code';
+}
+// Steady colors: green = online and ready, blue = offline but ready, red = signed out or a problem
+function idle() {
+  const s = $('status');
+  s.className = !signedInAs ? 'off' : !canUpload() ? 'heldok' : (isOnline() ? 'ready' : 'readyoff');
+  s.textContent = readyText(); flash.t = null;
+}
+
+// Same check as the database's scan27_problem()
+function suspectReason(raw, kind) {
+  const parts = raw.split(','), m = maps[kind];
+  const w = Fields27.wrong(raw, kind); if (w) return w;
+  if (parts.length === m.count) return null;
+  if (parts.length < m.count) return 'is short (' + parts.length + ' of ' + m.count + ' fields)';
+  const extra = parts.length - m.count;
+  if (!m.greedy) return 'has ' + parts.length + ' fields, expected ' + m.count;
+  if (!parts[parts.length - 1].trim()) return 'has extra pieces and an empty last field (' + parts.length + ' fields, expected ' + m.count + ')';
+  let nums = 0;
+  for (let i = m.greedy; i < m.greedy + extra; i++) if (/^-?\d+(\.\d+)?$/.test((parts[i] || '').trim())) nums++;
+  return (nums >= 4 || extra >= 8) ? 'looks like two codes run together (' + parts.length + ' fields, expected ' + m.count + ')' : null;
+}
+// ---- Team list for each event (posted on the Events page), kept on the device for offline use ----
+let rosters = store.get('rosters', null);        // { event_key: [team numbers] }; null = never loaded
+const rosterOf = ev => (rosters && rosters[ev]) || [];
+async function loadRosters() {
+  if (!sb || !signedInAs || !isOnline()) return;
+  const next = await ScoutScan.rosters(sb);
+  if (!next) return;                              // keep the copy we have
+  rosters = next; store.set('rosters', rosters); render(); renderTable();
+}
+// Same check as the database's scan_team_problem()
+function teamProblem(raw, kind, ev) {
+  const m = maps[kind]; if (!m || !m.team) return null;
+  const t = fieldAt(raw.split(','), m, m.team);
+  if (!/^\d+$/.test(t)) return 'has no valid team number';
+  const list = rosterOf(ev);
+  return list.length && !list.includes(+t) ? 'is for team ' + (+t) + ', not on the ' + ev + ' team list' : null;
+}
+// Teams on the list that are one typing slip away (a dropped, extra, wrong or swapped digit)
+function oneSlip(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) ||
+    (x.length > 1 && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+function likelyTeams(text, ev) {
+  const digits = (text || '').replace(/\D/g, '');
+  if (!digits) return [];
+  if (rosterOf(ev).includes(+digits)) return [+digits];      // right number with stray text around it
+  return rosterOf(ev).filter(t => oneSlip(digits, String(t))).slice(0, 4);
+}
+function withTeam(raw, kind, team) {
+  const parts = raw.split(','), m = maps[kind];
+  const extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
+  parts[m.team - 1 + (m.greedy && m.team > m.greedy ? extra : 0)] = String(team);
+  return parts.join(',');
+}
+
+const detectKind = Fields27.kind;
+
+// Split a scan the same way the database does (the greedy field soaks up extra commas)
+function fieldAt(parts, m, pos) {
+  if (!pos) return null;
+  const extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
+  return (parts[pos - 1 + (m.greedy && pos > m.greedy ? extra : 0)] || '').trim();
+}
+function describe(raw, kind) {
+  const parts = raw.split(','), m = maps[kind];
+  if (!m) return { text: parts.slice(0, 2).join(' / '), short: false };
+  const team = fieldAt(parts, m, m.team), match = fieldAt(parts, m, m.match);
+  const text = kind === 'pit' ? 'Pit · Team ' + (team || '?')
+                              : 'Match ' + (match || '?') + ' · Team ' + (team || '?');
+  return { text, short: parts.length < m.count, have: parts.length, want: m.count };
+}
+
+
+function renderStats() {
+  // Every scan is counted once in the total, then in exactly one of these outcomes:
+  //   added + already in database + waiting to upload + skipped duplicates + discarded = total
+  const pending = queue.length;
+  const total = stats.scanned + stats.dup + stats.discarded;
+  const b = (v, c) => '<b' + (v && c ? ' class="' + c + '"' : '') + '>' + v + '</b>';
+  const extra = [
+    [stats.updated, 'replaced earlier'], [stats.kept, 'kept with another scout'],
+    [stats.suspect, 'suspect', 'warn']
+  ].filter(([v]) => v).map(([v, l, c]) => b(v, c) + ' ' + l).join(', ');
+  const out = [
+    [saved, 'added to database' + (extra ? ' (' + extra + ')' : '')],
+    [stats.ignored, 'already in database'],
+    [pending, 'waiting to upload', 'warn']
+  ].filter(([v], i) => v || i === 0).map(([v, l, c]) => b(v, c) + ' ' + l).join(' · ');
+  const out2 = [
+    [stats.dup, 'skipped as duplicates'],
+    [stats.discarded, 'discarded']
+  ].filter(([v]) => v).map(([v, l, c]) => b(v, c) + ' ' + l).join(' · ');
+  // line 1: where scans went; line 2: what was skipped, plus details and the backup count
+  const line2 = [out2, '<span class="lbl">' + history.length + ' in backup</span>'].filter(Boolean).join(' · ');
+  $('statDev').innerHTML = b(total) + ' scans total &rarr; ' + out + '<br>' + line2;
+}
+
+// What the database holds for the event being scanned (all devices)
+async function loadDbStats() {
+  if (!sb || !signedInAs || !isOnline()) return;
+  const ev = cfg.event;
+  const base = () => { let q = sb.from('scans27').select('id', { count: 'exact', head: true });
+                       return ev ? q.eq('event_key', ev) : q.is('event_key', null); };
+  try {
+    const [m, p, sus, rep, conf, teams] = await Promise.all([
+      base().eq('kind', 'match').is('replaced_by', null).is('suspect', null),
+      base().eq('kind', 'pit').is('replaced_by', null).is('suspect', null),
+      base().not('suspect', 'is', null),
+      base().not('replaced_by', 'is', null),
+      (ev ? sb.from('scan27_conflicts').select('team_number', { count: 'exact', head: true }).eq('event_key', ev)
+          : sb.from('scan27_conflicts').select('team_number', { count: 'exact', head: true }).is('event_key', null)),
+      (() => { let q = sb.from('scans27').select('team_number').eq('kind', 'match').is('replaced_by', null)
+                         .is('suspect', null).range(0, 9999);
+               return ev ? q.eq('event_key', ev) : q.is('event_key', null); })()
+    ]);
+    if ([m, p, sus, rep, conf, teams].some(r => r.error)) return;
+    const nTeams = new Set((teams.data || []).map(r => r.team_number)).size;
+    const cls = (v, c) => v ? ' class="' + c + '"' : '';
+    const pl = (n, w) => w + (n === 1 ? '' : 's');
+    $('statDbLbl').textContent = 'In database for ' + (ev || '(no event)') + ':';
+    $('statDb').innerHTML =
+      '<b>' + m.count + '</b> match ' + pl(m.count, 'scan') + ' (' + nTeams + ' ' + pl(nTeams, 'team') + ') · <b>' +
+      p.count + '</b> pit ' + pl(p.count, 'scan') + ' · ' +
+      '<b' + cls(sus.count, 'warn') + '>' + sus.count + '</b> suspect · <b>' + rep.count + '</b> replaced · ' +
+      '<b' + cls(conf.count, 'warn') + '>' + conf.count + '</b> ' + pl(conf.count, 'conflict') + ' · checked ' +
+      new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  } catch {}
+}
+
+// "FMA District Mount Olive Event (2027NJFLA)", or just the code when the name isn't known
+const eventTitle = key => { const e = events.find(x => x.event_key === key); return e && e.name && e.name !== key ? e.name + ' (' + key + ')' : key; };
+// "Mar 5 – Mar 7, 2027" for the picked event (an older saved roles.js has no when())
+const eventDates = () => { const e = events.find(x => x.event_key === cfg.event); return e && ScoutEvents.when ? ScoutEvents.when(e) : ''; };
+function render() {
+  $('nPending').textContent = queue.length + (heldCount() ? ' (' + heldCount() + ' held)' : '');
+  $('nSaved').textContent = saved;
+  renderStats();
+  const c = $('conn');
+  if (!navigator.onLine) { c.className = 'none'; c.textContent = '\u25CF No connection'; }
+  else if (cfg.offline)  { c.className = 'man';  c.textContent = '\u25CF Offline (manual)'; }
+  else                   { c.className = 'on';   c.textContent = '\u25CF Online'; }
+  const a = $('auth');
+  a.className = !signedInAs ? 'out' : (canUpload() ? 'in' : 'noup');
+  if (signedInAs) window.ScoutRoles.showWho(a, signedInAs, myRoles);
+  else a.textContent = 'Not signed in: tap to sign in on the start page';
+  const known = events.some(e => e.event_key === cfg.event);
+  const ev = $('evt');
+  if (!cfg.event) { ev.className = 'warn'; ev.innerHTML = 'Event: <b>NOT SET</b>'; }
+  else { ev.className = events.length && !known ? 'warn' : '';
+         ev.innerHTML = 'Event: <b></b>' + (events.length && !known ? ' (not in event list)' : '');
+         ev.querySelector('b').textContent = eventTitle(cfg.event);
+         if (rosters && known) ev.append(rosterOf(cfg.event).length ? ' \u00B7 ' + rosterOf(cfg.event).length + ' teams' : ' \u00B7 no team list: teams not checked'); }
+  if (!signedInAs) ev.className = 'off';
+  $('evtDates').textContent = eventDates();
+  lsTitle();
+  $('evChange').style.display = picks() ? 'inline-block' : 'none';
+  $('stNow').textContent = cfg.station || 'no name yet'; $('stNow').className = cfg.station ? '' : 'bad';
+}
+function flash(cls, msg) {
+  const s = $('status'); s.className = cls; s.textContent = msg;
+  clearTimeout(flash.t); flash.t = setTimeout(idle, cls.startsWith('ok') ? 2500 : 4000);
+}
+// Every log line is also kept on the device (newest last, up to 3000) for the full log page
+function saveLog(entry) {
+  const all = store.get('logfile', []); all.push(entry);
+  store.set('logfile', all.slice(-3000));
+}
+function logRow(parts, entry, quiet) {
+  saveLog(Object.assign({ ts: new Date().toISOString(), event: cfg.event || '', station: cfg.station || '' }, entry));
+  if (quiet) return;                       // full log page only, not the on-screen list
+  const d = document.createElement('div');
+  for (const [cls, text] of [['t', new Date().toLocaleTimeString()], ...parts]) {
+    if (text == null || text === '') continue;
+    const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; d.appendChild(sp);
+  }
+  $('log').prepend(d);
+  trimLog();
+  return d;
+}
+function trimLog() {   // keep 25 entries (an open entry's field panel doesn't count)
+  const rows = [...$('log').children].filter(r => !r.classList.contains('fields'));
+  rows.slice(25).forEach(r => { if (r.nextElementSibling?.classList.contains('fields')) r.nextElementSibling.remove(); r.remove(); });
+}
+// Plain message (uploads, sign-in, settings)
+function log(msg, quiet) { logRow([['info', msg]], { label: 'INFO', msg }, quiet); }
+// A scan: colored label, what it is, optional reason, then the raw text in gray
+function logScan(label, cls, raw, why) {
+  let what = '';
+  try { const k = detectKind(raw); what = describe(raw, k).text; } catch {}
+  const d = logRow([['tag ' + cls, label], ['sum', what], ['why', why], ['raw', raw]], { label, cls, what, why: why || '', raw });
+  renderTable();
+  if (label !== 'EDITED') announce(label, raw);
+  if (d) { d.classList.add('scanrow'); d.title = 'Tap to see each field'; d._scan = { raw, label, event: cfg.event || '' };
+           d.addEventListener('click', () => toggleFields(d)); }
+}
+
+// ---- Pop-up with the team number, and a sound, for every code scanned ----
+// (With the camera open, its own screen shows the result box and beeps, so both are left to it.)
+const camOpen = () => !!(window.stationCam && stationCam.isOpen);
+const SAID = { OK: ['', 'Scanned'], PIT: ['pit', 'Scanned'], UPDATED: ['upd', 'Updated'], DUP: ['dup', 'Already scanned'], SUSPECT: ['dup', 'Saved as suspect'], DISCARDED: ['bad', 'Not saved'], 'NOT SAVED': ['bad', 'NOT saved'] };
+function announce(label, raw) {
+  if (camOpen()) return;
+  const [cls, said] = SAID[label] || ['', label], good = ['OK', 'PIT', 'UPDATED'].includes(label);
+  let kind = 'match', k = {};
+  try { kind = detectKind(raw); k = keyOf(raw, kind); } catch {}
+  const known = /^\d+$/.test(k.team || '');
+  $('popTeam').textContent = known ? 'Team ' + (+k.team) : 'Team ?';
+  $('popName').textContent = known ? ScoutTeams.name(+k.team) : '';
+  $('popWhat').textContent = (kind === 'pit' ? 'Pit scan' : 'Match ' + (k.match || '?')) + ' \u00B7 ' + (good && !canUpload() ? 'Stored for review' : said);
+  const p = $('pop'); p.className = cls && 'p-' + cls; void p.offsetWidth; p.classList.add('show');      // restarts, so two in a row both show
+  clearTimeout(announce.t); announce.t = setTimeout(hidePop, good ? 3000 : 4500);
+  sound(!good ? 'bad' : kind === 'pit' ? 'pit' : 'good');
+}
+const hidePop = () => $('pop').classList.remove('show');
+// Browsers allow sound only after a tap or a key on the page. The scanner's own typing counts as keys.
+let audio = null;
+const soundOn = () => cfg.sound !== false;
+const TONES = { good: [[1100, 0, .14]], pit: [[1100, 0, .1], [1500, .14, .14]], bad: [[280, 0, .2], [280, .28, .3]], ask: [[660, 0, .16], [440, .2, .3]] };   // pitch, start, length
+function sound(which) {
+  if (!soundOn() || camOpen()) return;
+  try { if (navigator.vibrate) navigator.vibrate(which === 'good' || which === 'pit' ? 80 : [60, 60, 60]); } catch {}
+  if (!audio) return;
+  const play = () => { for (const [hz, at, len] of TONES[which]) {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.frequency.value = hz; o.type = hz < 500 ? 'square' : 'sine'; g.gain.setValueAtTime(o.type === 'square' ? .12 : .35, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + len);
+  } };
+  try { if (audio.state === 'running') play(); else { const asked = Date.now(); audio.resume().then(() => { if (Date.now() - asked < 1000) play(); }).catch(() => {}); } } catch {}
+}
+function wakeSound() {
+  if (!soundOn() || audio && audio.state === 'running') return;
+  try {
+    if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.onstatechange = drawSound; }
+    audio.resume().then(drawSound).catch(() => {});
+  } catch {}
+}
+function drawSound() { $('snd').textContent = !soundOn() ? 'Sound: Off' : audio && audio.state === 'running' ? 'Sound: On' : 'Sound: On (tap once to start)'; }
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, wakeSound, true);
+$('snd').onclick = () => {
+  const ready = audio && audio.state === 'running' && !drawSound.fresh;
+  cfg.sound = !soundOn() || !ready ? true : false; store.set('cfg', cfg); drawSound.fresh = false;
+  wakeSound(); drawSound(); sound('good');
+};
+$('snd').addEventListener('mousedown', e => e.preventDefault());       // the scan box keeps the keyboard, so a scan right after a tap is whole
+// the tap that starts the sound also reaches the button: that tap must not turn it off
+$('snd').addEventListener('pointerdown', () => { drawSound.fresh = !(audio && audio.state === 'running'); });
+
+// ---- Every scan at this event, from every device, plus this device's scans that haven't uploaded yet ----
+// Same tables and buttons as Fix a Scan (scantable.js). The whole list is read once; after that only what is
+// new or changed is asked for, so it stays light on cellular. A copy is kept for when there is no connection.
+const LS_COLS = 'id, event_key, kind, data:parsed, station, client_ts, scanned_at, raw, replaced_by, suspect, updated_at';
+const LS_COPY = 'station27-scans';                 // kept with the pages' saved data, which signing out clears
+let ls = { ev: null, rows: new Map(), at: '', time: 0, saved: false };   // at: newest change seen (database time); time: when it was read; saved: from the kept copy
+let lsRun = null, lsAgain = false;
+const table = ScanTable({ list: $('lsList'), sortKey: 'station27Sort', names: { table: 'scans27_raw', suffix: '27' }, bothKinds: true, maps: () => maps, events: () => events, myEvent: () => myEvent,
+  canFix: () => canEdit(), sb: () => sb, msg: lsMsg, reload: () => { loadList(); clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800); },
+  why: () => isOnline() ? '' : 'Changing an uploaded scan needs a connection',
+  // asked in the page's own box, in turn with the scans: the scanner's Enter key can't answer it
+  confirm: (q, yes) => new Promise(ok => { chain = chain.then(async () => ok(await ask(q, '', { replace: yes, keep: null, discard: 'Cancel' }) === 'replace')); }),
+  saveWaiting: editWaiting });
+function lsMsg(text, cls) {
+  $('lsMsg').textContent = text || ''; $('lsMsg').className = text ? cls || 'ok' : '';
+  clearTimeout(lsMsg.t); if (cls !== 'bad') lsMsg.t = setTimeout(() => lsMsg(''), 6000);
+}
+const teamOf = (d, k) => { const v = d && d[k]; return v == null || v === '' ? null : Number(v); };
+function lsPut(r) { ls.rows.set(r.id, { ...r, team_number: teamOf(r.data, 'team_number'), match_number: teamOf(r.data, 'match_number') });
+  for (const t of [r.scanned_at, r.updated_at]) if (t && (!ls.at || Date.parse(t) > Date.parse(ls.at))) ls.at = t; }
+// full: read everything again (Refresh); otherwise only what changed since last time
+async function loadList(full) {
+  if (lsRun) { lsAgain = lsAgain || (full ? 'full' : 'new'); return lsRun; }
+  lsRun = readList(full).catch(() => {}).finally(() => {
+    lsRun = null; const again = lsAgain; lsAgain = false; if (again) loadList(again === 'full');
+  });
+  return lsRun;
+}
+async function readList(full) {
+  const ev = cfg.event || '';
+  if (ls.ev !== ev) {
+    ls = { ev, rows: new Map(), at: '', time: 0, saved: false }; drawList(true);
+    if (ev && signedInAs) await lsFromCopy(ev);
+  }
+  if (!ev || !sb || !signedInAs || !isOnline()) { drawList(); return; }
+  const whole = full || ls.saved || !ls.time || !ls.at, got = [], started = ls;
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from('scans27_raw').select(LS_COLS);
+    if (whole) q = q.eq('event_key', ev);
+    else {   // two minutes of overlap, for changes that were still being saved last time. Any event: a scan may have moved away
+      const since = new Date(Date.parse(ls.at || 0) - 120000).toISOString();
+      q = q.or('scanned_at.gt."' + since + '",updated_at.gt."' + since + '"');
+    }
+    const { data, error } = await q.order('id', { ascending: false }).range(from, from + 999);
+    if (ls !== started) { lsAgain = lsAgain || 'new'; return; }              // the event changed meanwhile
+    if (error) { ls.err = error.message; drawList(); return; }
+    got.push(...data); if (data.length < 1000) break;
+  }
+  if (cfg.event !== ev) { lsAgain = lsAgain || 'new'; return; }
+  const before = whole ? null : JSON.stringify(got.map(r => [r.event_key, ls.rows.get(r.id)?.raw, ls.rows.get(r.id)?.replaced_by, ls.rows.get(r.id)?.suspect, ls.rows.get(r.id)?.kind]));
+  if (whole) ls.rows = new Map();
+  for (const r of got) if (r.event_key === ev) lsPut(r); else ls.rows.delete(r.id);
+  const same = before !== null && !ls.err && before === JSON.stringify(got.map(r => [r.event_key, ls.rows.get(r.id)?.raw, ls.rows.get(r.id)?.replaced_by, ls.rows.get(r.id)?.suspect, ls.rows.get(r.id)?.kind]));
+  ls.time = Date.now(); ls.saved = false; ls.err = '';
+  if (same) lsNote(); else { drawList(); lsKeep(); }
+}
+async function lsKeep() {
+  if (!window.caches) return;
+  try { await (await caches.open('scout-data-v2')).put(LS_COPY, new Response(JSON.stringify({ ev: ls.ev, time: ls.time, rows: [...ls.rows.values()] }), { headers: { 'content-type': 'application/json' } })); } catch {}
+}
+async function lsFromCopy(ev) {
+  if (!window.caches) return;
+  try {
+    const hit = await (await caches.open('scout-data-v2')).match(LS_COPY), c = hit && await hit.json();
+    if (!c || c.ev !== ev || ls.ev !== ev) return;
+    c.rows.forEach(r => lsPut(r)); ls.time = c.time; ls.saved = true; drawList();
+  } catch {}
+}
+// This device's scans that are still waiting, shaped like the database's rows
+function waitingRows() {
+  return queue.map((q, i) => ({ q, i })).filter(({ q }) => (q.event_key || '') === (cfg.event || '')).map(({ q, i }) => {
+    const kind = detectKind(q.raw), k = keyOf(q.raw, kind), num = v => /^\d+$/.test(v || '') ? +v : null;
+    return { id: 'w' + q.client_ts + q.raw, waiting: i + 1, kind, raw: q.raw, event_key: q.event_key, station: q.station, client_ts: q.client_ts, team_number: num(k.team), match_number: num(k.match) };
+  });
+}
+function lsTitle() {      // the event's full name, then its code and dates
+  $('lsHead').textContent = 'All scans at ' + (cfg.event ? eventTitle(cfg.event) : 'this event');
+  const when = eventDates(); if (when) { const d = document.createElement('span'); d.className = 'when'; d.textContent = when; $('lsHead').append(' ', d); }
+}
+function drawList(drop) {
+  clearTimeout(drawList.t); drawList.t = 0;
+  const wait = waitingRows(), db = signedInAs && ls.ev === (cfg.event || '') ? [...ls.rows.values()] : [], all = [...wait, ...db];
+  const team = $('lsTeam').value.trim(), match = $('lsMatch').value.trim(), kind = $('lsKind').value, st = $('lsStatus').value, q = $('lsQ').value.trim().toLowerCase();
+  const shown = all.filter(s => (!team || String(s.team_number ?? '') === team) && (!match || String(s.match_number ?? '') === match) &&
+    (!kind || s.kind === kind) && (!st || table.statusOf(s) === st) && (!q || (s.raw + '\n' + (s.station || '')).toLowerCase().includes(q)));
+  lsTitle();
+  drawList.text = (shown.length === all.length ? '' : shown.length + ' of ') + all.length + ' scan' + (all.length === 1 ? '' : 's') + ' from every device' + (wait.length ? ', ' + wait.length + ' waiting on this one' : '');
+  lsNote();
+  return table.draw(shown, drop);
+}
+function lsNote() {
+  const n = $('lsNote'), t = ls.time ? new Date(ls.time).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  n.className = '';
+  if (!signedInAs) n.textContent = 'Sign in to see every scan at this event. Only scans waiting on this device are shown.';
+  else if (!cfg.event) n.textContent = 'Pick an event to see its scans.';
+  else if (!isOnline() || ls.saved) { n.className = isOnline() && !ls.err ? '' : 'old'; n.textContent = isOnline() && !ls.err ? 'Loading...' : (t ? 'Offline: showing the list from ' + t + '. ' : 'No list saved on this device yet. ') + (drawList.text || ''); }
+  else if (ls.err) { n.className = 'old'; n.textContent = 'Could not load the scans: ' + ls.err; }
+  else if (!ls.time) n.textContent = 'Loading...';
+  else n.textContent = (drawList.text || '') + '. Tap a column to sort, or a scan to ' + (canEdit() ? 'edit, remove or restore it.' : 'see it.');
+}
+// Soon, not now: the scan's own message comes first
+function renderTable() { if (!drawList.t) drawList.t = setTimeout(() => drawList(), 300); }
+// An edit to a scan that is still waiting on this device: change it before it uploads
+function editWaiting(s, raw) {
+  const q = queue.find(x => x.raw === s.raw && x.client_ts === s.client_ts);
+  if (!q) throw new Error('it has just uploaded. Cancel, then open it again to edit it.');
+  if (flushing) throw new Error('it is uploading right now. Try again in a moment.');
+  return changeWaiting(s, raw, q);
+}
+async function changeWaiting(s, raw, q) {
+  const kind = detectKind(raw), tp = suspectReason(raw, kind) || teamProblem(raw, kind, s.event_key);
+  if (tp && !await table.ask('This scan ' + tp + '. Save it anyway? It stays out of the stats until it is accepted.', 'Save Anyway')) throw new Error('fix it, or tap Save again.');
+  if (flushing || !queue.includes(q)) throw new Error('it is uploading right now. Cancel, then open it again in a moment.');
+  q.raw = raw; store.set('queue', queue);
+  const h = history.find(x => x[0] === s.client_ts && x[3] === s.raw); if (h) { h[3] = raw; store.set('history', history); }
+  seen.add((s.event_key || '') + '\u241F' + raw); store.set('seen', [...seen].slice(-2000));
+  logScan('EDITED', 'upd', raw, 'changed before upload'); flush();
+}
+
+// ---- Tap a recent scan: each field with its name; scout leads can edit it ----
+const canEdit = () => !!signedInAs && !!myRoles && myRoles.length > 0;
+const TYPE_OK = { int: /^-?\d+$/, number: /^-?(\d+\.?\d*|\.\d+)$/, bool: /^(1|0|true|false|t|f|yes|no|y|n)$/i };
+const TYPE_HINT = { int: 'a whole number', number: 'a number', bool: '1 or 0' };
+function scanFields(raw) {
+  const kind = detectKind(raw), m = maps[kind];
+  if (!m || !m.fields) return { kind, list: null };
+  const parts = raw.split(','), extra = m.greedy && parts.length > m.count ? parts.length - m.count : 0;
+  // the notes-style (greedy) field keeps its commas: it spans the extra pieces
+  const val = f => f.pos === m.greedy ? parts.slice(f.pos - 1, f.pos + extra).join(',').trim() : (fieldAt(parts, m, f.pos) ?? '');
+  return { kind, list: m.fields.map(f => ({ ...f, value: val(f) })) };
+}
+function toggleFields(row) {
+  const next = row.nextElementSibling;
+  if (next && next.classList.contains('fields')) { next.remove(); row.classList.remove('open'); refocus(); return; }
+  const box = document.createElement('div'); box.className = 'fields';
+  row.after(box); row.classList.add('open');
+  drawFields(row, box, false);
+}
+function drawFields(row, box, editing) {
+  const sc = row._scan, { kind, list } = scanFields(sc.raw);
+  box.innerHTML = '';
+  if (!list) {
+    box.innerHTML = '<div class="fnote">Field names aren\'t loaded on this device yet. Sign in while online once, then try again.</div>';
+    return;
+  }
+  const grid = document.createElement('div'); grid.className = 'fgrid'; box.appendChild(grid);
+  for (const f of list) {
+    const c = document.createElement('div'); c.className = 'f' + (f.value.length > 24 || f.type === 'text' && f.pos === maps[kind].greedy ? ' wide' : '');
+    const l = document.createElement('div'); l.className = 'fl'; l.textContent = f.label; c.appendChild(l);
+    if (editing) {
+      const i = document.createElement('input'); i.type = 'text'; i.value = f.value; i.dataset.pos = f.pos;
+      if (f.type === 'int' || f.type === 'number') i.inputMode = 'decimal';
+      i.addEventListener('keydown', e => e.stopPropagation());
+      i.addEventListener('input', () => i.classList.remove('bad'));
+      c.appendChild(i);
+    } else {
+      const v = document.createElement('div'); v.className = 'fv'; v.textContent = f.value === '' ? '—' : f.value; c.appendChild(v);
+    }
+    grid.appendChild(c);
+  }
+  const note = document.createElement('div'); note.className = 'fnote'; box.appendChild(note);
+  const btns = document.createElement('div'); btns.className = 'fbtns'; box.appendChild(btns);
+  const btn = (text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text;
+    if (cls) b.className = cls; b.addEventListener('click', e => { e.stopPropagation(); fn(); }); btns.appendChild(b); return b; };
+  const editable = !['DUP', 'DISCARDED', 'NOT SAVED', 'EDITED (OLD)'].includes(sc.label);
+  if (editing) {
+    note.textContent = 'Change any value, then Save. The original stays on record, marked replaced.';
+    const save = btn('Save Changes', 'save', () => saveEdit(row, box, list, note, save));
+    btn('Cancel', '', () => { drawFields(row, box, false); refocus(); });
+    box.querySelector('input')?.focus();
+  } else {
+    if (!editable) note.textContent = sc.label === 'DUP' ? 'Duplicate: nothing new was saved from this scan.' : 'Discarded: this scan was not saved.';
+    else if (canEdit()) btn('Edit', '', () => drawFields(row, box, true));
+    else note.textContent = 'Sign in to edit scans.';
+    btn('Close', '', () => toggleFields(row));
+  }
+}
+async function saveEdit(row, box, list, note, saveBtn) {
+  const sc = row._scan, inputs = [...box.querySelectorAll('input')];
+  let bad = 0;
+  const vals = list.map((f, i) => {
+    let v = inputs[i].value.trim();
+    if (f.pos !== maps[scanFields(sc.raw).kind].greedy) v = v.replace(/,/g, ' ');   // only the notes-style field may hold commas
+    if (v && TYPE_OK[f.type] && !TYPE_OK[f.type].test(v)) { inputs[i].classList.add('bad'); bad++; }
+    return v;
+  });
+  note.className = 'fnote';
+  if (bad) { note.className = 'fnote bad'; note.textContent = 'Fix the boxes in red: ' +
+    [...new Set(list.filter((f, i) => inputs[i].classList.contains('bad')).map(f => f.label + ' must be ' + (TYPE_HINT[f.type] || 'valid')))].join('; '); return; }
+  const raw = vals.join(',');
+  if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
+  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'This login has no role yet, so it can\'t edit scans.'; return; }
+  const tp = teamProblem(raw, scanFields(raw).kind, sc.event);
+  if (tp && !confirm('This scan ' + tp + '. Save it anyway? It stays out of the stats until someone taps Count it on it on the Log File Editing tab.')) return;
+  const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
+  saveBtn.disabled = true; note.textContent = 'Saving...';
+  try {
+    // Still waiting on this device: change it before it uploads
+    const q = queue.find(x => x.raw === sc.raw && (x.event_key || '') === sc.event);
+    if (q) {
+      q.raw = raw; store.set('queue', queue);
+    } else {
+      if (!isOnline() || !sb) throw new Error('Go online to edit a scan that\'s already uploaded');
+      let { data, error } = await sb.from('scans27').select('id, replaced_by').eq('raw', sc.raw)
+        .eq('event_key', sc.event).order('id', { ascending: false }).limit(5);
+      if (error) throw error;
+      const hit = (data || []).find(r => r.replaced_by === null) || (data || [])[0];
+      if (!hit) throw new Error('This scan isn\'t in the database yet (still uploading?)');
+      ({ error } = await sb.rpc('edit_scan27', { p_id: hit.id, p_raw: raw }));
+      if (error) throw new Error(error.message);
+    }
+    const h = history.find(x => x[2] === sc.event && x[3] === sc.raw);
+    if (h) { h[3] = raw; store.set('history', history); }
+    seen.add(sc.event + '\u241F' + raw); store.set('seen', [...seen].slice(-2000));
+    box.remove(); row.classList.remove('open');
+    sc.label = 'EDITED (OLD)';
+    const tag = row.querySelector('.tag'); if (tag) { tag.textContent = 'EDITED (OLD)'; tag.className = 'tag disc'; }
+    logScan('EDITED', 'upd', raw, 'changed: ' + changed + (q ? ' (before upload)' : '; original kept, marked replaced'));
+    flash('upd', 'Edit saved');
+    if (q) flush(); else { clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800); loadList(); }
+    refocus();
+  } catch (e) {
+    saveBtn.disabled = false; note.className = 'fnote bad'; note.textContent = 'Not saved: ' + e.message;
+  }
+}
+async function loadRoles() {
+  if (!sb || !signedInAs) return;
+  try {
+    const { data: { user } } = await sb.auth.getUser();
+    const { data, error } = await sb.from('user_roles').select('role').eq('user_id', user.id);
+    if (error) return;
+    myRoles = data.map(r => r.role);
+    if (!canUpload()) {
+      // anything waiting on this device must not upload under the next login without a choice
+      const n = queue.filter(q => !q.held).length;
+      queue.forEach(q => { q.held = true; }); store.set('queue', queue);
+      log('This login (' + roleName() + ') can\'t upload scans' + (n ? '; ' + n + ' waiting scan(s) are now held' : '') +
+          '. Sign in with the scanning login.');
+    }
+    render(); if (!flash.t) idle(); checkEvent(); renderTable();
+    if (canUpload()) { reviewHeld(); flush(); }
+  } catch {}
+}
+function showWho(email) {
+  if ((email || null) !== signedInAs) myRoles = null;
+  signedInAs = email || null;
+  render();
+  if (!flash.t) idle();
+  renderTable();
+  if (signedInAs) { loadDbStats(); if (myRoles === null) loadRoles(); else if (canUpload()) { reviewHeld(); flush(); } }
+}
+
+// ---- Event: the one an admin tied this login to (User Admin page), else the one picked on the start page or here ----
+// The pick is kept on this device, and asked again on a new day or for a new login, so last week's
+// event can't be used by mistake.
+let events = store.get('events', []);
+let myEvent = store.get('myEvent', '');     // set when an admin tied this login to one event (User Admin page)
+if (myEvent) cfg.event = myEvent;
+const picks = () => !!signedInAs && canUpload() && !myEvent;                  // may this login pick its event?
+const mustPick = () => picks() && events.length > 0 && (!cfg.event || !events.some(e => e.event_key === cfg.event) || cfg.evDay !== ScoutEvents.day() || cfg.evBy !== signedInAs);
+let evReady = false, evDone = null, evWait = null;        // evReady: this login's event setting has been checked
+function checkEvent() { if (!namingStation() && evReady && myRoles !== null && mustPick() && !document.hidden) pickEvent(); }
+// Show the event list; the promise ends when one is picked (scans made meanwhile wait for it)
+function pickEvent(cancel) {
+  if (evWait) return evWait;
+  evWait = new Promise(ok => { evDone = ok; });
+  drawPicker(cancel); $('evAsk').classList.add('show');
+  return evWait;
+}
+function closePicker() {
+  if (!evWait) return;
+  $('evAsk').classList.remove('show'); const ok = evDone; evWait = evDone = null; ok(); refocus();
+}
+function drawPicker(cancel) {
+  ScoutEvents.fillPicker($('evList'), { events, current: cfg.event, pick: (e, top, free) => choose(e, top || free), extra: cancel && ['Cancel', closePicker],
+    sub: now => { $('evSub').textContent = now ? 'Tap the event this device is at.' : 'No event is on this weekend. Pick any event to try things out.'; } });
+}
+function choose(e, top) {
+  if (!top && !ScoutEvents.isTest(e) && !confirm(eventTitle(e.event_key) + ' isn\'t on this weekend. Scan there anyway?\n\nNew scans will count in its stats.')) return;
+  const was = cfg.event; cfg.evDay = ScoutEvents.day(); cfg.evBy = signedInAs;
+  setEvent(e.event_key);
+  if (was !== e.event_key) log('Event is now ' + e.event_key + ' (picked on this device)' + (was ? '. Earlier scans stay with ' + was : ''));
+  closePicker(); if (!flash.t) idle();
+}
+$('evChange').onclick = () => pickEvent(true);
+function setEvent(key) {
+  cfg.event = key || ''; store.set('cfg', cfg); 
+  adoptScans(); render(); loadList(); loadDbStats(); flush();
+}
+// Scans made before this device knew the event: give them one now
+function adoptScans() {
+  const orphans = cfg.event ? queue.filter(q => !q.event_key) : [];
+  for (const q of orphans) {
+    q.event_key = cfg.event; seen.add(seenKey(q.raw));
+    const h = history.find(x => x[0] === q.client_ts && x[3] === q.raw && !x[2]); if (h) h[2] = cfg.event;
+  }
+  if (orphans.length) { store.set('queue', queue); store.set('history', history); store.set('seen', [...seen].slice(-2000)); }
+}
+// ---- Station name: required, asked once per device. No scan is saved without one. ----
+// The scanner types like a keyboard, so a code scanned while a name box is active lands in it: anything
+// with a comma is taken as a scan, never as a name.
+const NEED_NAME = 'Enter a station name first. That scan was NOT saved: scan it again after you save the name.';
+const namingStation = () => $('stAsk').classList.contains('show');
+let nameHint = '';                          // the login's team, e.g. "Team 1819"
+function askStation(err) {
+  if (!namingStation()) { $('stName').value = cfg.station || nameHint; $('stLater').textContent = cfg.station ? 'Cancel' : 'Not now'; $('stBox').querySelector('h2').textContent = cfg.station ? 'Change this station\'s name' : 'Name this station'; $('stAsk').classList.add('show'); }
+  $('stErr').textContent = err || ''; $('stName').focus();
+}
+function setStation(name) {
+  cfg.station = name; store.set('cfg', cfg); render(); log('Station name set to ' + name);
+}
+function refuseScan(raw) { flash('err', 'NOT saved: enter a station name first'); logScan('NOT SAVED', 'disc', raw, 'no station name yet'); }
+function closeStation() { $('stAsk').classList.remove('show'); $('stName').blur(); checkEvent(); refocus(); if (cfg.station) idle(); }
+$('stBox').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('stName').value.trim();
+  if (v === cfg.station) { closeStation(); return; }
+  if (v.includes(',') && cfg.station) {        // changing the name: a scan landed in the box
+    flash('err', 'NOT saved: scan it again'); $('stName').value = cfg.station; askStation('That was a scan, not a name. It was NOT saved: close this box and scan it again.'); return;
+  }
+  if (v.includes(',')) { refuseScan(nameHint && v.startsWith(nameHint) ? v.slice(nameHint.length).trim() : v); $('stName').value = nameHint; askStation(NEED_NAME); return; }
+  if (!v) { askStation('Enter a name for this station.'); return; }
+  setStation(v); closeStation();
+});
+$('stName').addEventListener('keydown', e => { if (e.key === 'Tab' && $('stName').value.includes(',')) { e.preventDefault(); $('stBox').requestSubmit(); } });
+$('stName').addEventListener('input', () => { if ($('stErr').textContent && !$('stName').value.includes(',')) $('stErr').textContent = ''; });
+$('stLater').onclick = closeStation;
+async function suggestStation() {           // put the login's team in the box, unless someone is already typing
+  if (cfg.station) return;
+  const n = await ScoutTeams.mine(sb, null), was = nameHint; if (!n) return;
+  nameHint = 'Team ' + n + ' '; if (namingStation() && $('stName').value === was) $('stName').value = nameHint;
+}
+$('stChange').onclick = () => askStation();      // locked: the name changes only in that box
+// first = page just opened: scans wait for this, so nothing is saved under an old event.
+// Later changes wait their turn behind scans already made, which stay with the event they were scanned at.
+async function loadEvents(first) {
+  if (!sb || !signedInAs || !isOnline()) return;
+  const [data, mine] = await Promise.all([ScoutScan.events(sb), ScoutScan.myEvent(sb)]);
+  if (!data) return;
+  events = data; store.set('events', events);
+  const follow = () => {
+    myEvent = mine;
+    evReady = true;
+    if (!myEvent) { if (canUpload() && !mustPick()) adoptScans(); render(); checkEvent(); flush(); return; }     // picked on the start page or this one
+    if (evWait) closePicker();
+    if (myEvent === cfg.event) { render(); flush(); return; }
+    setEvent(myEvent);
+    log('Event is now ' + myEvent + ' (this login\'s event, set on the User Admin page)');
+    if (!first) flash('upd', 'Event changed by an admin: now ' + myEvent);
+  };
+  if (first || evWait) follow(); else chain = chain.then(follow).catch(() => {});
+  render();
+}
+
+// ---- Export everything in the database as CSV, one column per field ----
+
+// Sign-in happens on the start page; this picks up the saved session
+async function connect() {
+  if (!cfg.url || !cfg.key) {
+    showWho(null); log('No server set up on this device: open the start page to enter it');
+    return;
+  }
+  if (typeof supabase === 'undefined') {
+    flash('err', 'Library failed to load');
+    log("Couldn't load the Supabase library (no internet, or it failed its integrity check). Scans are still saved here; reload when online.");
+    return;
+  }
+  try {
+    sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+    sb.auth.onAuthStateChange?.((_e, session) => showWho(session?.user?.email));
+    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back from the start page: re-check sign-in
+  }
+  catch (e) { log('Server details look wrong: ' + e.message + ' (fix them in Advanced Settings)'); return; }
+  let { data } = await sb.auth.getSession();
+  if (!data.session) { showWho(null); log('Not signed in: open the start page to sign in'); return; }
+  showWho(data.session.user.email);
+  log('Connected as ' + data.session.user.email);
+  suggestStation().catch(() => {});
+  const ready = loadEvents(true).catch(() => {}).then(() => { evReady = true; checkEvent(); });
+  chain = chain.then(() => Promise.race([ready, new Promise(r => setTimeout(r, 4000))]));
+  loadRosters().catch(() => {});
+  loadList();
+  ScoutTeams.load(sb);
+  flush();
+}
+
+// Ready to upload? No event yet: wait for one. A login tied to an event can't upload another event's scans.
+const canSend = q => !q.held && q.event_key && (!myEvent || q.event_key === myEvent);
+async function flush() {
+  if (!sb || !canUpload() || flushing || !queue.length || !isOnline()) return;
+  flushing = true;
+  let ok = false;
+  try {
+    const batch = queue.filter(canSend).slice(0, 50);
+    const other = queue.filter(q => !q.held && q.event_key && !canSend(q)).length;
+    if (other && other !== flush.other) log(other + ' scan(s) made at another event are waiting: this login can only upload scans for ' + myEvent + '. Sign in with that event\'s login, or an admin, to upload them.');
+    flush.other = other;
+    if (!batch.length) { flushing = false; return; }
+    const { data: added, error } = await sb.from('scans27_raw')
+      .upsert(batch.map(({ held, ...row }) => row), { onConflict: 'raw_hash', ignoreDuplicates: true })
+      .select('id');   // returns only the rows actually added (exact copies are skipped)
+    if (error) {
+      const friendly = /row-level security/i.test(error.message)
+        ? 'Upload refused: this login isn\'t allowed to add scans. Sign in with the scanning login.'
+        : 'Upload error: ' + error.message + ' (retrying every 10s)';
+      if (error.message !== flush.lastErr) log(friendly);
+      flush.lastErr = error.message;
+    } else {
+      const sent = new Set(batch); queue = queue.filter(q => !sent.has(q));
+      const n = (added || []).length; saved += n;
+      store.set('queue', queue); store.set('saved', saved);
+      if (batch.length - n) bump('ignored', batch.length - n);
+      log('Uploaded ' + n + (batch.length - n ? ' (' + (batch.length - n) + ' already in database)' : ''), true);
+      flush.lastErr = null; ok = true;
+      clearTimeout(flush.stats); flush.stats = setTimeout(loadDbStats, 800);
+      loadList().then(() => drawList());
+    }
+  } catch (e) {
+    if (flush.lastErr !== 'net') log('Network error, retrying every 10s');
+    flush.lastErr = 'net';
+  }
+  flushing = false; render();
+  if (ok && queue.some(canSend) && isOnline()) setTimeout(flush, 500);
+}
+
+// Who/what a scan is about, read with this device's copy of the field map
+function keyOf(raw, kind) {
+  const parts = raw.split(','), m = maps[kind];
+  if (!m) return {};
+  return { team: fieldAt(parts, m, m.team) || null, match: fieldAt(parts, m, m.match) || null,
+           scout: (fieldAt(parts, m, m.scout) || '').toLowerCase(),
+           scoutName: fieldAt(parts, m, m.scout) || '' };
+}
+
+// Earlier scans of the same robot (same event, team, and match for match scans).
+// Checks this device's history, then the database if online (other scan devices).
+async function findEarlier(raw, kind, k) {
+  const ev = cfg.event || '';
+  const found = [];
+  for (const [, hk, hev, hraw] of history) {
+    if (hk !== kind || hev !== ev || hraw === raw) continue;
+    const o = keyOf(hraw, kind);
+    if (o.team === k.team && (kind === 'pit' || o.match === k.match)) found.push({ raw: hraw, scout: o.scout, scoutName: o.scoutName });
+  }
+  if (sb && isOnline()) {
+    try {
+      let q = sb.from('scans27').select('raw, data').eq('kind', kind).eq('team_number', k.team).is('replaced_by', null);
+      if (kind === 'match') q = q.eq('match_number', k.match);
+      q = ev ? q.eq('event_key', ev) : q.is('event_key', null);
+      const res = await Promise.race([q, new Promise(r => setTimeout(() => r({ timeout: true }), 1500))]);
+      for (const r of (res && res.data) || []) {
+        if (r.raw === raw || found.some(f => f.raw === r.raw)) continue;
+        const nm = r.data?.scout_name || r.data?.scouter || r.data?.scout || '';
+        found.push({ raw: r.raw, scout: nm.toLowerCase().trim(), scoutName: nm });
+      }
+    } catch {}
+  }
+  return found;
+}
+
+// Exact same code already stored for this event? (null if not, or if offline)
+async function alreadyInDb(raw) {
+  if (!sb || !isOnline()) return null;
+  try {
+    let q = sb.from('scans27').select('id, replaced_by').eq('raw', raw).limit(1);
+    q = cfg.event ? q.eq('event_key', cfg.event) : q.is('event_key', null);
+    const res = await Promise.race([q, new Promise(r => setTimeout(() => r({}), 1500))]);
+    return (res && res.data && res.data[0]) || null;
+  } catch { return null; }
+}
+
+// Confirm box: resolves to 'replace', 'keep' or 'discard'. Scans keep queuing behind it.
+let waiting = 0;
+// labels: which buttons to show and what they say (null hides one)
+// fix: { sug, check } also offers likely team numbers and a box to type one; resolves to { team }
+function ask(msg, sub, labels = { replace: 'Replace', keep: 'Keep Both', discard: 'Discard New' }, fix = null) {
+  hidePop(); if (waiting) sound('ask');       // a scan needs an answer
+  return new Promise(resolve => {
+    const box = $('askTeamIn'), go = $('askTeamGo');
+    $('askTeam').classList.toggle('show', !!fix); $('askSug').innerHTML = ''; $('askTeamErr').textContent = ''; box.value = '';
+    if (fix) {
+      for (const t of fix.sug) {
+        const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.textContent = 'Change to ' + ScoutTeams.label(t);
+        b.onclick = () => done({ team: t }); $('askSug').appendChild(b);
+      }
+      const use = () => {
+        const v = box.value.trim();
+        // the scanner "typed" a whole code in here: treat it as the next scan
+        if (v.includes(',')) { box.value = ''; handleScan(v); return; }
+        const err = !/^\d{1,5}$/.test(v) || +v < 1 ? 'Enter just the team number' : fix.check(+v);
+        if (err) { $('askTeamErr').textContent = err; return; }
+        done({ team: +v });
+      };
+      go.onclick = use;
+      box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); use(); } };
+    }
+    $('askMsg').textContent = msg; $('askSub').textContent = sub;
+    $('askWait').textContent = waiting > 1 ? (waiting - 1) + ' more scan(s) waiting' : '';
+    const btn = { replace: 'askReplace', keep: 'askKeep', discard: 'askDiscard' };
+    for (const [choice, id] of Object.entries(btn)) {
+      $(id).style.display = labels[choice] ? '' : 'none';
+      $(id).textContent = labels[choice] || '';
+      $(id).onclick = () => done(choice);
+    }
+    $('ask').classList.add('show');
+    function done(choice) {
+      $('ask').classList.remove('show');
+      go.onclick = box.onkeydown = null; box.blur();
+      Object.values(btn).forEach(id => $(id).onclick = null);
+      resolve(choice); refocus();
+    }
+  });
+}
+
+// ---- Scans made while signed out are "held": they upload only after someone says so ----
+const heldCount = () => queue.filter(q => q.held).length;
+let reviewing = false;
+function reviewHeld() {
+  if (reviewing || !canUpload() || !heldCount()) return;
+  reviewing = true;
+  chain = chain.then(async () => {
+    const held = queue.filter(q => q.held);
+    if (!held.length || !signedInAs) return;
+    const evs = [...new Set(held.map(q => q.event_key || '(no event)'))].join(', ');
+    const t = q => new Date(q.client_ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const choice = await ask(
+      held.length + ' scan(s) were saved on this device while no one who can upload was signed in.',
+      'Event: ' + evs + '. Scanned ' + t(held[0]) + (held.length > 1 ? ' to ' + t(held[held.length - 1]) : '') +
+      '. Upload them to the database as ' + signedInAs + ', or discard them (for example, leftover test scans)?',
+      { replace: 'Upload Them', keep: null, discard: 'Discard Them' });
+    if (choice === 'replace') {
+      queue.forEach(q => { delete q.held; }); store.set('queue', queue);
+      log('Uploading ' + held.length + ' held scan(s)'); render(); flush();
+    } else {
+      if (!confirm('Discard ' + held.length + ' held scan(s)? A backup file of them downloads first.')) {
+        log('Held scans kept. You\'ll be asked again next time the Scan Station opens.'); return;
+      }
+      downloadCsv('held-scans-' + new Date().toISOString().slice(0, 10) + '.csv',
+        ['client_ts', 'event_key', 'raw'], held.map(q => [q.client_ts, q.event_key || '', q.raw]));
+      queue = queue.filter(q => !q.held);
+      history = history.filter(h => !held.some(q => q.client_ts === h[0] && q.raw === h[3]));
+      held.forEach(q => seen.delete((q.event_key || '') + '\u241F' + q.raw));
+      store.set('queue', queue); store.set('history', history); store.set('seen', [...seen]);
+      log('Discarded ' + held.length + ' held scan(s) (backup downloaded)');
+      stats.scanned -= held.length; bump('discarded', held.length); render();
+    }
+  }).finally(() => { reviewing = false; });
+}
+function downloadCsv(name, header, rows) {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([[header.join(','), ...rows.map(r => r.map(q).join(','))].join('\n') + '\n'], { type: 'text/csv' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// Scans are handled one at a time, in order, so a question never mixes them up
+let chain = Promise.resolve();
+function handleScan(raw) {
+  raw = raw.trim();
+  if (!raw) return;
+  if (!cfg.station) { refuseScan(raw); askStation(NEED_NAME); return; }
+  waiting++; $('askWait').textContent = waiting > 1 ? (waiting - 1) + ' more scan(s) waiting' : '';
+  chain = chain.then(() => processScan(raw)).catch(e => log('Error: ' + e.message))
+               .finally(() => { waiting--; });
+}
+
+async function processScan(raw, note) {     // note: set when the team number was just fixed
+  if (mustPick()) { sound('ask'); await pickEvent(); }          // no event yet, or a new day: this scan waits for the answer
+  if (seen.has(seenKey(raw))) { flash('dup', 'Already scanned at this event'); logScan('DUP', 'dup', raw, 'already scanned on this device'); bump('dup'); return; }
+  // Also ask the database: another device (or this one, before its memory was cleared)
+  // may have scanned this exact code already. The database would ignore it anyway.
+  const prior = await alreadyInDb(raw);
+  if (prior) {
+    seen.add(seenKey(raw)); store.set('seen', [...seen].slice(-2000));
+    const old = prior.replaced_by ? ' (an older version, since replaced; a scout lead can restore it)' : '';
+    flash('dup', 'Already scanned at this event' + old);
+    logScan('DUP', 'dup', raw, prior.replaced_by ? 'already in database (older, replaced version)' : 'already in database'); bump('dup'); return;
+  }
+  const kind = detectKind(raw);
+  const d = describe(raw, kind);
+  const k = keyOf(raw, kind);
+  let dup_action = null, updated = false;
+
+  let sus = suspectReason(raw, kind);
+  const ev = cfg.event || '', wrongTeam = sus ? null : teamProblem(raw, kind, ev);
+  if (wrongTeam) {
+    const list = rosterOf(ev), sug = likelyTeams(k.team, ev);
+    const c = await ask(
+      (kind === 'pit' ? 'Pit scan' : 'Match ' + (k.match || '?')) + (k.scoutName ? ' from ' + k.scoutName : '') +
+        (wrongTeam.startsWith('is for') ? ': team ' + k.team + ' isn\'t on the ' + ev + ' team list.'
+                                        : ': "' + (k.team || 'blank') + '" isn\'t a team number.'),
+      'It has NOT been saved. Rescan the code, or fix the team number (check it with the scout). ' +
+      'Save Anyway keeps it out of the stats until someone taps Count it on it on the Log File Editing tab.',
+      { replace: 'Save Anyway', keep: null, discard: 'Rescan' },
+      { sug, check: t => list.length && !list.includes(t) ? 'Team ' + t + ' isn\'t on the ' + ev + ' list either' : '' });
+    if (c && c.team) return processScan(withTeam(raw, kind, c.team), 'team fixed: was ' + (k.team || 'blank'));
+    if (c !== 'replace') { flash('dup', 'Not saved: scan the code again'); logScan('DISCARDED', 'disc', raw, wrongTeam); bump('discarded'); return; }
+    sus = wrongTeam;
+  } else if (sus) {
+    const why = sus.startsWith('is short') ? 'It may have been cut off.'
+              : sus.startsWith('looks like two') ? 'Two QR codes may have been read as one.'
+              : 'It may be garbled or badly copied.';
+    const c = await ask('This scan ' + sus + '.',
+      why + ' It has NOT been saved. Discard it and scan the code again, or save it anyway if the sheet really looks like this. ' +
+      'A scan saved anyway is left out of stats until someone taps Count it on it on the Log File Editing tab.',
+      { replace: 'Save Anyway', keep: null, discard: 'Discard' });
+    if (c !== 'replace') { flash('dup', 'Discarded: scan the code again'); logScan('DISCARDED', 'disc', raw, sus); bump('discarded'); return; }
+  }
+
+  if (k.team && (kind === 'pit' || k.match) && !sus) {     // a suspect scan never replaces anything
+    const earlier = await findEarlier(raw, kind, k);
+    if (earlier.length && kind === 'pit') {
+      updated = true;                                       // newest pit scan wins
+    } else if (earlier.length) {
+      const others = earlier.filter(e => e.scout !== k.scout);
+      if (!others.length) {
+        updated = true;                                     // same scout: a correction
+      } else {
+        const names = [...new Set(others.map(e => e.scoutName || 'no name'))].join(', ');
+        const choice = await ask(
+          d.text + ' was already scanned by ' + names + '.',
+          'New scan is from ' + (k.scoutName || 'no name') + '. Replace the earlier scan, keep both ' +
+          '(their numbers are averaged), or discard this new one?');
+        if (choice === 'discard') { flash('dup', 'Discarded: ' + d.text); logScan('DISCARDED', 'disc', raw, 'another scout already scanned this robot'); bump('discarded'); return; }
+        dup_action = choice;
+        updated = choice === 'replace';
+      }
+    }
+  }
+
+  seen.add(seenKey(raw)); store.set('seen', [...seen].slice(-2000));
+  const now = new Date().toISOString();
+  // 'auto': the database decides match vs pit, even if this device's guess is out of date
+  queue.push({ raw, kind: 'auto', dup_action, event_key: cfg.event || null, station: cfg.station || null, client_ts: now,
+               ...(canUpload() ? {} : { held: true }) });
+  store.set('queue', queue);
+  history.push([now, kind, cfg.event || '', raw]); history = history.slice(-5000); store.set('history', history);
+  bump('scanned');
+  if (sus) bump('suspect'); else if (updated) bump('updated');
+  if (dup_action === 'keep') bump('kept');
+
+  if (sus) {
+    flash('dup', 'Saved as suspect (left out of stats): ' + d.text);
+    logScan('SUSPECT', 'sus', raw, sus + ', left out of stats');
+  } else if (updated) {
+    flash('upd', 'Updated: ' + d.text + ' (replaced earlier scan)');
+    logScan('UPDATED', 'upd', raw, 'replaced earlier scan' + (note ? ', ' + note : ''));
+  } else {
+    if (canUpload()) flash(kind === 'pit' ? 'okpit' : 'ok', 'Got it: ' + d.text + (dup_action === 'keep' ? ' (kept both)' : ''));
+    else flash('held', 'Stored for review: ' + d.text + (dup_action === 'keep' ? ' (kept both)' : '') +
+               (signedInAs ? '' : ' (not signed in)'));
+    logScan(kind === 'pit' ? 'PIT' : 'OK', kind === 'pit' ? 'pit' : 'ok', raw,
+            [note, dup_action === 'keep' ? 'kept both' : ''].filter(Boolean).join(', ') + (canUpload() ? '' : (note || dup_action === 'keep' ? ', ' : '') +
+            'held: ' + (signedInAs ? 'this login can\'t upload' : 'not signed in')));
+  }
+  render(); flush();
+}
+
+// Scanner types into the hidden field, then sends Enter (or Tab)
+$('scan').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === 'Tab') {
+    e.preventDefault(); handleScan($('scan').value); $('scan').value = '';
+  }
+});
+// Pasting several lines (testing, or a scanner in batch mode): each line is its own scan
+$('scan').addEventListener('paste', e => {
+  const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+  if (!/[\r\n]/.test(text)) return;          // single line: let it paste normally
+  e.preventDefault();
+  const lines = text.split(/\r?\n|\r/).map(l => l.trim()).filter(Boolean);
+  lines.forEach(handleScan);
+  $('scan').value = '';
+  if (lines.length > 1) log('Pasted ' + lines.length + ' lines as separate scans');
+});
+// The scanner types into a hidden box. Keep it focused, even with settings open,
+// unless someone has clicked into a settings field to type in it.
+function refocus() {
+  const a = document.activeElement;
+  if (namingStation()) { if (a !== $('stName')) $('stName').focus(); return; }
+  if ($('ask').classList.contains('show') && a === $('askTeamIn')) return;   // typing a corrected team number
+  if (!$('ask').classList.contains('show') && !$('evAsk').classList.contains('show') && a && a !== $('scan') && a.matches('input, select, textarea')) return;
+  $('scan').focus({ preventScroll: true });
+}
+document.addEventListener('click', () => setTimeout(refocus, 0));
+$('scan').addEventListener('blur', () => setTimeout(refocus, 100));
+
+$('conn').addEventListener('click', () => {
+  cfg.offline = !cfg.offline; store.set('cfg', cfg);
+  log(cfg.offline ? 'Switched to offline mode: scans stay on this device' : 'Back online: uploading waiting scans');
+  render(); if (!flash.t) idle();
+  if (!cfg.offline) { flush(); loadDbStats(); loadEvents().catch(() => {}); loadList(); } else drawList();
+  refocus();
+});
+
+// ---- Two tabs: the scanner, and every scan at the event to look through and edit ----
+// Both are on this one page, so a code scanned on either tab is saved. On the editing tab the pop-up shows it.
+// Never change the address here (not even the part after #): in an iPhone Home Screen app that takes the camera
+// away. The tab is remembered in this window instead; a link to scan.html#log-editing still opens on it.
+let logTab = location.hash === '#log-editing';
+try { const t = sessionStorage.getItem('station27Tab'); if (t && !logTab) logTab = t === 'log'; } catch {}
+function showTab() {
+  $('paneScan').hidden = logTab; $('paneLog').hidden = !logTab;
+  for (const [id, on] of [['tabScan', !logTab], ['tabLog', logTab]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-selected', on); }
+}
+for (const id of ['tabScan', 'tabLog']) $(id).onclick = () => {
+  if ($(id).classList.contains('on')) return;
+  logTab = id === 'tabLog'; try { sessionStorage.setItem('station27Tab', logTab ? 'log' : 'scan'); } catch {}
+  showTab(); window.scrollTo(0, 0);
+  if (logTab) loadList();
+};
+$('stTabs').addEventListener('mousedown', e => e.preventDefault());      // the scan box keeps the keyboard
+showTab();
+
+// ---- The list's filters and buttons ----
+const lsFilter = () => { if (!drawList()) lsMsg('Save or cancel the open edit to see the new filter.', 'bad'); };
+['lsTeam', 'lsMatch', 'lsQ'].forEach(id => $(id).addEventListener('input', lsFilter));
+['lsKind', 'lsStatus'].forEach(id => $(id).addEventListener('change', () => { $(id).blur(); lsFilter(); }));
+$('lsRefresh').onclick = () => { lsMsg(''); ls.err = ''; loadList(true); loadDbStats(); };
+// A code scanned while someone is in one of the list's boxes belongs to the Scan Station, not to the box.
+// The scanner types much faster than a person, so the box is put back as it was and the code is scanned.
+let typed = null;
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (!el.closest || !el.closest('#lsCtl, #lsList')) return;
+  if (el.matches('select')) {                    // letters would change the choice: hand them to the scan box
+    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); $('scan').focus({ preventScroll: true }); $('scan').value += e.key; }
+    return;
+  }
+  if (!el.matches('input')) return;
+  const now = Date.now();
+  if (!typed || typed.el !== el || now - typed.last > 250) typed = { el, value: el.value, at: el.selectionStart ?? el.value.length };
+  typed.last = now;
+  if (e.key !== 'Enter' && e.key !== 'Tab') return;
+  const code = el.value.slice(typed.at, el.selectionStart ?? el.value.length);
+  if ((code.match(/,/g) || []).length < 5) return;
+  e.preventDefault(); e.stopPropagation();
+  el.value = typed.value; typed = null; el.dispatchEvent(new Event('input', { bubbles: true }));
+  handleScan(code);
+}, true);
+
+window.addEventListener('online', () => { render(); if (!flash.t) idle(); flush(); loadEvents().catch(() => {}); loadList(); });
+window.addEventListener('offline', () => { render(); if (!flash.t) idle(); drawList(); });
+setInterval(flush, 10000);
+setInterval(loadDbStats, 60000);
+setInterval(() => { if (!document.hidden) loadList(); }, 30000);
+setInterval(() => loadEvents().catch(() => {}), 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkEvent(); loadEvents().catch(() => {}); loadList(); } });
+setInterval(() => loadRosters().catch(() => {}), 120000);
+// Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+// ---- Scanning with this device's camera (camera.js): each code goes through handleScan like any other ----
+window.stationCam = window.ScoutCamera ? ScoutCamera({ store, may: () => true, onCode: handleScan,
+  onOther: raw => { flash('err', 'Not a scouting code'); logRow([['tag disc', 'NOT SCOUTING'], ['raw', raw]], { label: 'NOT SCOUTING', cls: 'disc', what: '', why: 'not a scouting code', raw }); },
+  asking: () => ['ask', 'evAsk', 'stAsk'].some(id => $(id).classList.contains('show')) }) : null;
+$('camLink').onclick = () => { if (stationCam) stationCam.open(); };
+drawSound(); idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); drawList();
+</script>
 </body>
 </html>

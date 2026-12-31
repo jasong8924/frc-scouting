@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Next | 2026-12-31 | **2027 (Test)**: a working 2027 Scan Station, the same as the 2026 one but with its own table, so 2027 and 2026 scans never mix. Any signed-in login with a role can use it for now. **Check a QR Code** shows every field with the camera or a scanner, and needs no login. Database: `sql/test-2027.sql` |
 | Next | 2026-12-31 | **2027 (Test)**: a 2026 / 2027 switch on the main page. The 2027 side has its own main page with Scout a Match 2027 (20-field QR codes, Red or Blue with a position, and a dead bot timer) and a test Scan Station that saves nothing. The 2026 pages are unchanged |
 | Next | 2026-12-31 | **Scout a Match**: the name box asks for a first name and last initial, and phones no longer offer to fill in a full name, since other teams can see scouts' names |
 | 2.78 | 2026-12-31 | **User Admin**: a login with no team number now belongs to no team, so it can't see any picklist, lists or team notes until an admin sets one. Before, it counted as the database's own team. Logins that already had none were given our number, and admins still count as ours. Database: `sql/upgrade-no-team-default.sql` |

@@ -422,7 +422,7 @@
     location.reload();
   });
   $('signout').addEventListener('click', async () => {
-    const waiting = store.get('queue', []).length, picks = PickSync.total();
+    const waiting = store.get('queue', []).length + store.get('27.queue', []).length, picks = PickSync.total();
     if (!confirm('Sign out on this device?\n\nThe scan history and log saved on this device will be cleared.' +
         (waiting ? '\n\n' + waiting + ' scan(s) have not uploaded yet. They are kept and upload after someone signs in again.' : '') +
         (picks ? '\n\n' + picks + ' picklist change(s) have not uploaded yet. They are kept and upload the next time the same login signs in here.' : ''))) return;
@@ -432,6 +432,7 @@
     if (window.caches) caches.delete('scout-data-v2').catch(() => {});
     // Flush what a stranger could read or download from this device. Scans still waiting to upload are kept, so nothing is lost.
     store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {}); store.set('logfile', []);
+    store.set('27.history', []); store.set('27.seen', []); store.set('27.saved', 0); store.set('27.stats', {}); store.set('27.logfile', []);      // the 2027 test Scan Station's
     try { localStorage.removeItem('savedRun'); localStorage.removeItem('savedOld'); localStorage.removeItem('savedDone'); localStorage.removeItem('savedPart'); localStorage.removeItem('pickDrafts'); } catch {}
     window.ScoutRoles.clear(); forgetEvent();
     location.reload();

@@ -12,6 +12,7 @@
 //   saveWaiting(scan, raw)   save an edit to a scan that hasn't uploaded yet (scan.waiting)
 //   bothKinds   show an empty Match or Pit table too
 window.ScanTable = function (o) {
+  const T = o.names || { table: 'scans_raw', suffix: '' };      // the 2027 test Scan Station has its own table and functions
   const css = `
   .scanlist .wrap { overflow: auto; max-height: 85vh; -webkit-overflow-scrolling: touch; border: 1px solid #dccdbf; border-radius: 8px; margin-bottom: 14px; }
   .scanlist table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
@@ -249,7 +250,7 @@ window.ScanTable = function (o) {
       let why = '';
       try {
         if (s.waiting) await o.saveWaiting(s, raw);
-        else { const { error } = await o.sb().rpc('edit_scan', { p_id: s.id, p_raw: raw }); if (error) why = error.message; }
+        else { const { error } = await o.sb().rpc('edit_scan' + T.suffix, { p_id: s.id, p_raw: raw }); if (error) why = error.message; }
       } catch (e) { why = e.message; }
       if (why) { save.disabled = cancel.disabled = false; note.textContent = 'Not saved: ' + why; return; }
       box.replaceWith(detail(s)); opened.delete(s.id);         // the edit is over, so the list may redraw
@@ -262,13 +263,13 @@ window.ScanTable = function (o) {
   const ask = (q, yes) => o.confirm ? o.confirm(q, yes) : Promise.resolve(window.confirm(q));
   async function act(s, fn, question, yes) {
     if (!await ask(question, yes)) return;
-    let r; try { r = await o.sb().rpc(fn, { p_id: s.id }); } catch (e) { r = { error: e }; }
+    let r; try { r = await o.sb().rpc(fn + T.suffix, { p_id: s.id }); } catch (e) { r = { error: e }; }
     if (r.error) { o.msg('Could not change scan #' + s.id + ': ' + r.error.message, 'bad'); return; }
     o.msg(r.data || 'Done', 'ok'); o.reload();
   }
   async function move(s, to) {
     if (!await ask('Move ' + whatOf(s) + ' (scan #' + s.id + ') from ' + (s.event_key || 'no event') + ' to ' + to + '? This changes the stats at both events.', 'Move')) return;
-    let error; try { ({ error } = await o.sb().from('scans_raw').update({ event_key: to }).eq('id', s.id)); } catch (e) { error = e; }
+    let error; try { ({ error } = await o.sb().from(T.table).update({ event_key: to }).eq('id', s.id)); } catch (e) { error = e; }
     if (error) {
       o.msg(/duplicate|unique/i.test(error.message) ? 'Not moved: ' + to + ' already has this exact scan.' : 'Could not move scan #' + s.id + ': ' + error.message, 'bad');
       return;
