@@ -134,7 +134,7 @@ let stats = {}, pit = {}, lineups = {}, cols = [], initial = null;
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const WORDS = { pct: '%', stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%', l1: 'L1', l2: 'L2', l3: 'L3' };
-const label = c => c.split('_').map(w => WORDS[w.toLowerCase()] || w).join(' ').replace(/^./, ch => ch.toUpperCase());
+const label = c => c.replace(/game_(?=\d)/, 'game_variable_').split('_').map(w => WORDS[w.toLowerCase()] || w).join(' ').replace(/^./, ch => ch.toUpperCase());
 const isRate = c => /_freq$/.test(c);
 const isMedian = c => /(^|_)(median|mdn)(_|$)/.test(c) && !/stdev/.test(c);
 const isBad = c => /dead|penal|foul/.test(c);           // lower is better
@@ -280,7 +280,7 @@ function draw() {
   tbl.appendChild(cg);
   const br = document.createElement('tr');
   br.appendChild(cell('', 'lab'));
-  const ban = (name, cls, n, lead) => { const c = cell('', 'ban ' + cls + (lead ? ' lead' : ''), 3); c.innerHTML = med.length ? '<b>' + name + ' ' + Math.round(n) + '</b><span>' + (Season.y27 ? 'test fields added up' : 'expected score') + '</span>' : '<b>' + name + '</b>'; return c; };
+  const ban = (name, cls, n, lead) => { const c = cell('', 'ban ' + cls + (lead ? ' lead' : ''), 3); c.innerHTML = med.length ? '<b>' + name + ' ' + Math.round(n) + '</b><span>' + (Season.y27 ? 'test variables added up' : 'expected score') + '</span>' : '<b>' + name + '</b>'; return c; };
   br.appendChild(ban('Red', 'r', rt, rt > bt));
   br.appendChild(cell('Alliance', 'ban mid', 2));
   br.appendChild(ban('Blue', 'b', bt, bt > rt));

@@ -284,7 +284,7 @@ async function showMatch() {
   if (!cols.length) { $('info').textContent = 'No scans for this match.'; return; }
   $('info').textContent = cols.length + ' of 6 robots scanned.';
   const p = document.createElement('a'); p.href = 'plan.html?event=' + q(eventKey) + '&match=' + q(matchNo); p.textContent = 'Compare these teams\u2019 event averages (Match Plan) \u203A';
-  const nt = document.createElement('div'); nt.textContent = Season.y27 ? 'Alliance columns: game fields are added up, and time dead is the average. Every other row shows how many of its scanned robots did it.'
+  const nt = document.createElement('div'); nt.textContent = Season.y27 ? 'Alliance columns: game variables are added up, and time dead is the average. Every other row shows how many of its scanned robots did it.'
     : 'Alliance columns: fuel is added up for the alliance; every other row shows how many of its scanned robots did it.'; nt.style.marginBottom = '6px';
   $('foot').appendChild(nt);
   if (!window.ScoutRoles || ScoutRoles.can('plan')) $('foot').appendChild(p);

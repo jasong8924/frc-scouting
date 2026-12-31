@@ -131,7 +131,7 @@
 <section id="t-auto">
   <div class="sample">Sample fields. The real ones go here after kickoff.</div>
   <div class="counter" data-count="g1"></div>
-  <button class="tog" data-flag="g2">Game field 2 (yes/no)</button>
+  <button class="tog" data-flag="g2">Game variable 2 (yes/no)</button>
   <button class="next" data-go="teleop">Teleop ›</button>
 </section>
 
@@ -139,8 +139,8 @@
   <div class="sample">Sample fields. The real ones go here after kickoff.</div>
   <div class="counter" data-count="g3"></div>
   <div class="counter" data-count="g4"></div>
-  <button class="tog" data-flag="g5">Game field 5 (yes/no)</button>
-  <button class="tog" data-flag="g6">Game field 6 (yes/no)</button>
+  <button class="tog" data-flag="g5">Game variable 5 (yes/no)</button>
+  <button class="tog" data-flag="g6">Game variable 6 (yes/no)</button>
   <label class="f">Defense</label>
   <button class="tog" data-flag="playedDefense">Played defense</button>
   <button class="tog" data-flag="defended">Got defended</button>
@@ -149,11 +149,11 @@
 
 <section id="t-end">
   <div class="sample">Sample fields. The real ones go here after kickoff.</div>
-  <label class="f">Game field 7 (levels)</label>
+  <label class="f">Game variable 7 (levels)</label>
   <div class="seg" id="climbSeg">
     <button data-lvl="0">None</button><button data-lvl="1">1</button><button data-lvl="2">2</button><button data-lvl="3">3</button>
   </div>
-  <button class="tog" data-flag="g8">Game field 8 (yes/no)</button>
+  <button class="tog" data-flag="g8">Game variable 8 (yes/no)</button>
   <button class="tog" data-flag="penalty">Penalized</button>
   <button class="tog" data-flag="deadAll">Dead the whole match</button>
   <div id="deadFix"><div class="hint" id="deadTotal"></div>
@@ -269,7 +269,7 @@
   });
   document.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => { M.g7 = +b.dataset.lvl; save(); paint(); });
 
-  const NAMES = { g1: 'Game field 1 (count)', g3: 'Game field 3 (count)', g4: 'Game field 4 (count)' };
+  const NAMES = { g1: 'Game variable 1 (count)', g3: 'Game variable 3 (count)', g4: 'Game variable 4 (count)' };
   document.querySelectorAll('[data-count]').forEach(box => {
     const f = box.dataset.count;
     box.innerHTML = '<div class="name">' + NAMES[f] + '</div><div class="num"></div>' +

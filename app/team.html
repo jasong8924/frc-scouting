@@ -132,7 +132,7 @@ let team = params.get('team') || store.get('teamOverview', '');
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const WORDS = { pct: '%', stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%', lbs: '(lb)', in: '(in)' };
-const label = c => c.split('_').map(w => WORDS[w.toLowerCase()] || w).join(' ').replace(/^./, ch => ch.toUpperCase());
+const label = c => c.replace(/game_(?=\d)/, 'game_variable_').split('_').map(w => WORDS[w.toLowerCase()] || w).join(' ').replace(/^./, ch => ch.toUpperCase());
 function fmt(c, v) {
   if (v == null || v === '') return '';
   if (/_freq$/.test(c)) return Math.round(v * 100) + '%';
