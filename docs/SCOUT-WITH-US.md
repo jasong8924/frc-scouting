@@ -8,6 +8,9 @@ first, then open it to more regions. In another region now? You can [run your ow
 
 ## How it works
 
+**It's a web app (PWA), so there's nothing to download from an app store.** Open the link in the browser on any phone,
+tablet or computer. Add it to the Home Screen and it opens like any other app, even with no signal.
+
 1. Your scouts watch matches and record each robot on their phones.
 2. Each phone shows a QR code. Your **Scan Station** (one phone, tablet or computer) scans it.
 3. The scan goes into the shared database.

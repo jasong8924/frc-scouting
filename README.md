@@ -27,7 +27,9 @@ Scout with Us to more regions.
 - **Works with bad venue signal.** Scans wait on the device and upload when the connection returns. Duplicate scans are
   ignored. Every page opens with no connection once it has been saved, with an amber "Offline" line so nobody mistakes
   saved data for live data.
-- **Runs on any device.** Scan with the camera on a phone, tablet or computer, or with a Bluetooth or USB scanner. Use
+- **Nothing to download.** It's a web app (PWA): open the link in a browser on any phone, tablet or computer, with no app
+  store. Add it to the Home Screen and it opens like any other app.
+- **Scan with what you have.** Use the camera on a phone, tablet or computer, or a Bluetooth or USB scanner. Use
   cellular data if you can, so you don't depend on venue Wi-Fi.
 - **Match and pit scouting.** The Scan Station tells them apart on its own.
 - **Stats.** Rankings, charts, one-page team overviews, and all six robots from any match.
