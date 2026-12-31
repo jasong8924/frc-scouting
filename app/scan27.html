@@ -18,6 +18,7 @@
         crossorigin="anonymous"></script>
 <!-- Optional: self-hosting teams can put their server details in config.js -->
 <script src="config.js"></script>
+<script src="season.js"></script>
 <script src="roles.js"></script>
 <script src="fields27.js"></script>
 <script src="camera.js"></script>
@@ -158,7 +159,7 @@
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
-<div class="nav"><a class="home" href="home27.html">&lsaquo; 2027</a></div>
+<div class="nav"><a class="home" href="index.html?y=27">&lsaquo; Home</a><nav class="tabs" data-page="scan27"></nav></div>
 <a id="auth" class="whoLine" href="index.html" title="Open the start page to sign in or out"></a>
 <div class="subtabs" id="stTabs" role="tablist" aria-label="Scan Station">
   <button id="tabScan" class="on" role="tab" type="button" tabindex="-1" aria-selected="true" aria-controls="paneScan">Scanner</button>
@@ -811,7 +812,7 @@ function choose(e, top) {
 }
 $('evChange').onclick = () => pickEvent(true);
 function setEvent(key) {
-  cfg.event = key || ''; store.set('cfg', cfg); 
+  cfg.event = key || ''; store.set('cfg', cfg); ScoutEvents.setView(cfg.event);      // the other 2027 pages open on it too
   adoptScans(); render(); loadList(); loadDbStats(); flush();
 }
 // Scans made before this device knew the event: give them one now

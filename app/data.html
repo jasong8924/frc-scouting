@@ -14,6 +14,7 @@
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
+<script src="season.js"></script>
 <script src="roles.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; max-width: 900px; }
@@ -80,7 +81,7 @@
   <div class="hint" id="exportNote"></div>
 </div>
 
-<div class="box adm">
+<div class="box adm" id="archBox">
   <h2>Event Archive</h2>
   <div class="hint" style="margin-top:0">After each event, save its approved scans to the permanent history table. Uses the event picked above. Running it again refreshes that event, so fix scans first, then archive.</div>
   <div class="counts" id="archNote" style="margin-top:12px"></div>
@@ -126,6 +127,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
+if (Season.y27) $('archBox').style.display = 'none';             // the permanent archive is for real scans, not the 2027 test ones
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -139,12 +141,12 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 function download(name, text) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  a.download = (Season.y27 ? '2027-test-' : '') + name; document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ---- This device ----
 function renderCounts() {
-  const queue = store.get('queue', []), history = store.get('history', []), logfile = store.get('logfile', []);
+  const queue = store.get(Season.key('queue'), []), history = store.get(Season.key('history'), []), logfile = store.get(Season.key('logfile'), []);
   const held = queue.filter(q => q.held).length, waiting = queue.length - held;
   $('counts').innerHTML = '<b></b> scans in the backup &middot; <b></b> waiting to upload &middot; <span></span> &middot; <b></b> log lines';
   const b = $('counts').querySelectorAll('b');
@@ -171,25 +173,25 @@ function setBackup() {
 signedIn = hasSavedLogin();
 $('backup').addEventListener('click', () => {
   if (!signedIn) { msg('Sign in to download the backup.', 'bad'); return; }
-  const history = store.get('history', []);
+  const history = store.get(Season.key('history'), []);
   if (!history.length) { msg('No scans saved on this device yet.', 'bad'); return; }
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
   download('scan-backup-' + stamp() + '.csv', 'scanned_at,kind,event_key,raw\n' + history.map(r => r.map(q).join(',')).join('\n') + '\n');
   msg('Backup downloaded: ' + history.length + ' scans.', 'ok');
 });
-$('reviewHeld').addEventListener('click', () => { location.href = 'scan.html'; });
+$('reviewHeld').addEventListener('click', () => { location.href = Season.y27 ? 'scan27.html' : 'scan.html'; });
 $('viewLog').addEventListener('click', () => { location.href = 'log.html'; });
 $('clearDevice').addEventListener('click', () => {
-  const queue = store.get('queue', []);
+  const queue = store.get(Season.key('queue'), []);
   let text = "Clear this device's scan history and counters?\n\nScans already in the database are not affected. " +
              'Download a backup first if you might need it.';
   if (queue.length) text = 'WARNING: ' + queue.length + ' scan(s) have NOT uploaded yet and will be lost.\n\n' + text;
   if (!confirm(text)) return;
-  store.set('queue', []); store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {});
-  const all = store.get('logfile', []);
+  store.set(Season.key('queue'), []); store.set(Season.key('history'), []); store.set(Season.key('seen'), []); store.set(Season.key('saved'), 0); store.set(Season.key('stats'), {});
+  const all = store.get(Season.key('logfile'), []);
   all.push({ ts: new Date().toISOString(), event: cfg.event || '', station: cfg.station || '', label: 'INFO',
              msg: 'Device cleared: scan memory and counters reset (log kept)' });
-  store.set('logfile', all.slice(-3000));
+  store.set(Season.key('logfile'), all.slice(-3000));
   renderCounts(); msg('This device was cleared. The log was kept.', 'ok');
 });
 

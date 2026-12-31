@@ -15,8 +15,10 @@
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
+<script src="season.js"></script>
 <script src="offline.js"></script>
 <script src="roles.js"></script>
+<script src="fields27.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
   a { color: #881928; text-decoration: none; }
@@ -140,7 +142,9 @@ let sb = null, views = {}, myTeam = null, eventKey = qs.get('event') || ScoutEve
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const q = k => encodeURIComponent(k);
-const FIELDS = [
+const FIELDS = Season.y27 ? [...Fields27.maps.match.fields.filter(f => /^game_/.test(f.name)).map(f => [f.name, f.label]),
+  ['played_defense', 'Played defense'], ['was_defended', 'Was defended'], ['penalized', 'Penalized'], ['dead_bot', 'Dead bot'], ['time_dead_pct', 'Time dead']
+] : [
   ['auto_climb', 'Auto climb'], ['auto_fuel', 'Auto fuel'], ['played_defense', 'Played defense'], ['was_defended', 'Was defended'],
   ['passed_fuel', 'Passed fuel'], ['teleop_fuel', 'Teleop fuel'], ['climb_level', 'Climb level'], ['penalized', 'Penalized'], ['dead_bot', 'Dead bot']
 ];
@@ -206,7 +210,7 @@ async function showMatch() {
   const cols = Object.entries(byTeam).map(([team, v]) => {
     v.rows.sort((a, b) => String(b.scanned_at || '').localeCompare(String(a.scanned_at || '')));
     return { team: +team, r: v.rows[0], n: v.rows.length, side: v.rows[0].alliance === 'blue' ? 'blue' : 'red' };
-  }).sort((a, b) => (a.side === b.side ? a.team - b.team : a.side === 'red' ? -1 : 1));
+  }).sort((a, b) => (a.side === b.side ? (a.r.robot_position || 0) - (b.r.robot_position || 0) || a.team - b.team : a.side === 'red' ? -1 : 1));
   // always three slots per alliance, so red and blue are the same width and sit above their own columns
   const slots = [];
   for (const side of ['red', 'blue']) {
@@ -226,6 +230,9 @@ async function showMatch() {
     const h = document.createElement('th'); h.colSpan = span; h.className = 'tot ' + side;
     h.innerHTML = '<b></b><span></span>';
     h.querySelector('b').textContent = (side === 'red' ? 'Red ' : 'Blue ') + (total(side, 'auto_fuel') + total(side, 'teleop_fuel'));
+    if (Season.y27) {                                         // no points until the 2027 game is known
+      h.querySelector('b').textContent = side === 'red' ? 'Red' : 'Blue'; h.querySelector('span').textContent = got + ' of 3 scanned'; return h;
+    }
     h.querySelector('span').textContent = 'auto ' + total(side, 'auto_fuel') + ' + teleop ' + total(side, 'teleop_fuel') + ' \u00B7 ' + got + ' of 3 scanned';
     return h;
   };
@@ -250,7 +257,8 @@ async function showMatch() {
     const mine = cols.filter(c => c.side === side);
     if (f === 'notes' || f === 'scout_name') return td;
     if (!mine.length) { td.textContent = '\u2013'; return td; }
-    if (f === 'auto_fuel' || f === 'teleop_fuel') { td.textContent = total(side, f); return td; }
+    if (f === 'time_dead_pct') { td.textContent = Math.round(total(side, f) / mine.length) + '%'; return td; }
+    if (/_fuel$|^game_/.test(f)) { td.textContent = total(side, f); return td; }
     const n = mine.filter(c => f === 'climb_level' ? +c.r[f] > 0 : c.r[f] === true).length;
     td.textContent = n + ' of ' + mine.length;
     if (n && (f === 'dead_bot' || f === 'penalized')) td.classList.add('bad');
@@ -265,6 +273,7 @@ async function showMatch() {
       const td = document.createElement('td'), v = c.empty ? null : c.r[f];
       if (typeof v === 'boolean') { td.className = v ? (f === 'dead_bot' || f === 'penalized' ? 'bad' : 'yes') : 'no'; td.textContent = v ? '\u2713' : '\u2013'; }
       else if (f === 'climb_level') { td.textContent = v ? 'L' + v : '\u2013'; td.className = v ? 'yes' : 'no'; }
+      else if (f === 'time_dead_pct') { td.textContent = v == null ? '\u2013' : Math.round(v) + '%'; td.className = +v ? 'bad' : 'no'; }
       else if (f === 'scout_name') { td.className = 'ctr'; td.textContent = v || ''; }
       else if (f === 'notes') { td.className = 'txt'; td.textContent = v || ''; }
       else { td.textContent = v == null ? '\u2013' : v; if (v == null) td.className = 'no'; }
@@ -275,7 +284,8 @@ async function showMatch() {
   if (!cols.length) { $('info').textContent = 'No scans for this match.'; return; }
   $('info').textContent = cols.length + ' of 6 robots scanned.';
   const p = document.createElement('a'); p.href = 'plan.html?event=' + q(eventKey) + '&match=' + q(matchNo); p.textContent = 'Compare these teams\u2019 event averages (Match Plan) \u203A';
-  const nt = document.createElement('div'); nt.textContent = 'Alliance columns: fuel is added up for the alliance; every other row shows how many of its scanned robots did it.'; nt.style.marginBottom = '6px';
+  const nt = document.createElement('div'); nt.textContent = Season.y27 ? 'Alliance columns: game fields are added up, and time dead is the average. Every other row shows how many of its scanned robots did it.'
+    : 'Alliance columns: fuel is added up for the alliance; every other row shows how many of its scanned robots did it.'; nt.style.marginBottom = '6px';
   $('foot').appendChild(nt);
   if (!window.ScoutRoles || ScoutRoles.can('plan')) $('foot').appendChild(p);
 }

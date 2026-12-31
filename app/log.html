@@ -39,10 +39,11 @@
 </style>
 <link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
+<script src="season.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
-<a class="back" href="scan.html#log-editing">&lsaquo; Back to Scan Station</a>
+<a class="back" id="back" href="scan.html#log-editing">&lsaquo; Back to Scan Station</a>
 <h1>Scan Station Log</h1>
 <div class="sub" id="sub"></div>
 <div id="filters"></div>
@@ -60,7 +61,8 @@
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station Log rev 2.79 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 // Reads the log the Scan Station keeps on this device (same browser storage).
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), LOGKEY = Season.key('logfile');
+if (Season.y27) $('back').href = 'scan27.html#log-editing';
 // Downloading needs a saved sign-in on this device (the sign-in is removed when someone signs out).
 function hasSavedLogin() {
   try {
@@ -71,7 +73,7 @@ function hasSavedLogin() {
   } catch (e) {}
   return false;
 }
-const read = () => { try { return JSON.parse(localStorage.getItem('logfile')) || []; } catch { return []; } };
+const read = () => { try { return JSON.parse(localStorage.getItem(LOGKEY)) || []; } catch { return []; } };
 const FILTERS = [
   ['all', 'All', () => true],
   ['OK', 'OK (match)', e => e.label === 'OK'],
@@ -129,14 +131,14 @@ $('dl').addEventListener('click', () => {
   const lines = [head.join(','), ...read().map(e => [e.ts, e.label, e.what, e.why, e.raw, e.msg, e.event, e.station].map(q).join(','))];
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
-  a.download = 'scan-station-log-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.download = 'scan-station-log-' + (Season.y27 ? '2027-test-' : '') + new Date().toISOString().slice(0, 10) + '.csv';
   document.body.appendChild(a); a.click(); a.remove();
 });
 $('clear').addEventListener('click', () => {
   if (!confirm('Clear the log on this device? Scans and the database are not affected. Download it first if you might need it.')) return;
-  localStorage.setItem('logfile', '[]'); show();
+  localStorage.setItem(LOGKEY, '[]'); show();
 });
-window.addEventListener('storage', e => { if (e.key === 'logfile') show(); });   // live update if the Scan Station is open in another tab
+window.addEventListener('storage', e => { if (e.key === LOGKEY) show(); });   // live update if the Scan Station is open in another tab
 show();
 </script>
 </body>

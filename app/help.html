@@ -29,9 +29,10 @@
 </style>
 <link rel="stylesheet" href="brand.css">
 <script src="theme.js"></script>
+<script src="season.js"></script>
 </head>
 <body>
-<div class="nav"><a class="home" href="index.html">Home</a></div>
+<div class="nav"><a class="home" id="home" href="index.html">Home</a><script>document.getElementById('home').href = Season.home;</script></div>
 <h1>Scouting App Quick Tour</h1>
 <div class="sub">Find your job and follow the steps. Every page has a <b>Home</b> button (a house) at the top. When you sign in, pick <b>your event</b>: every page opens on it. <b>Change</b> it on the start page.</div>
 <p class="jobs"><a href="#scout">Scout</a><a href="#station">Scan Station</a><a href="#lead">Scout lead</a><a href="#strategy">Strategy and drive team</a><a href="#admin">Admin</a></p>

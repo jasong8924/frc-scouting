@@ -106,7 +106,7 @@ window.ScoutEvents = {
   // don't. Going back to the start page puts it back. "All competitions" ('*') is only for Statistics and Charts.
   _get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
   _set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-  at() { return ScoutEvents._get('myEvent', '') || (ScoutEvents._get('cfg', {}) || {}).event || ''; },
+  at() { return ScoutEvents._get('myEvent', '') || window.Season && Season.y27 && (ScoutEvents._get('27.cfg', {}) || {}).event || (ScoutEvents._get('cfg', {}) || {}).event || ''; },
   view(all) { return all && ScoutEvents._get('viewAll', false) ? '*' : ScoutEvents._get('viewEvent', '') || ScoutEvents.at(); },
   setView(ev) { ScoutEvents._set('viewAll', ev === '*'); if (ev !== '*') ScoutEvents._set('viewEvent', ev || ''); },
   // An event's dates in words: Mar 5 \u2013 Mar 7, 2027 (nothing if they aren't set)
@@ -215,6 +215,7 @@ window.ScoutScan = {
   const ANY = ['scanner', 'scout_lead', 'strategy', 'viewer', 'admin'];
   const PAGES = {            // page key -> [label, file, roles that may use it]
     scan:  ['Scan Station', 'scan.html', ['scanner', 'scout_lead', 'admin']],
+    scan27: ['Scan Station', 'scan27.html', ANY],                              // the 2027 test one: any role for now
     cam:   ['Camera Scan', 'camera.html', ['scanner', 'scout_lead', 'admin']],   // the Scan Station's camera button (not a tab)
     stats: ['Statistics', 'stats.html', ANY],
     charts: ['Charts', 'charts.html', ANY],
@@ -257,7 +258,7 @@ window.ScoutScan = {
   // May this device show the page? Signed out: only the Scan Station (scans wait on the device until someone signs in).
   function can(page) {
     const st = state(), p = PAGES[page]; if (!p) return false;
-    if (st.who === 'out') return page === 'scan';
+    if (st.who === 'out') return page === 'scan' || page === 'scan27';
     if (st.who === 'unknown') return true;               // don't lock anyone out while roles load
     return st.roles.some(r => p[2].includes(r));
   }
@@ -303,7 +304,7 @@ window.ScoutScan = {
     nav.textContent = ''; nav.setAttribute('aria-label', 'Pages');
     // Home is the first button (just the house on a phone, so the row fits on one line). It replaces the plain link in the page.
     const home = document.createElement('a'), plain = nav.parentElement.querySelector('.home'); if (plain) plain.remove();
-    home.className = 'toHome'; home.href = 'index.html'; try { if (sessionStorage.getItem('home') === 'home27.html') home.href = 'home27.html'; } catch (e) {}      // opened from the 2027 main page
+    home.className = 'toHome'; home.href = window.Season ? Season.home : 'index.html';
     home.title = 'Home'; home.setAttribute('aria-label', 'Home');
     home.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg><span>Home</span>';
     nav.appendChild(home);
@@ -332,7 +333,7 @@ window.ScoutScan = {
     const t = document.createElement('div');
     t.textContent = st.who === 'out' ? 'Sign in to use this page.'
       : "This login can't use this page" + (st.email ? ' (' + st.email + ': ' + (st.roles.join(', ') || 'no role') + ')' : '') + '.';
-    const a = document.createElement('a'); a.href = 'index.html'; a.textContent = 'Go to the start page';
+    const a = document.createElement('a'); a.href = window.Season ? Season.home : 'index.html'; a.textContent = 'Go to the start page';
     box.appendChild(t); box.appendChild(a);
     if (!old) (document.querySelector('.nav') || document.body).after(box);
   }

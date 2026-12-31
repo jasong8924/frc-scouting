@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.79 | 2026-12-31 | **2027 (Test)**: the 2027 side now has everything the 2026 side does: sign-in, sign-up and your event on the main page, Events & Teams, Team Stats, Match Results, Strategy, Fix a Scan, exports and offline saving. They are the same pages, reading the 2027 tables, with a **2027 (Test)** tag at the top. New: **Dead bot %** and **Time dead %** (the share of its match time a robot was dead). The eight game fields are placeholders until kickoff. Files: `app/season.js`, `sql/test-2027-stats.sql` |
 | 2.79 | 2026-12-31 | **2027 (Test)**: **User Admin** and **Advanced Settings** are on the 2027 main page too, for the same logins as on the 2026 one. Their Home button goes back to the main page you came from. |
 | 2.79 | 2026-12-31 | **2027 (Test)**: a **Dark mode** switch on the 2027 main page. It is the same setting as on the 2026 one. |
 | 2.79 | 2026-12-31 | **2027 (Test)**: a working 2027 Scan Station, the same as the 2026 one but with its own table, so 2027 and 2026 scans never mix. Any signed-in login with a role can use it for now. **Check a QR Code** shows every field with the camera or a scanner, and needs no login. Database: `sql/test-2027.sql` |

@@ -15,8 +15,10 @@
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
         crossorigin="anonymous"></script>
 <script src="config.js"></script>
+<script src="season.js"></script>
 <script src="offline.js" data-live></script>
 <script src="roles.js"></script>
+<script src="fields27.js"></script>
 <script src="scantable.js"></script>
 <style>
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
@@ -98,7 +100,7 @@ let cfg = store.get('cfg', {});
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
 
-let sb = null, myEvent = '', canFix = false, events = [], scans = [], maps = store.get('maps', {});
+let sb = null, myEvent = '', canFix = false, events = [], scans = [], maps = Season.y27 ? Fields27.maps : store.get('maps', {});
 let eventKey = params.get('event') ?? ScoutEvents.view();
 if (params.get('team')) $('team').value = params.get('team');
 if (params.get('match')) $('match').value = params.get('match');
@@ -145,6 +147,7 @@ async function start() {
 
 // Field names for each scan (the same copy the Scan Station keeps for offline use)
 async function loadMaps() {
+  if (Season.y27) return;
   try { const m = await ScoutScan.maps(sb); if (m) { maps = m; store.set('maps', maps); } } catch (e) {}
 }
 async function load(drop) {
