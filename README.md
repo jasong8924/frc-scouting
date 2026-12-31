@@ -1,39 +1,49 @@
-# FRC Scouting
+# WatchDawg FRC Scouting App
 
-Free, open-source scouting backend for FIRST Robotics Competition teams, from
-Dawgma, FRC Team 1712.
+Free scouting for FIRST Robotics Competition teams, from Dawgma, FRC Team 1712.
 
-Keep your existing scouting app. Scouts' devices show a QR code after each match; a
-scout lead scans it with a QR scanner into the **Scan Station**, which uploads it
-live over cellular to your team's own database.
+Scouts record each robot on their phones and show a QR code. One **Scan Station** scans the codes into a database, and
+the website turns them into rankings, charts, match plans and picklists.
 
-- **Your data stays yours.** Each team uses its own free [Supabase](https://supabase.com)
-  account. The app itself holds no data.
-- **Works with bad venue signal.** Scans queue on the device and upload when the
-  connection returns. Duplicate scans are ignored.
-- **Roles and an audit log.** Scanners, viewers, scout leads, strategy and admins. Every edit and
-  delete is recorded with who made it.
-- **Any QR format.** You describe your CSV fields in a table; no code changes.
-  Match and pit scouting can each have their own format (the database tells them
-  apart on its own), and free-text notes with commas in them don't break anything.
-- **Ready-made presets.** Using WatchDawg (Team 1712's app)? One paste and you're done.
-- **Works offline.** Every page opens with no connection once it has been loaded online.
-  Events, Statistics, Charts, Team Overview, Match Results, Match Planning and Picklist show the data last saved on the
-  device, with an amber "Offline" line so nobody mistakes it for live data.
-- **Strategy tools.** Match Planning lines up both alliances for any match; the Picklist
-  is each team's own pick order for alliance selection, which only its strategy and admin logins can change.
-- **Runs on any device.** The Scan Station works on a phone, tablet, PC or Mac with a QR code
-  reader (a Bluetooth or USB scanner). Use cellular data so you don't depend on venue Wi-Fi.
+## Two ways to use it
 
-## Get started
+| | **Scout with Us** | **Run Your Own** |
+|---|---|---|
+| **Best for** | Teams that want shared data with no setup | Teams that want a private database, or use their own scouting app |
+| **Who** | Teams in the FIRST Mid-Atlantic (FMA) region to start, approved by Dawgma | Any team, anywhere |
+| **Setup** | A mentor signs up | About 30 minutes, with free Supabase and GitHub accounts |
+| **Database** | Dawgma's, shared by the group | Your own |
+| **Who sees your scans** | Every team in the group | Only your team, and anyone you invite |
+| **Your picklist** | Only your team | Only your team |
+| **QR codes** | Our scouting page or Android app | Any format |
+| **Cost** | Free | Free |
+| **Start here** | **[Scout with Us](docs/SCOUT-WITH-US.md)** | **[Team setup guide](docs/SETUP.md)** |
 
-Follow [docs/SETUP.md](docs/SETUP.md) (about 30 minutes).
+**Where we're headed:** we're starting with the FMA region, so we can make it work well here first. Then we plan to open
+Scout with Us to more regions.
 
-Your team needs its own free copy of the app: setup step 8 shows how to put one up on GitHub. The one at
-**https://jasong8924.github.io/frc-scouting/** always connects to Dawgma's database. It's for Dawgma and the teams
-that scout with us.
+## What it does
 
-Scouts open `app/scout.html` at your copy's address on their phones to make QR codes.
+- **Works with bad venue signal.** Scans wait on the device and upload when the connection returns. Duplicate scans are
+  ignored. Every page opens with no connection once it has been saved, with an amber "Offline" line so nobody mistakes
+  saved data for live data.
+- **Runs on any device.** Scan with the camera on a phone, tablet or computer, or with a Bluetooth or USB scanner. Use
+  cellular data if you can, so you don't depend on venue Wi-Fi.
+- **Match and pit scouting.** The Scan Station tells them apart on its own.
+- **Stats.** Rankings, charts, one-page team overviews, and all six robots from any match.
+- **Strategy tools.** Match Planning lines up both alliances. The Picklist is each team's own pick order for alliance
+  selection.
+- **Roles and an audit log.** Each login sees and changes only what its role allows. Every edit and delete is recorded
+  with who made it. Admins need two-factor sign-in.
+- **Any QR format, on your own copy.** You describe your fields in a table, with no code changes. A preset is ready for
+  WatchDawg, Team 1712's app.
+
+## Links
+
+- **The website:** https://jasong8924.github.io/frc-scouting/ (always uses Dawgma's database, for Dawgma and the teams
+  that scout with us)
+- **Make QR codes:** https://jasong8924.github.io/frc-scouting/app/scout.html (no login)
+- **How to use each page:** [Quick Tour](https://jasong8924.github.io/frc-scouting/app/help.html)
 
 ## What's in here
 
@@ -74,14 +84,15 @@ Scouts open `app/scout.html` at your copy's address on their phones to make QR c
 | `app/config.js` | Which database the website uses, so devices need no setup link. Counts only at the address written in it |
 | `supabase/functions/accounts/` | Login service: sign-ups, new logins and passwords (setup step 4) |
 | `android/` | WatchDawg, Team 1712's Android scouting app that makes the QR codes (open in Android Studio) |
-| `docs/SETUP.md` | Team setup checklist |
+| `docs/SCOUT-WITH-US.md` | Scout with Us: how a team joins and what it shares |
+| `docs/SETUP.md` | Run Your Own: team setup guide |
 | `docs/QR-FORMAT.md` | Mapping your QR fields |
 | `CHANGELOG.md` | What changed in each version |
 
 ## Hosting your own copy
 
-The app is static files. Deploy the `app/` folder to Netlify, GitHub Pages, or any web
-host, and put your address, Supabase URL and publishable key in `app/config.js` so nobody
+[Setup step 8](docs/SETUP.md) shows how to do this free on GitHub. The app is static files, so any other web host works too: deploy
+the `app/` folder and put your address, Supabase URL and publishable key in `app/config.js` so nobody
 needs a setup link.
 
 ## Security
@@ -94,9 +105,9 @@ needs a setup link.
 
 **Maintainers of the hosted copy:** everyone with access to this repo or the hosting
 account must use two-factor authentication. Protect the `main` branch and require a
-review before merging, because code merged here runs in every team's browser.
+review before merging, because code merged here runs in the browser of everyone who uses our website.
 
 ## License
 
-MIT. Provided as-is, with no warranty. Each team is responsible for its own Supabase
-account and data.
+MIT: free to use, change and share. Provided as-is, with no warranty. A team that runs its own copy is responsible for
+its own Supabase account and data.

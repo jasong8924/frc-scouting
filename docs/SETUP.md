@@ -1,9 +1,12 @@
-# Team setup guide
+# Run Your Own: team setup guide
+
+This sets up your own copy of the app with your own private database. If you'd rather share data and install nothing,
+see [Scout with Us](SCOUT-WITH-US.md).
 
 About 30 minutes. You need a computer, a mentor's email, a free GitHub account, and your scouting app's QR format.
 
-Your team's data lives in **your own** free Supabase account. Nobody else, including the
-people who host the app, can see it.
+Your team's data lives in **your own** free Supabase account. Dawgma and other teams can't see it, unless you give them a
+login.
 
 ## 1. Create a Supabase project
 
@@ -187,6 +190,8 @@ which events are marked **This weekend**, and each scanning login has its own ev
 
 ### Letting other teams sign up
 
+This lets other teams scout into your database, the way Dawgma's [Scout with Us](SCOUT-WITH-US.md) group works.
+
 1. **User Admin** > **Sign-up link for other teams**: enter their email and tap **Email the Sign-Up Link**. Your email
    app opens with the message written; send it from there. Or use **Copy Link** and send it yourself.
 2. They enter their team number, name, email and a password, and confirm they are an adult mentor or coach (the wording
@@ -253,8 +258,8 @@ and each device has to be connected:
 
 ### Setting up the scan station
 
-The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code reader
-(usually a Bluetooth or USB scanner that types into the page like a keyboard).
+The scan station can be a phone, tablet, PC or Mac, as long as it can read QR codes: with its own
+camera (tap **Scan With Device Camera**), or with a Bluetooth or USB scanner that types into the page like a keyboard.
 
 1. Open your app's address (or the setup link, if you use one) on the scan station and sign in with the scanning
    login (the `scanner` role).
@@ -264,7 +269,7 @@ The scan station can be a phone, tablet, PC or Mac, as long as it has a QR code 
    - **iPhone or iPad:** use **Safari** (not Chrome), tap **Share** > **Add to Home Screen**.
      This also stops iOS from clearing saved scans.
    - **Other phones and tablets:** use the browser menu > **Add to Home screen** (or **Install app**).
-3. Connect the QR scanner by Bluetooth or USB. Most scanners act as a keyboard and need their
+3. Using a scanner instead of the camera? Connect it by Bluetooth or USB. Most scanners act as a keyboard and need their
    "Enter after scan" (CR suffix) setting turned on; see the scanner's manual.
 4. The first time it opens, the Scan Station asks for a **station name** (such as "Team 1712 iPad").
    It can't save scans without one. To change it later, tap **Change** next to it. The event being scanned always shows at the top
