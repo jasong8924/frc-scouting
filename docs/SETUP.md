@@ -431,7 +431,7 @@ numbers, plus every saved list in Our Lists. Both also stay in the database unle
 ### Archive the event
 
 Fix any wrong scans first (**Fix a Scan**). Then, on **Advanced Settings**, pick the event and tap
-**Archive This Event** (scout lead or admin). It copies every approved scan (counted in the
+**Archive This Event** (scout lead or admin; a login tied to one event can archive only that one). It copies every approved scan (counted in the
 stats: not replaced, removed or suspect) into the permanent `scan_history` table, and records
 when and how many. Archiving the same event again refreshes just that event, so a late fix can
 be archived again. **Export Archive (All Events)** downloads the whole history as a CSV.

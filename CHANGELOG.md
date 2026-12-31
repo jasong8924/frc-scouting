@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Next | 2026-12-31 | **Permissions**: only an admin can permanently delete scans (the app never had a button for it). A scout lead tied to one event can archive only that event. App logins no longer hold the right to empty whole tables. Database: `sql/upgrade-lockdown.sql` |
 | Next | 2026-12-30 | **Scan Station**: the station name is locked. It shows as text, and **Change** opens a box to edit it, so it can't be typed over by accident. |
 | Next | 2026-12-30 | **Scan Station**: the Online and Sound buttons no longer stretch tall on a wide screen. |
 | Next | 2026-12-30 | **Log File Editing**: **Station** is now the last column, right after the scan date. |
