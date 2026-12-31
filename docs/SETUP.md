@@ -198,7 +198,7 @@ This lets other teams scout into your database, the way Dawgma's [Scout with Us]
    and time are saved with the request). Until you approve them they can't see
    or change anything.
 3. The **User Admin** button on the start page shows how many are waiting. Open it, pick a role
-   (`scanner` for a partner team) and which event they scan at, and tap **Approve**. Their page
+   (it starts on `viewer`; a partner team that scans needs `scanner`) and which event they scan at, and tap **Approve**. Their page
    opens up on its own within about 20 seconds.
 4. Tap **Email Them They're Approved**. Your email app opens with the message written; send it from there. The same
    button stays on their login in the list, as **Email that they're approved**.
@@ -396,7 +396,7 @@ Give a partner login the `strategy` role to let it make one.
 **Our Lists** at the side: **New List**, **Save List** and **Delete List**, as many lists per event as
 you like. Checking the box next to a team adds its number to the open list; **Hide Not Selected**
 shows only those teams. Only strategy and admin logins can see Our Lists. Only **strategy** and **admin** logins
-can change it; everyone else sees it update within 20 seconds. On selection day, have one
+can change it; scout leads see it update within 20 seconds. On selection day, have one
 person mark picks as they happen and turn on **Hide Taken**.
 
 ## Using it offline
