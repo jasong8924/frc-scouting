@@ -16,7 +16,7 @@ tablet or computer. Add it to the Home Screen and it opens like any other app, e
 3. The scan goes into the shared database.
 4. Your team opens the website to see stats for every team scouted, at every event in the database.
 
-It keeps working with no signal: scans wait on the device and upload when it's back.
+It keeps working with no signal: scans wait on the device and upload when it's back online.
 
 ## What you share, and what stays private
 
