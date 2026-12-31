@@ -148,7 +148,7 @@ changed with `select grant_role('email', 'scout_lead');` and `select revoke_role
 
 ## 7. Describe your QR format
 
-**Using WatchDawg?** Paste all of [`sql/presets/watchdawg-2026.sql`](../sql/presets/watchdawg-2026.sql)
+**Using our Scout a Match page** (`app/scout.html`)**?** Paste all of [`sql/presets/watchdawg-2026.sql`](../sql/presets/watchdawg-2026.sql)
 into a new SQL Editor query and click **Run**. It sets up both the match and pit QR
 codes and adds these views:
 

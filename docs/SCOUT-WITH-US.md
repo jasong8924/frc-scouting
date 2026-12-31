@@ -54,14 +54,13 @@ We usually tie a scanner login to the event you're scouting, so scans can't land
 ## Before your event
 
 1. **Scouts:** open **https://jasong8924.github.io/frc-scouting/app/scout.html** on each phone while online, then add it
-   to the Home Screen. Scouts don't need a login. The WatchDawg Android app
-   works too, if your team already has it.
+   to the Home Screen. Scouts don't need a login.
 2. **Scan Station:** sign in with the scanner login, open **Scan Station**, and give it a name such as "Team 1234 iPad".
 3. Check that the right event shows at the top.
 4. On the start page, tap **Save now**, so everything opens with no signal.
 5. **Practice:** scan one code to be sure it works, then remove that scan on the **Log File Editing** tab.
 
-Everyone has to use the same scouting page or app, so the QR codes match. If your team wants to keep its own scouting
+Everyone has to use this same scouting page, so the QR codes match. If your team wants to keep its own scouting
 app, [run your own copy](SETUP.md) instead.
 
 ## At the event

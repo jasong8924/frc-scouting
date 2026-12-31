@@ -1,6 +1,6 @@
 # Describing your QR format
 
-> **Using WatchDawg 2026?** Skip this page: run `sql/presets/watchdawg-2026.sql` instead.
+> **Using our Scout a Match page?** Skip this page: run `sql/presets/watchdawg-2026.sql` instead.
 
 The scan station stores every QR scan exactly as read. To turn it into columns, tell the
 database what each comma-separated field means. You do this once per season, or whenever

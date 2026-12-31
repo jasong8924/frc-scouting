@@ -15,7 +15,7 @@ the website turns them into rankings, charts, match plans and picklists.
 | **Database** | Dawgma's, shared by the group | Your own |
 | **Who sees your scans** | Every team in the group | Only your team, and anyone you invite |
 | **Your picklist** | Only your team | Only your team |
-| **QR codes** | Our scouting page or Android app | Any format |
+| **QR codes** | Our Scout a Match page | Any format |
 | **Cost** | Free | Free |
 | **Start here** | **[Scout with Us](docs/SCOUT-WITH-US.md)** | **[Team setup guide](docs/SETUP.md)** |
 
@@ -36,7 +36,7 @@ Scout with Us to more regions.
 - **Roles and an audit log.** Each login sees and changes only what its role allows. Every edit and delete is recorded
   with who made it. Admins need two-factor sign-in.
 - **Any QR format, on your own copy.** You describe your fields in a table, with no code changes. A preset is ready for
-  WatchDawg, Team 1712's app.
+  our Scout a Match page.
 
 ## Links
 
@@ -83,7 +83,6 @@ Scout with Us to more regions.
 | `app/icons/`, `app/manifest.webmanifest` | Browser tab and Home Screen icon (WatchDawg bulldog) |
 | `app/config.js` | Which database the website uses, so devices need no setup link. Counts only at the address written in it |
 | `supabase/functions/accounts/` | Login service: sign-ups, new logins and passwords (setup step 4) |
-| `android/` | WatchDawg, Team 1712's Android scouting app that makes the QR codes (open in Android Studio) |
 | `docs/SCOUT-WITH-US.md` | Scout with Us: how a team joins and what it shares |
 | `docs/SETUP.md` | Run Your Own: team setup guide |
 | `docs/QR-FORMAT.md` | Mapping your QR fields |
