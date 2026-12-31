@@ -68,6 +68,7 @@
   #progress .track { height: 10px; background: #e5e5e5; border-radius: 5px; overflow: hidden; }
   #progress .fill { height: 100%; width: 0; background: #16a34a; border-radius: 5px; transition: width .4s linear; }
   #progress .label { font-size: 13px; color: #52636f; margin-top: 4px; }
+  .season { display: flex; gap: 4px; padding: 4px; margin: 14px 0 6px; background: #e8d9cc; border-radius: 12px; } .season a, .season b { flex: 1; text-align: center; padding: 10px 6px; border-radius: 9px; font-size: 16px; font-weight: 700; text-decoration: none; color: #590713; } .season b { background: #881928; color: #fff; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
 </style>
 <link rel="stylesheet" href="brand.css">
@@ -84,6 +85,7 @@
 <div id="head"><h1>WatchDawg FRC Scouting App</h1>
 <img id="logo" src="icons/icon-192.png" alt="">
 </div>
+<nav class="season" aria-label="Season"><b aria-current="page">2026</b><a href="home27.html">2027 (Test)</a></nav>
 <div id="authBox">
   <div id="authRow"><button id="signout" class="alt" type="button" style="display:none">Sign Out</button><div id="who">Checking sign-in...</div></div>
   <div id="signinForm" style="display:none">
@@ -118,7 +120,6 @@
 <div id="saved"></div>
 <div id="progress"><div class="track"><div class="fill"></div></div><div class="label"></div></div>
 <a class="btn scout" id="scoutLink" href="scout.html">Scout a Match<div class="sub">Make the QR code for a match or pit visit, on any phone or tablet. No login needed.</div></a>
-<a class="btn scout" id="scout27Link" href="scout27.html">Scout a Match 2027 (Test)<div class="sub">Try next season's page and dead bot timer. Not for real matches yet.</div></a>
 <a class="btn" id="scanLink" href="scan.html">Scan Station<div class="sub">Scan QR codes, and see or fix every scan at the event</div></a>
 <a class="btn" id="seasonLink" href="events.html">Events &amp; Teams<div class="sub">The season's events, and every team with the events and matches we scouted</div></a>
 <a class="btn" id="statsLink" href="team.html">Team Stats<div class="sub">Team Overview, Statistics and Charts</div></a>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>WatchDawg FRC Scouting App 2027 (Test)</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f0e6; color: #000000; }
+  a.btn { display: block; padding: 20px; margin: 12px 0; background: #881928; color: #fff;
+          text-decoration: none; border-radius: 12px; font-size: 20px; }
+  .sub { font-size: 14px; color: #bbb; margin-top: 4px; }
+  h1 { margin-bottom: 0; }
+  #head { display: flex; align-items: center; gap: 12px; }
+  #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
+                 ['plan', 'plan.html', 'Match Plan'], ['picks', 'picks.html', 'Picklist']];
+  .sub { color: #f3dfe2; }
+  .season { display: flex; gap: 4px; padding: 4px; margin: 14px 0 6px; background: #e8d9cc; border-radius: 12px; } .season a, .season b { flex: 1; text-align: center; padding: 10px 6px; border-radius: 9px; font-size: 16px; font-weight: 700; text-decoration: none; color: #590713; } .season b { background: #881928; color: #fff; }
+  .testNote { background: #7c2d12; color: #fff; border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; line-height: 1.4; }
+  h2 { font-size: 17px; margin: 26px 0 4px; } .later { padding: 14px 18px; margin: 10px 0; border: 2px dashed #a0b4b5; border-radius: 12px; font-size: 18px; color: #52636f; } .later .sub { color: #52636f; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
+</style>
+<link rel="stylesheet" href="brand.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div id="head"><h1>WatchDawg FRC Scouting App</h1>
+<img id="logo" src="icons/icon-192.png" alt="">
+</div>
+<nav class="season" aria-label="Season"><a href="index.html">2026</a><b aria-current="page">2027 (Test)</b></nav>
+<div class="testNote"><b>Next season's app, being built and tested.</b> Nothing here is saved to the database. For real scouting, switch back to 2026.</div>
+<a class="btn" href="scout27.html">Scout a Match 2027<div class="sub">The new 20-field QR codes, with Red or Blue, position and the dead bot timer</div></a>
+<a class="btn" href="scan27.html">Test Scan Station<div class="sub">Scan a 2027 code and see every field it holds</div></a>
+<h2>Coming after kickoff</h2>
+<div class="later">Team Stats<div class="sub">Rankings, charts and team pages, with % of time dead</div></div>
+<div class="later">Match Results</div>
+<div class="later">Strategy<div class="sub">Match Planning and the Picklist</div></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting 2027 Test rev 2.78 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

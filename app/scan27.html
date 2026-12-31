@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Test Scan Station 2027</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f0e6; color: #000000; }
+  h1 { margin-bottom: 0; }
+  #rd { margin-top: 28px; padding: 12px; border: 2px dashed #b45309; border-radius: 12px; background: #fffaf2; color: #000000; } #rd h2 { margin: 0 0 4px; font-size: 18px; color: #881928; }
+  #rdIn { margin-top: 8px; } #rdMsg { display: none; margin: 10px 0; padding: 10px; border-radius: 8px; font-weight: 700; color: #fff; }
+  #rdMsg.good { display: block; background: #166534; } #rdMsg.stop { display: block; background: #b91c1c; }
+  #rdT { width: 100%; border-collapse: collapse; font-size: 14px; } #rdT td { padding: 5px 6px; border-bottom: 1px solid #dccdbf; }
+  #rdT td:first-child { width: 30px; color: #52636f; } #rdT td:last-child { font-weight: 700; text-align: right; overflow-wrap: anywhere; } #rdT .pct td { background: #fef3c7; color: #7c2d12; }
+  #rdIn { width: 100%; box-sizing: border-box; font-size: 18px; padding: 12px; border: 2px solid #a0b4b5; border-radius: 10px; background: #fff; color: #000000; } .hint { font-size: 14px; color: #52636f; }
+  a.home { color: #881928; text-decoration: none; font-size: 16px; }
+  #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
+</style>
+<link rel="stylesheet" href="brand.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<a class="home" href="home27.html">&lsaquo; 2027</a>
+<h1>Test Scan Station</h1>
+<div id="rd"><div class="hint">Nothing here is saved. Tap the box, then scan a code from Scout a Match 2027 with a Bluetooth or USB scanner. You can also paste one.</div>
+<input type="text" id="rdIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Scan or paste a code" placeholder="Scan or paste a code here">
+<div id="rdMsg" role="status"></div><table id="rdT"></table></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Test Scan Station 2027 rev 2.78 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<script src="scout27-test.js"></script>
+<script>document.getElementById('rdIn').focus();</script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

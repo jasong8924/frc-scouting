@@ -73,6 +73,11 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips .tog { width: auto; flex: 1 1 40%; margin: 0; padding: 12px; font-size: 16px; }
   .dialog { position: fixed; inset: 0; background: rgba(43,21,25,.6); display: none; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
   .dialog.on { display: flex; } .dialog .box { background: #f7f0e6; border-radius: 14px; padding: 12px; width: 100%; max-width: 480px; }
+  #rd { margin-top: 28px; padding: 12px; border: 2px dashed #b45309; border-radius: 12px; background: #fffaf2; color: #000000; } #rd h2 { margin: 0 0 4px; font-size: 18px; color: #881928; }
+  #rdIn { margin-top: 8px; } #rdMsg { display: none; margin: 10px 0; padding: 10px; border-radius: 8px; font-weight: 700; color: #fff; }
+  #rdMsg.good { display: block; background: #166534; } #rdMsg.stop { display: block; background: #b91c1c; }
+  #rdT { width: 100%; border-collapse: collapse; font-size: 14px; } #rdT td { padding: 5px 6px; border-bottom: 1px solid #dccdbf; }
+  #rdT td:first-child { width: 30px; color: #52636f; } #rdT td:last-child { font-weight: 700; text-align: right; overflow-wrap: anywhere; } #rdT .pct td { background: #fef3c7; color: #7c2d12; }
   .testNote { background: #7c2d12; color: #fff; border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 14px; } .testNote a { color: #fed7aa; font-weight: 700; }
   .sample { background: #fef3c7; border: 1px dashed #b45309; color: #7c2d12; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-bottom: 8px; }
   #dead { display: none; gap: 8px; margin-top: 8px; } #dead.show { display: flex; }
@@ -91,7 +96,7 @@
 <div class="wrap">
 <header>
   <div class="top">
-    <a class="homeBtn" href="./">&lsaquo; Home</a>
+    <a class="homeBtn" href="home27.html">&lsaquo; 2027</a>
     <h1><small id="subTitle"></small></h1>
     <div class="mode"><button id="modeMatch" class="on">Match</button><button id="modePit">Pit</button></div>
   </div>
