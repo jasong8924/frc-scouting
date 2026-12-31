@@ -17,12 +17,12 @@
   h1 { margin-bottom: 0; }
   #head { display: flex; align-items: center; gap: 12px; }
   #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
-                 ['plan', 'plan.html', 'Match Plan'], ['picks', 'picks.html', 'Picklist']];
   .sub { color: #f3dfe2; }
   .season { display: flex; gap: 4px; padding: 4px; margin: 14px 0 6px; background: #e8d9cc; border-radius: 12px; } .season a, .season b { flex: 1; text-align: center; padding: 10px 6px; border-radius: 9px; font-size: 16px; font-weight: 700; text-decoration: none; color: #590713; } .season b { background: #881928; color: #fff; }
   a.btn.alt { background: #fffaf2; color: #881928; border: 2px solid #881928; } a.btn.alt .sub { color: #52636f; }
   .testNote { background: #7c2d12; color: #fff; border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; line-height: 1.4; }
   h2 { font-size: 17px; margin: 26px 0 4px; } .later { padding: 14px 18px; margin: 10px 0; border: 2px dashed #a0b4b5; border-radius: 12px; font-size: 18px; color: #52636f; } .later .sub { color: #52636f; }
+  #more { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin: 24px 0 0; } #more a, #more button { font: inherit; font-size: 15px; padding: 8px 4px; background: none; border: 0; color: #881928; text-decoration: underline; cursor: pointer; } #more #darkBtn { text-decoration: none; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
 </style>
 <link rel="stylesheet" href="brand.css">
@@ -41,7 +41,12 @@
 <div class="later">Team Stats<div class="sub">Rankings, charts and team pages, with % of time dead</div></div>
 <div class="later">Match Results</div>
 <div class="later">Strategy<div class="sub">Match Planning and the Picklist</div></div>
+<div id="more"><button type="button" id="darkBtn" class="switch" role="switch" aria-checked="false">Dark mode <i></i></button></div>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting 2027 Test rev 2.79 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
-<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>
+const darkBtn = document.getElementById('darkBtn');
+darkBtn.setAttribute('aria-checked', ScoutTheme.dark);
+darkBtn.onclick = () => { darkBtn.setAttribute('aria-checked', !ScoutTheme.dark); setTimeout(() => ScoutTheme.set(!ScoutTheme.dark), 160); };     // let it slide, then redraw the page
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
