@@ -280,6 +280,7 @@
   }
 
   // Buttons: only what this login may use (the database still decides what it can really do)
+  try { sessionStorage.removeItem('home'); } catch (e) {}      // the Home button on the other pages comes back to this page, not the 2027 one
   const LINKS = { scanLink: 'scan', matchLink: 'match', dataLink: 'data', usersLink: 'users' };
   const GROUPLINKS = { seasonLink: 'season', statsLink: 'stats', strategyLink: 'strategy' };       // one button for several pages (ScoutRoles.GROUPS)
   function applyButtons() {

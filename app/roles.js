@@ -303,7 +303,8 @@ window.ScoutScan = {
     nav.textContent = ''; nav.setAttribute('aria-label', 'Pages');
     // Home is the first button (just the house on a phone, so the row fits on one line). It replaces the plain link in the page.
     const home = document.createElement('a'), plain = nav.parentElement.querySelector('.home'); if (plain) plain.remove();
-    home.className = 'toHome'; home.href = 'index.html'; home.title = 'Home'; home.setAttribute('aria-label', 'Home');
+    home.className = 'toHome'; home.href = 'index.html'; try { if (sessionStorage.getItem('home') === 'home27.html') home.href = 'home27.html'; } catch (e) {}      // opened from the 2027 main page
+    home.title = 'Home'; home.setAttribute('aria-label', 'Home');
     home.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg><span>Home</span>';
     nav.appendChild(home);
     for (const g of Object.keys(GROUPS)) { const l = inGroup(g); if (l.length) tab(nav, GROUPS[g][0], PAGES[l[0]][1], g === mine, l.length === 1); }

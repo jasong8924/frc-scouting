@@ -96,7 +96,7 @@ const $ = id => document.getElementById(id);
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {}, url = cfg.url || FILE.url || '', key = cfg.key || FILE.key || '';
 // Only one of this app's own pages, never another site
-const want = new URLSearchParams(location.search).get('next') || '', next = /^[a-z]+\.html(\?[^#]*)?$/.test(want) ? want : 'index.html';
+const want = new URLSearchParams(location.search).get('next') || '', next = /^[a-z0-9]+\.html(\?[^#]*)?$/.test(want) ? want : 'index.html';
 let sb = null, me = '', on = [], pending = null, needed = false;      // on: phones set up; pending: the one being added; needed: no access until it's set up
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }

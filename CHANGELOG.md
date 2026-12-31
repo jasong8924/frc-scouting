@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.79 | 2026-12-31 | **2027 (Test)**: **User Admin** and **Advanced Settings** are on the 2027 main page too, for the same logins as on the 2026 one. Their Home button goes back to the main page you came from. |
 | 2.79 | 2026-12-31 | **2027 (Test)**: a **Dark mode** switch on the 2027 main page. It is the same setting as on the 2026 one. |
 | 2.79 | 2026-12-31 | **2027 (Test)**: a working 2027 Scan Station, the same as the 2026 one but with its own table, so 2027 and 2026 scans never mix. Any signed-in login with a role can use it for now. **Check a QR Code** shows every field with the camera or a scanner, and needs no login. Database: `sql/test-2027.sql` |
 | 2.79 | 2026-12-31 | **2027 (Test)**: a 2026 / 2027 switch on the main page. The 2027 side has its own main page with Scout a Match 2027 (20-field QR codes, Red or Blue with a position, and a dead bot timer) and a test Scan Station that saves nothing. The 2026 pages are unchanged |
