@@ -37,8 +37,8 @@ A mentor or coach signs up, not a student.
 1. Open **https://jasong8924.github.io/frc-scouting/** and tap **Sign Up**.
 2. Enter your team number, name and email, and choose a password. In the note, say **which events you'll be at**.
 3. Confirm that you're an adult mentor or coach for the team, and tap **Send Request**.
-4. A Dawgma mentor checks the request and approves it. We review these by hand, so sign up well before your event. No
-   email is sent when you're approved: sign in again to check.
+4. A Dawgma mentor checks the request and approves it. We review these by hand, so sign up well before your event.
+   We'll email you when you're approved.
 
 ### Your team's logins
 

@@ -200,9 +200,11 @@ This lets other teams scout into your database, the way Dawgma's [Scout with Us]
 3. The **User Admin** button on the start page shows how many are waiting. Open it, pick a role
    (`scanner` for a partner team) and which event they scan at, and tap **Approve**. Their page
    opens up on its own within about 20 seconds.
+4. Tap **Email Them They're Approved**. Your email app opens with the message written; send it from there. The same
+   button stays on their login in the list, as **Email that they're approved**.
 
-Sign-ups don't send any email, so nobody is notified and email addresses aren't checked: approve only
-people you recognize. **Decline** deletes the login, and that email can sign up again later.
+New sign-ups don't send you any email, so check **User Admin** now and then. Their email addresses aren't checked: approve
+only people you recognize. **Decline** deletes the login, and that email can sign up again later.
 **Disable** (on a sign-up, or on any login in the list) blocks it instead: it can't sign in or see any
 data, and its email can't sign up again. Its scans stay, and **Enable** puts it back as it was.
 **Delete account** (on any login but your own) removes it for good. Its scans stay, but that email can sign up again.

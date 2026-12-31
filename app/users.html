@@ -154,7 +154,7 @@ async function start() {
 
 async function load() {
   const [{ data, error }, ev, su, ts, no, tf] = await Promise.all([sb.rpc('list_users'),
-    sb.from('events').select('event_key, name').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
+    sb.from('events').select('event_key, name, start_date, end_date').order('start_date', { ascending: true }).order('event_key', { ascending: true }),
     sb.from('signups').select('user_id, email, person, team_number, note, status, requested_at').order('requested_at', { ascending: true }),
     sb.from('team_settings').select('team_number').maybeSingle(), sb.rpc('list_login_notes'), sb.rpc('list_two_factor')]);
   twoFA = tf.error ? null : tf.data || [];                    // null: this database doesn't have 2FA yet
@@ -194,11 +194,12 @@ function renderWaiting() {
     const evL = field('Scans at', ev); role.onchange = () => { evL.style.display = scans(role.value) ? '' : 'none'; };
     const ok = document.createElement('button'), no = document.createElement('button'), row = document.createElement('div');
     ok.className = 'act'; ok.textContent = 'Approve'; no.className = 'act alt'; no.textContent = 'Decline';
-    ok.onclick = () => scans(role.value) && ev.value === '?' ? msg('Choose which event this login scans at first.', true) : run([ok, no], async () => {
+    ok.onclick = async () => { if (scans(role.value) && ev.value === '?') { msg('Choose which event this login scans at first.', true); return; }
+      if (await run([ok, no], async () => {
       const { data, error } = await sb.rpc('approve_login', { p_user: s.user_id, p_role: role.value,
         p_event: scans(role.value) && ev.value !== '?' && ev.value || null, p_name: 'Team ' + s.team_number + (nick ? ' ' + nick : '') });
       if (error) throw error; return data;
-    });
+    })) offerApproved(s.email); };
     no.onclick = () => { if (confirm('Decline ' + s.email + ' (team ' + s.team_number + ')?\n\nIts login is deleted. They can sign up again later.'))
       run([ok, no], async () => (await window.ScoutAccounts(sb, { action: 'decline', user_id: s.user_id })).message); };
     const [memo, memoLink] = noteParts(s);
@@ -291,6 +292,38 @@ $('suForm').onsubmit = e => {
   location.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app') + '&body=' + encodeURIComponent(text);
   msg('Your email app should open with a message to ' + to + '. Tap Send there. If nothing opens, use Copy Link.');
 };
+// Tell someone who signed up that they're in. It opens in the admin's email app too, so they can add to it and get the reply.
+const approvedLogin = u => { const s = signupOf(u); return s && s.status === 'approved' && !u.disabled_at && (u.roles || []).length ? s : null; };
+function approvedMail(u) {
+  const s = signupOf(u), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '', has = x => (u.roles || []).includes(x), e = events.find(x => x.event_key === u.event_key);
+  const when = e && window.ScoutEvents && ScoutEvents.when ? ScoutEvents.when(e) : '', app = $('suLink').value.replace('?signup=1&', '?').replace('?signup=1', '');
+  const mayScan = has('scanner') || has('scout_lead');
+  const can = has('admin') ? 'It can do everything in the app.' : [mayScan && 'open the Scan Station to scan your scouts\' QR codes',
+    'see the stats for every team scouted', has('strategy') && 'make your team\'s own Picklist'].filter(Boolean);
+  const text = ['Hi ' + s.person + ',', 'Your scouting app login for Team ' + s.team_number + ' is approved. You can sign in now:', app,
+    'Sign in with ' + u.email + ' and the password you chose when you signed up. If you forgot it, tap Forgot password? on that page.',
+    typeof can === 'string' ? can : 'With this login you can ' + (can.length > 1 ? can.slice(0, -1).join(', ') + ' and ' : '') + can[can.length - 1] + '.',
+    u.event_key && mayScan ? 'It scans at ' + (e && e.name && e.name !== e.event_key ? e.name + ' (' + u.event_key + ')' : u.event_key) + (when ? ', ' + when : '') + '.' : '',
+    'New to it? The Quick Tour shows each page: ' + location.href.replace(/[^/]*$/, '') + 'help.html',
+    'Thanks for scouting with us!' + (us ? '\r\n' + us : '')].filter(Boolean).join('\r\n\r\n');
+  location.href = 'mailto:' + encodeURIComponent(u.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Your scouting app login is approved') + '&body=' + encodeURIComponent(text);
+  msg('Your email app should open with a message to ' + u.email + '. Tap Send there.');
+}
+function offerApproved(email) {                               // right after Approve
+  const u = users.find(x => (x.email || '').toLowerCase() === email.toLowerCase()); if (!u || !approvedLogin(u)) return;
+  const box = $('newBox'), t = document.createElement('div'), n = document.createElement('div'), b = document.createElement('button'), no = document.createElement('button');
+  t.className = 'email'; t.textContent = email + ' is approved';
+  n.className = 'note'; n.style.marginBottom = '0'; n.textContent = 'They don\'t know yet. This opens your email app with a message written, ready to send.';
+  b.type = no.type = 'button'; b.className = 'act'; b.textContent = 'Email Them They\'re Approved'; no.className = 'act alt'; no.textContent = 'Not Now';
+  no.onclick = () => { box.style.display = 'none'; };
+  b.onclick = () => { approvedMail(u); box.style.display = 'none'; };
+  box.replaceChildren(t, n, b, no); box.style.display = ''; box.scrollIntoView({ block: 'center' });
+}
+function approvedButton(u) {                                  // any time later, on the login itself
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'small'; b.style.marginLeft = '16px'; b.textContent = 'Email that they\'re approved'; b.onclick = () => approvedMail(u);
+  return b;
+}
 $('suCopy').onclick = async () => {
   try { await navigator.clipboard.writeText($('suLink').value); msg('Sign-up link copied'); }
   catch { $('suLink').select(); msg('Copy the selected link', true); }
@@ -485,7 +518,7 @@ function render() {
     const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'small'; pw.textContent = 'Set a new password';
     pw.onclick = () => { const f = passwordBox(u, pw); pw.replaceWith(f); f.querySelector('input').focus(); };
     box.appendChild(pw);
-    box.append(emailButton(u), linkButton(u)); if (tfR) box.append(tfR);
+    box.append(emailButton(u), linkButton(u)); if (approvedLogin(u)) box.append(approvedButton(u)); if (tfR) box.append(tfR);
     if (memoLink) { memoLink.style.marginLeft = '16px'; box.append(memoLink); }
     if ((u.email || '').toLowerCase() !== me) box.append(deleteLink(u));
     list.appendChild(box);
