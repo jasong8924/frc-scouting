@@ -1,53 +1,56 @@
 # WatchDawg FRC Scouting App
 
-Free scouting for FIRST Robotics Competition teams, from Dawgma, FRC Team 1712.
+The free scouting app for FIRST Robotics Competition teams, from Dawgma, FRC Team 1712, Lower Merion HS, Ardmore, PA.
 
-Scouts record each robot on their phones and show a QR code. One **Scan Station** scans the codes into a database, and
-the website turns them into rankings, charts, match plans and picklists.
+Scouts record each robot's match on their phones, then show the QR codes to the team's Lead Scout at the end of each
+match. One **Scan Station** scans the codes into the database, and the website turns them into rankings, charts, match
+plans and more. The data can then be viewed inside the app on dedicated pages. Match results and statistics are available
+to everyone with a login.
 
 ## Two ways to use it
 
 | | **Scout with Us** | **Run Your Own** |
 |---|---|---|
 | **Best for** | Teams that want shared data with no setup | Teams that want a private database, or use their own scouting app |
-| **Who** | Teams in the FIRST Mid-Atlantic (FMA) region to start, approved by Dawgma | Any team, anywhere |
-| **Setup** | A mentor signs up | About 30 minutes, with free Supabase and GitHub accounts |
+| **Who** | Teams in the FIRST Mid-Atlantic (FMA) region to start. Logins are approved by Dawgma mentors | Any team, anywhere |
+| **Setup** | A team mentor signs up | About 30 minutes, with free Supabase and GitHub accounts |
 | **Database** | Dawgma's, shared by the group | Your own |
-| **Who sees your scans** | Every team in the group | Only your team, and anyone you invite |
-| **Your picklist** | Only your team | Only your team |
-| **QR codes** | Our Scout a Match page | Any format |
+| **Who sees your scans** | Every team in the group, with a login | Only your team, and anyone you invite |
+| **Your picklist** | Only your team sees your picklists. To be honest, Dawgma's admins can get to all the data in the database, but we respect other teams' privacy and don't look at their picklists | Only your team |
+| **QR codes** | Our Scout a Match page | Any format, editable when you set it up |
 | **Cost** | Free | Free |
 | **Start here** | **[Scout with Us](docs/SCOUT-WITH-US.md)** | **[Team setup guide](docs/SETUP.md)** |
 
-**Where we're headed:** we're starting with the FMA region, so we can make it work well here first. Then we plan to open
-Scout with Us to more regions.
+**Where we're headed:** we're starting with the FIRST Mid-Atlantic region, so we can make it work well and test it on a
+real season. We plan to scout all the events in FMA and then share all that data with other FIRST teams. We plan to open
+Scout with Us to more regions in the future, but if you want to host your own version of the app, we're more than happy
+to provide support.
 
 ## What it does
 
 - **Works with bad venue signal.** Scans wait on the device and upload when the connection returns. Duplicate scans are
-  ignored. Every page opens with no connection once it has been saved, with an amber "Offline" line so nobody mistakes
-  saved data for live data.
-- **Nothing to download.** It's a web app (PWA): open the link in a browser on any phone, tablet or computer, with no app
-  store. Add it to the Home Screen and it opens like any other app.
-- **Scan with what you have.** Use the camera on a phone, tablet or computer, or a Bluetooth or USB scanner. Use
-  cellular data if you can, so you don't depend on venue Wi-Fi.
-- **Match and pit scouting.** The Scan Station tells them apart on its own.
+  ignored. You can still open the pages with no signal: each device keeps a copy of the last data it loaded. An amber
+  "Offline" line at the top shows when that copy was saved, so you know you're not looking at live numbers.
+- **Nothing to download.** It's a web app (PWA): open the link in a browser on any phone, tablet or computer, with no need
+  for the app store. Add it to the Home Screen and it opens like any other app.
+- **Scan with what you have.** Use the camera on a phone, tablet or computer, or a Bluetooth or USB 2D barcode scanner.
+  Use cellular data on a phone or tablet if you can, so you don't depend on venue Wi-Fi.
+- **Match and pit scouting.** The Scan Station tells the QR codes apart on its own.
 - **Stats.** Rankings, charts, one-page team overviews, and all six robots from any match.
 - **Strategy tools.** Match Planning lines up both alliances. The Picklist is each team's own pick order for alliance
-  selection.
+  selection, and it's private to your team.
 - **Roles and an audit log.** Each login sees and changes only what its role allows. Every edit and delete is recorded
-  with who made it. Admins need two-factor sign-in.
-- **Any QR format, on your own copy.** You describe your fields in a table, with no code changes. A preset is ready for
-  our Scout a Match page.
+  with who made it. Admins need two-factor authentication to sign in.
 
 ## Links
 
-- **The website:** https://jasong8924.github.io/frc-scouting/ (always uses Dawgma's database, for Dawgma and the teams
+- **The website:** https://jasong8924.github.io/frc-scouting/ (which always uses Dawgma's database, for Dawgma and the teams
   that scout with us)
-- **Make QR codes:** https://jasong8924.github.io/frc-scouting/app/scout.html (no login)
-- **How to use each page:** [Quick Tour](https://jasong8924.github.io/frc-scouting/app/help.html)
+- **Make QR codes:** https://jasong8924.github.io/frc-scouting/app/scout.html (no login required)
+- **How to use each page:** the [Quick Tour](https://jasong8924.github.io/frc-scouting/app/help.html), also linked at the bottom of the
+  main page
 
-## What's in here
+## What's in the zip package
 
 | Path | What |
 |---|---|
@@ -92,11 +95,11 @@ Scout with Us to more regions.
 
 ## Hosting your own copy
 
-[Setup step 8](docs/SETUP.md) shows how to do this free on GitHub. The app is static files, so any other web host works too: deploy
-the `app/` folder and put your address, Supabase URL and publishable key in `app/config.js` so nobody
-needs a setup link.
+[Setup step 8](docs/SETUP.md) shows how to do this free on GitHub. The app is a set of static files, so any other web host
+works too: deploy the `app/` folder and put your address, Supabase URL and publishable key in `app/config.js` so nobody
+will need a setup link.
 
-## Security
+## Security is advised
 
 - Only ever put the **publishable/anon** key in the app. Never the `secret` or
   `service_role` key.
@@ -108,7 +111,7 @@ needs a setup link.
 account must use two-factor authentication. Protect the `main` branch and require a
 review before merging, because code merged here runs in the browser of everyone who uses our website.
 
-## License
+## License for the use of this app
 
 MIT: free to use, change and share. Provided as-is, with no warranty. A team that runs its own copy is responsible for
 its own Supabase account and data.
