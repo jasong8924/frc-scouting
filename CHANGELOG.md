@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Next | 2026-12-31 | **Scout a Match 2027 (Test)**: a new page with its own button on the start page, to try next season's 20-field QR codes: Red or Blue with a position, a dead bot timer, and a code type. It has a test Scan Station that saves nothing. Scout a Match and the real Scan Station are unchanged |
 | Next | 2026-12-31 | **Scout a Match**: the name box asks for a first name and last initial, and phones no longer offer to fill in a full name, since other teams can see scouts' names |
 | 2.78 | 2026-12-31 | **User Admin**: a login with no team number now belongs to no team, so it can't see any picklist, lists or team notes until an admin sets one. Before, it counted as the database's own team. Logins that already had none were given our number, and admins still count as ours. Database: `sql/upgrade-no-team-default.sql` |
 | 2.78 | 2026-12-31 | **Permissions**: only an admin can permanently delete scans (the app never had a button for it). A scout lead tied to one event can archive only that event. App logins no longer hold the right to empty whole tables. Database: `sql/upgrade-lockdown.sql` |
