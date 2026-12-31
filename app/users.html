@@ -257,7 +257,7 @@ $('addForm').onsubmit = async e => {
   if (await run([$('nGo'), $('nOnly')], async () => {
     made = (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
       name: $('nName').value, role, event: scans(role) && $('nEvent').value || null })).message;
-    if (!team || +team === dbTeam) return made;
+    if (!team) return made += role === 'admin' ? '' : ". It has no team, so it can't see any picklist";
     const { error } = await sb.rpc('set_user_team', { p_email: email, p_team: +team });
     return made += (error ? ", but its team number wasn't saved (" + error.message + '). Set it in the list below.' : ', for team ' + team);
   })) {
@@ -525,20 +525,20 @@ function render() {
   }
 }
 
-// The team this login belongs to: marked "us" on its pages, and whose picklist it sees. Empty puts it back to the usual one.
+// The team this login belongs to: marked "us" on its pages, and whose picklist it sees. Empty: the team it signed up with, or none.
 const validTeam = t => /^\d{1,5}$/.test(t) && +t > 0;
 function teamBox(u) {
   const f = document.createElement('form'), l = document.createElement('label'), i = document.createElement('input'), b = document.createElement('button'), nick = document.createElement('span');
   f.className = 'teamPick'; l.append('Team ', i); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 5; i.autocomplete = 'off';
   const was = String(u.team_number || ''); i.value = was;
   b.className = 'act'; b.textContent = 'Save';
-  const show = () => { nick.textContent = window.ScoutTeams.name(+i.value.trim()) || ''; b.style.display = i.value.trim() === was ? 'none' : ''; };
+  const show = () => { nick.textContent = i.value.trim() ? window.ScoutTeams.name(+i.value.trim()) || '' : 'No team: can\'t see any picklist'; b.style.display = i.value.trim() === was ? 'none' : ''; };
   i.oninput = show; show(); f.append(l, nick, b);
   f.onsubmit = e => {
     e.preventDefault(); const t = i.value.trim();
     if (t && !validTeam(t)) { msg('Enter a team number, like 1712.', true); return; }
-    const to = t ? +t : null;
-    if (!confirm(u.email + ' will see ' + (to ? 'Team ' + to + '\'s' : 'its usual team\'s') + ' picklist and lists' + (was ? ' instead of Team ' + was + '\'s' : '') + '. Change it?')) return;
+    const to = t ? +t : null, back = (signupOf(u) || {}).team_number || (isAdmin(u) ? dbTeam : null);
+    if (!confirm(u.email + ' will see ' + (to || back ? 'Team ' + (to || back) + '\'s' : 'no team\'s') + ' picklist and lists' + (was ? ' instead of Team ' + was + '\'s' : '') + '. Change it?')) return;
     run([b], async () => { const { data, error } = await sb.rpc('set_user_team', { p_email: u.email, p_team: t ? +t : null }); if (error) throw error; return data; });
   };
   return f;

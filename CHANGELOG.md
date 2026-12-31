@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Next | 2026-12-31 | **User Admin**: a login with no team number now belongs to no team, so it can't see any picklist, lists or team notes until an admin sets one. Before, it counted as the database's own team. Logins that already had none were given our number, and admins still count as ours. Database: `sql/upgrade-no-team-default.sql` |
 | Next | 2026-12-31 | **Permissions**: only an admin can permanently delete scans (the app never had a button for it). A scout lead tied to one event can archive only that event. App logins no longer hold the right to empty whole tables. Database: `sql/upgrade-lockdown.sql` |
 | Next | 2026-12-30 | **Scan Station**: the station name is locked. It shows as text, and **Change** opens a box to edit it, so it can't be typed over by accident. |
 | Next | 2026-12-30 | **Scan Station**: the Online and Sound buttons no longer stretch tall on a wide screen. |

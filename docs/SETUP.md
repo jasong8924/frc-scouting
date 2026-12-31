@@ -388,7 +388,8 @@ up the next match and send it to the drive team. Use it before every match you p
 
 **Picklist** (under **Strategy**) is your team's pick order for alliance selection, shared by your team's devices.
 Each team has its own: a login sees only the picklist of its team number (**User Admin**), so partner
-teams can't see yours or each other's. Give a partner login the `strategy` role to let it make one.
+teams can't see yours or each other's. A login with no team number sees no picklist until an admin gives it one.
+Give a partner login the `strategy` role to let it make one.
 **Add All Scouted Teams** starts it in Rankings order, and teams stay in that order; mark them
 **Avail**, **Taken** or **Rejected**, and add notes. To write your own order, type it under
 **Our Lists** at the side: **New List**, **Save List** and **Delete List**, as many lists per event as

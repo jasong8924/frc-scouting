@@ -387,9 +387,9 @@ window.ScoutScan = {
       return names;
     },
     // The team this login belongs to: the one marked "us". A GET, so offline.js keeps it with the other data.
-    // The database's own team stands in if it can't be read (such as a database without this upgrade).
+    // Null if an admin hasn't given it one. The database's own team stands in if it can't be read (such as a database without this upgrade).
     async mine(sb, fallback) {
-      try { const { data, error } = await sb.rpc('my_team', {}, { get: true }); return !error && data || fallback; }
+      try { const { data, error } = await sb.rpc('my_team', {}, { get: true }); return error ? fallback : data || null; }      // null: no team set
       catch (e) { return fallback; }
     }
   };

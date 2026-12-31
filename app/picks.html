@@ -187,8 +187,9 @@ async function start() {
     $('title').textContent = 'Team ' + myTeam + ' Picklist';
     $('padWho').textContent = 'Only Team ' + myTeam + '\'s strategy and admin logins can see these lists.';
   }
+  else canEdit = false;                                       // no team set: no picklist to see or change
   document.querySelectorAll('.edit').forEach(e => e.style.display = canEdit ? '' : 'none');
-  $('mode').textContent = canEdit
+  $('mode').textContent = !myTeam ? 'This login has no team number yet, so it has no picklist. Ask an admin to set its team on User Admin.' : canEdit
     ? 'Check a team to add it to the list open in Our Lists, then tap Save List. Avail / Taken / Rejected and notes save right away.'
     : 'View only. ' + (myTeam ? 'Team ' + myTeam + '\'s strategy' : 'Strategy') + ' and admin logins can change the list.';
   const sel = $('event'); sel.innerHTML = '';
