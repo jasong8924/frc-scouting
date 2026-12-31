@@ -124,7 +124,7 @@
   <input id="filter" type="text" placeholder="Find a login, team number or note" autocapitalize="off">
   <div id="list"></div>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.79 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.80 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const ROLES = ['viewer', 'scanner', 'scout_lead', 'strategy', 'admin'];
@@ -243,11 +243,12 @@ async function run(buttons, work) {
   finally { for (const b of buttons) b.disabled = false; }
 }
 
+const safeRole = () => { $('nRole').value = 'viewer'; $('nRole').onchange(); };      // read-only unless someone picks more
 function setupAdd() {
   for (const r of ROLES) $('nRole').add(new Option(r, r));
-  $('nRole').value = 'scanner';
   eventOptions($('nEvent')); $('nTeam').value = dbTeam || '';
   $('nRole').onchange = () => { $('nEventL').style.display = scans($('nRole').value) ? '' : 'none'; };
+  safeRole();
 }
 $('addForm').onsubmit = async e => {
   e.preventDefault(); const mail = !(e.submitter && e.submitter.id === 'nOnly'); let made = '';
@@ -263,7 +264,7 @@ $('addForm').onsubmit = async e => {
     return made += (error ? ", but its team number wasn't saved (" + error.message + '). Set it in the list below.' : ', for team ' + team);
   })) {
     for (const k of ['nEmail', 'nPass', 'nName']) $(k).value = '';
-    $('nTeam').value = dbTeam || '';
+    $('nTeam').value = dbTeam || ''; safeRole();
     $('addBox').open = false;
     if (!mail) return;
     const b = $('nGo'); b.disabled = true; msg(made + '. Emailing the link...');
