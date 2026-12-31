@@ -73,6 +73,11 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips .tog { width: auto; flex: 1 1 40%; margin: 0; padding: 12px; font-size: 16px; }
   .dialog { position: fixed; inset: 0; background: rgba(43,21,25,.6); display: none; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
   .dialog.on { display: flex; } .dialog .box { background: #f7f0e6; border-radius: 14px; padding: 12px; width: 100%; max-width: 480px; }
+  #dead { display: none; gap: 8px; margin-top: 8px; } #dead.show { display: flex; }
+  #deadBtn { flex: 1; min-height: 58px; padding: 8px 10px; font-size: 17px; font-weight: 700; border-radius: 12px; border: 2px solid #7f1d1d; background: #fffaf2; color: #7f1d1d; font-variant-numeric: tabular-nums; }
+  #deadBtn.run { background: #b91c1c; border-color: #b91c1c; color: #fff; } #deadBtn.some { background: #fef2f2; }
+  .adj { flex: 1; min-height: 48px; margin: 0; padding: 8px; font-size: 16px; font-weight: 700; border-radius: 10px; border: 1px solid #a0b4b5; background: #fffaf2; color: #590713; }
+  #deadFix { display: none; margin-top: 8px; } #deadFix.show { display: block; }
   #rev { margin-top: 28px; padding-top: 10px; border-top: 1px solid #a0b4b5; color: #52636f; font-size: 12px; }
   a.home { color: #881928; font-size: 14px; }
 </style>
@@ -95,6 +100,7 @@
     <button data-tab="end">Endgame</button>
     <button data-tab="qr">QR</button>
   </div>
+  <div id="dead"><button id="deadBtn" type="button"></button></div>
 </header>
 
 <!-- ============ MATCH ============ -->
@@ -132,6 +138,8 @@
   </div>
   <button class="tog" data-flag="penalty">Penalized</button>
   <button class="tog" data-flag="deadBot">Dead bot</button>
+  <div id="deadFix"><div class="hint" id="deadTotal"></div>
+    <div class="row"><button type="button" class="adj" data-dead="-5">−5 sec</button><button type="button" class="adj" data-dead="5">+5 sec</button><button type="button" class="adj" data-dead="0">Clear time</button></div></div>
   <label class="f" for="notes">Notes (optional)</label>
   <textarea id="notes" placeholder="Anything the numbers don't show"></textarea>
   <button class="next" data-go="qr">Make QR code ›</button>
@@ -219,7 +227,7 @@
 
   // ---------------- Match ----------------
   const blank = () => ({ match: '', team: '', alliance: -1, autoClimb: 0, autoFuel: 0, playedDefense: 0, defended: 0,
-                         passedFuel: 0, teleFuel: 0, climb: 0, penalty: 0, deadBot: 0, notes: '' });
+                         passedFuel: 0, teleFuel: 0, climb: 0, penalty: 0, deadBot: 0, deadMs: 0, deadAt: 0, notes: '' });
   let M = Object.assign(blank(), load(K.match, {}));
   const save = () => store(K.match, M);
 
@@ -231,7 +239,12 @@
   $('notes').oninput = e => { M.notes = e.target.value; save(); };
 
   document.querySelectorAll('[data-ally]').forEach(b => b.onclick = () => { M.alliance = +b.dataset.ally; save(); paint(); });
-  document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const f = b.dataset.flag; M[f] = M[f] ? 0 : 1; save(); paint(); });
+  document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => {
+    const f = b.dataset.flag;
+    if (f === 'deadBot' && M.deadBot && deadSecs() && !confirm('Clear the ' + clock(deadSecs()) + ' of dead time too?')) return;
+    if (f === 'deadBot') { M.deadMs = 0; M.deadAt = 0; }
+    M[f] = M[f] ? 0 : 1; save(); paint();
+  });
   document.querySelectorAll('[data-climb]').forEach(b => b.onclick = () => { M.climb = +b.dataset.climb; save(); paint(); });
 
   const NAMES = { autoFuel: 'Fuel scored in auto', teleFuel: 'Fuel scored in teleop' };
@@ -247,6 +260,36 @@
     });
   });
 
+  // ---- Dead bot timer: tap when the robot stops, tap again when it moves. Stops add up. ----
+  // It goes by the clock, so it stays right if the screen locks or the page reloads.
+  const DEAD_MAX = 180;       // seconds: longer than a match, so a timer left running can't record an hour
+  const deadSecs = () => Math.min(DEAD_MAX, Math.max(0, Math.round((M.deadMs + (M.deadAt ? Date.now() - M.deadAt : 0)) / 1000)));
+  const clock = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+  function stopDead() {
+    if (!M.deadAt) return;
+    const n = deadSecs(); M.deadMs = n * 1000; M.deadAt = 0;
+    if (n) M.deadBot = 1;
+    save(); paint();
+  }
+  $('deadBtn').onclick = () => {
+    if (M.deadAt) stopDead(); else { M.deadAt = Date.now(); save(); paint(); }
+    if (navigator.vibrate) navigator.vibrate(30);
+  };
+  document.querySelectorAll('[data-dead]').forEach(b => b.onclick = () => {
+    const d = +b.dataset.dead; stopDead();
+    M.deadMs = d ? Math.min(DEAD_MAX, Math.max(0, deadSecs() + d)) * 1000 : 0; save(); paint();
+  });
+  function paintDead() {
+    const n = deadSecs(), b = $('deadBtn');
+    $('dead').classList.toggle('show', mode === 'match' && ['auto', 'teleop', 'end'].includes(tab));
+    b.className = M.deadAt ? 'run' : n ? 'some' : '';
+    b.textContent = M.deadAt ? 'DEAD ' + clock(n) + ' · tap when it moves' : n ? 'Dead ' + clock(n) + ' so far · tap if it dies again' : 'Dead bot? Tap when it stops';
+    $('deadFix').classList.toggle('show', !!(M.deadBot || n));
+    $('deadTotal').textContent = 'Dead time: ' + (n ? clock(n) : 'not timed') + (n >= DEAD_MAX ? ' (the most it records: check it)' : '');
+  }
+  setInterval(() => { if (M.deadAt) paintDead(); }, 250);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) paintDead(); });
+
   function missing() {
     const m = [];
     if (!clean($('scoutName').value)) m.push(['your name', 'start']);
@@ -256,11 +299,11 @@
     return m;
   }
 
-  // 16 fields, format "watchdawg-2026" (same order as the Android app)
+  // 17 fields: the 16 of "watchdawg-2026", then the seconds the robot was dead (0 = not dead, or not timed)
   function matchLine() {
     return [M.team, M.match, M.autoClimb, M.autoFuel, M.playedDefense, M.defended, M.passedFuel, M.teleFuel,
             M.climb === 1 ? 1 : 0, M.climb === 2 ? 1 : 0, M.climb === 3 ? 1 : 0,
-            M.penalty, M.deadBot, M.alliance, clean(M.notes), clean($('scoutName').value)].join(',');
+            M.penalty, M.deadBot, M.alliance, clean(M.notes), clean($('scoutName').value), deadSecs()].join(',');
   }
 
   let tab = 'start';
@@ -268,7 +311,8 @@
     tab = t;
     document.querySelectorAll('#matchTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     document.querySelectorAll('#matchMode section').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
-    if (t === 'qr') renderQr();
+    if (t === 'qr') { stopDead(); renderQr(); }
+    paintDead();
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('#matchTabs button').forEach(b => b.onclick = () => show(b.dataset.tab));
@@ -327,6 +371,7 @@
     document.querySelectorAll('[data-flag]').forEach(b => b.classList.toggle('on', !!M[b.dataset.flag]));
     document.querySelectorAll('[data-climb]').forEach(b => b.classList.toggle('on', +b.dataset.climb === M.climb));
     document.querySelectorAll('[data-count]').forEach(box => box.querySelector('.num').textContent = M[box.dataset.count]);
+    paintDead();
     document.querySelector('[data-tab="start"]').classList.toggle('need', !M.match || !M.team || M.alliance < 0);
     $('subTitle').textContent = mode === 'match' && M.team ? M.team + (M.match ? ' · Match ' + M.match : '') : '';
   }
