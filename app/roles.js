@@ -153,7 +153,7 @@ window.ScoutScan = {
     const { data: t } = await sb.from('team_settings').select('active_format, pit_format').maybeSingle();
     if (!t) return null;
     const want = { match: t.active_format, pit: t.pit_format || t.active_format };
-    const { data: f } = await sb.from('scan_fields').select('format, position, name, greedy, data_type, label')
+    const { data: f } = await sb.from('scan_fields').select('*')
       .in('format', [...new Set(Object.values(want))]);
     if (!f) return null;
     const next = {};
@@ -167,6 +167,7 @@ window.ScoutScan = {
         match: rows.find(r => r.name === 'match_number')?.position,
         scout: rows.find(r => ['scout_name', 'scouter', 'scout'].includes(r.name))?.position,
         greedy: rows.find(r => r.greedy)?.position,
+        patterns: rows.filter(r => r.pattern).map(r => [r.position, r.pattern, r.label || r.name]),   // what a field must look like
         types: Object.fromEntries(rows.map(r => [r.position, r.data_type])),
         fields: rows.slice().sort((a, b) => a.position - b.position)
           .map(r => ({ pos: r.position, name: r.name, label: r.label || r.name, type: r.data_type }))

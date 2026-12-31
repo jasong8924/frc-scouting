@@ -73,6 +73,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips .tog { width: auto; flex: 1 1 40%; margin: 0; padding: 12px; font-size: 16px; }
   .dialog { position: fixed; inset: 0; background: rgba(43,21,25,.6); display: none; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
   .dialog.on { display: flex; } .dialog .box { background: #f7f0e6; border-radius: 14px; padding: 12px; width: 100%; max-width: 480px; }
+  .sample { background: #fef3c7; border: 1px dashed #b45309; color: #7c2d12; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-bottom: 8px; }
   #dead { display: none; gap: 8px; margin-top: 8px; } #dead.show { display: flex; }
   #deadBtn { flex: 1; min-height: 58px; padding: 8px 10px; font-size: 17px; font-weight: 700; border-radius: 12px; border: 2px solid #7f1d1d; background: #fffaf2; color: #7f1d1d; font-variant-numeric: tabular-nums; }
   #deadBtn.run { background: #b91c1c; border-color: #b91c1c; color: #fff; } #deadBtn.some { background: #fef2f2; }
@@ -112,30 +113,38 @@
     <div><label class="f" for="matchNum">Match #</label><input id="matchNum" inputmode="numeric" pattern="[0-9]*" placeholder="12"></div>
     <div><label class="f" for="teamNum">Team #</label><input id="teamNum" inputmode="numeric" pattern="[0-9]*" placeholder="1712"></div>
   </div>
-  <label class="f">Alliance</label>
-  <div class="row ally"><button class="red" data-ally="0">Red</button><button class="blue" data-ally="1">Blue</button></div>
+  <label class="f">Robot position</label>
+  <div class="row ally"><button class="red" data-pos="Red 1">Red 1</button><button class="red" data-pos="Red 2">Red 2</button><button class="red" data-pos="Red 3">Red 3</button></div>
+  <div class="row ally" style="margin-top:8px"><button class="blue" data-pos="Blue 1">Blue 1</button><button class="blue" data-pos="Blue 2">Blue 2</button><button class="blue" data-pos="Blue 3">Blue 3</button></div>
   <button class="next" data-go="auto">Auto ›</button>
 </section>
 
 <section id="t-auto">
-  <div class="counter" data-count="autoFuel"></div>
-  <button class="tog" data-flag="autoClimb">Climbed in auto</button>
+  <div class="sample">Sample fields. The real ones go here after kickoff.</div>
+  <div class="counter" data-count="g1"></div>
+  <button class="tog" data-flag="g2">Game field 2 (yes/no)</button>
   <button class="next" data-go="teleop">Teleop ›</button>
 </section>
 
 <section id="t-teleop">
-  <div class="counter" data-count="teleFuel"></div>
+  <div class="sample">Sample fields. The real ones go here after kickoff.</div>
+  <div class="counter" data-count="g3"></div>
+  <div class="counter" data-count="g4"></div>
+  <button class="tog" data-flag="g5">Game field 5 (yes/no)</button>
+  <button class="tog" data-flag="g6">Game field 6 (yes/no)</button>
+  <label class="f">Defense</label>
   <button class="tog" data-flag="playedDefense">Played defense</button>
   <button class="tog" data-flag="defended">Got defended</button>
-  <button class="tog" data-flag="passedFuel">Passed fuel</button>
   <button class="next" data-go="end">Endgame ›</button>
 </section>
 
 <section id="t-end">
-  <label class="f">Climb</label>
+  <div class="sample">Sample fields. The real ones go here after kickoff.</div>
+  <label class="f">Game field 7 (levels)</label>
   <div class="seg" id="climbSeg">
-    <button data-climb="0">None</button><button data-climb="1">L1</button><button data-climb="2">L2</button><button data-climb="3">L3</button>
+    <button data-lvl="0">None</button><button data-lvl="1">1</button><button data-lvl="2">2</button><button data-lvl="3">3</button>
   </div>
+  <button class="tog" data-flag="g8">Game field 8 (yes/no)</button>
   <button class="tog" data-flag="penalty">Penalized</button>
   <button class="tog" data-flag="deadBot">Dead bot</button>
   <div id="deadFix"><div class="hint" id="deadTotal"></div>
@@ -205,12 +214,10 @@
 </div></div>
 
 <script>
-/* Makes the same QR codes as the WatchDawg Android app, so the Scan Station and the
-   database presets read them unchanged. Field order is fixed: see android/README.md
-   and sql/presets/watchdawg-2026.sql before changing anything below. */
+/* Makes the 2027 QR codes. The field order must match sql/presets/watchdawg-2027.sql: change both together. */
 (function () {
   const $ = id => document.getElementById(id);
-  const K = { match: 'scout.match', pit: 'scout.pit', name: 'scout.name', recent: 'scout.recent', pitRecent: 'scout.pitRecent', mode: 'scout.mode' };
+  const K = { match: 'scout27.match', pit: 'scout27.pit', name: 'scout.name', recent: 'scout27.recent', pitRecent: 'scout27.pitRecent', mode: 'scout.mode' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -226,8 +233,8 @@
   }
 
   // ---------------- Match ----------------
-  const blank = () => ({ match: '', team: '', alliance: -1, autoClimb: 0, autoFuel: 0, playedDefense: 0, defended: 0,
-                         passedFuel: 0, teleFuel: 0, climb: 0, penalty: 0, deadBot: 0, deadMs: 0, deadAt: 0, notes: '' });
+  const blank = () => ({ match: '', team: '', pos: '', playedDefense: 0, defended: 0, penalty: 0, deadBot: 0, deadMs: 0, deadAt: 0,
+                         g1: 0, g2: 0, g3: 0, g4: 0, g5: 0, g6: 0, g7: 0, g8: 0, notes: '' });
   let M = Object.assign(blank(), load(K.match, {}));
   const save = () => store(K.match, M);
 
@@ -238,16 +245,16 @@
   $('teamNum').oninput = e => { M.team = digits(e.target.value); save(); paint(); };
   $('notes').oninput = e => { M.notes = e.target.value; save(); };
 
-  document.querySelectorAll('[data-ally]').forEach(b => b.onclick = () => { M.alliance = +b.dataset.ally; save(); paint(); });
+  document.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => { M.pos = b.dataset.pos; save(); paint(); });
   document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => {
     const f = b.dataset.flag;
     if (f === 'deadBot' && M.deadBot && deadSecs() && !confirm('Clear the ' + clock(deadSecs()) + ' of dead time too?')) return;
     if (f === 'deadBot') { M.deadMs = 0; M.deadAt = 0; }
     M[f] = M[f] ? 0 : 1; save(); paint();
   });
-  document.querySelectorAll('[data-climb]').forEach(b => b.onclick = () => { M.climb = +b.dataset.climb; save(); paint(); });
+  document.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => { M.g7 = +b.dataset.lvl; save(); paint(); });
 
-  const NAMES = { autoFuel: 'Fuel scored in auto', teleFuel: 'Fuel scored in teleop' };
+  const NAMES = { g1: 'Game field 1 (count)', g3: 'Game field 3 (count)', g4: 'Game field 4 (count)' };
   document.querySelectorAll('[data-count]').forEach(box => {
     const f = box.dataset.count;
     box.innerHTML = '<div class="name">' + NAMES[f] + '</div><div class="num"></div>' +
@@ -295,15 +302,15 @@
     if (!clean($('scoutName').value)) m.push(['your name', 'start']);
     if (!M.match) m.push(['the match #', 'start']);
     if (!M.team) m.push(['the team #', 'start']);
-    if (M.alliance < 0) m.push(['Red or Blue', 'start']);
+    if (!M.pos) m.push(['the robot position', 'start']);
     return m;
   }
 
-  // 17 fields: the 16 of "watchdawg-2026", then the seconds the robot was dead (0 = not dead, or not timed)
+  // 20 fields, format "watchdawg-2027". The first says what kind of code it is.
   function matchLine() {
-    return [M.team, M.match, M.autoClimb, M.autoFuel, M.playedDefense, M.defended, M.passedFuel, M.teleFuel,
-            M.climb === 1 ? 1 : 0, M.climb === 2 ? 1 : 0, M.climb === 3 ? 1 : 0,
-            M.penalty, M.deadBot, M.alliance, clean(M.notes), clean($('scoutName').value), deadSecs()].join(',');
+    const [alliance, spot] = M.pos.split(' ');
+    return ['M27', M.team, M.match, alliance, spot, M.playedDefense, M.defended, M.penalty, M.deadBot, deadSecs(),
+            M.g1, M.g2, M.g3, M.g4, M.g5, M.g6, M.g7, M.g8, clean(M.notes), clean($('scoutName').value)].join(',');
   }
 
   let tab = 'start';
@@ -329,12 +336,12 @@
       return;
     }
     const line = matchLine();
-    $('qrHead').textContent = 'Match ' + M.match + ' · Team ' + M.team + ' · ' + (M.alliance ? 'Blue' : 'Red');
+    $('qrHead').textContent = 'Match ' + M.match + ' · Team ' + M.team + ' · ' + M.pos;
     $('qrBox').innerHTML = qrSvg(line);
     $('qrLine').textContent = line;
     // remember it so it can be shown again if the scan was missed
     let r = load(K.recent, []).filter(x => x.line !== line && !(x.match === M.match && x.team === M.team));
-    r.unshift({ match: M.match, team: M.team, alliance: M.alliance, line, at: Date.now() });
+    r.unshift({ match: M.match, team: M.team, pos: M.pos, line, at: Date.now() });
     store(K.recent, r.slice(0, 30)); paintRecent();
   }
 
@@ -351,7 +358,7 @@
     el.innerHTML = r.length ? '' : '<div class="hint">None yet.</div>';
     r.forEach(x => {
       const b = document.createElement('button');
-      b.textContent = 'Match ' + x.match + ' · Team ' + x.team + ' · ' + (x.alliance == 1 ? 'Blue' : 'Red');
+      b.textContent = 'Match ' + x.match + ' · Team ' + x.team + ' · ' + x.pos;
       b.onclick = () => openDialog(b.textContent, x.line);
       el.appendChild(b);
     });
@@ -367,12 +374,12 @@
   $('dlgClose').onclick = () => $('dialog').classList.remove('on');
 
   function paint() {
-    document.querySelectorAll('[data-ally]').forEach(b => b.classList.toggle('on', +b.dataset.ally === M.alliance));
+    document.querySelectorAll('[data-pos]').forEach(b => b.classList.toggle('on', b.dataset.pos === M.pos));
     document.querySelectorAll('[data-flag]').forEach(b => b.classList.toggle('on', !!M[b.dataset.flag]));
-    document.querySelectorAll('[data-climb]').forEach(b => b.classList.toggle('on', +b.dataset.climb === M.climb));
+    document.querySelectorAll('[data-lvl]').forEach(b => b.classList.toggle('on', +b.dataset.lvl === M.g7));
     document.querySelectorAll('[data-count]').forEach(box => box.querySelector('.num').textContent = M[box.dataset.count]);
     paintDead();
-    document.querySelector('[data-tab="start"]').classList.toggle('need', !M.match || !M.team || M.alliance < 0);
+    document.querySelector('[data-tab="start"]').classList.toggle('need', !M.match || !M.team || !M.pos);
     $('subTitle').textContent = mode === 'match' && M.team ? M.team + (M.match ? ' · Match ' + M.match : '') : '';
   }
 
@@ -386,12 +393,12 @@
   });
   const both = (a, b, an, bn) => a && b ? 'both' : a ? an : b ? bn : '';
 
-  // 14 fields, format "watchdawg-2026-pit"; the word choices match what the Android app sends
+  // 15 fields, format "watchdawg-2027-pit": the code type, then the same 14 as 2026 until the game is known
   function pitLine() {
     const t = id => clean(P[id]);
     const climb = (P.L1 ? 'L1-' : '') + (P.L2 ? 'L2-' : '') + (P.L3 ? 'L3-' : '') + (P.autoClimb ? 'Auto CLimb' : '');
     const start = (P.left ? 'Left-' : '') + (P.mid ? 'Mid-' : '') + (P.right ? 'Right-' : '');
-    return [digits(P.p_team), t('p_weight'), t('p_cap'), t('p_motor'), t('p_drive'), t('p_len'), t('p_wid'),
+    return ['P27', digits(P.p_team), t('p_weight'), t('p_cap'), t('p_motor'), t('p_drive'), t('p_len'), t('p_wid'),
             climb, both(P.trench, P.bump, 'trench', 'bump'), both(P.ground, P.human, 'ground', 'human player'),
             t('p_aim'), start, t('p_extra'), t('p_name')].join(',');
   }

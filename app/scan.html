@@ -298,12 +298,16 @@ function fit(parts, m) {
              : /^(1|0|true|false|t|f|yes|no|y|n)$/i.test(v);
     score += ok ? 1 : -10;
   }
+  for (const [p, re] of m.patterns || []) if (!new RegExp(re).test(partAt(parts, m, p))) score -= 50;      // such as the code type
   return score;
 }
+const partAt = (parts, m, pos) => (parts[pos - 1 + (m.greedy && pos > m.greedy && parts.length > m.count ? parts.length - m.count : 0)] || '').trim();
 // Same check as the database's scan_suspect(): two QR codes read as one
 function suspectReason(raw, kind) {
   const parts = raw.split(','), m = maps[kind];
-  if (!m || parts.length === m.count) return null;
+  if (!m) return null;
+  for (const [p, re, label] of m.patterns || []) if (!new RegExp(re).test(partAt(parts, m, p))) return 'has the wrong ' + label.toLowerCase() + ' ("' + partAt(parts, m, p) + '")';
+  if (parts.length === m.count) return null;
   if (parts.length < m.count) return 'is short (' + parts.length + ' of ' + m.count + ' fields)';
   const extra = parts.length - m.count;
   if (!m.greedy) return 'has ' + parts.length + ' fields, expected ' + m.count;
