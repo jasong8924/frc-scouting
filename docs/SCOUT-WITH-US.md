@@ -54,7 +54,7 @@ Most teams need one or two. Say what you'd like in the note when you sign up.
 
 | Login | For | Can |
 |---|---|---|
-| **viewer** | Team members who don't run the scouting or the drive team, but want to see the data | See all the stats, Match Planning and your team's own Picklist, without changing anything |
+| **viewer** | Team members who don't run the scouting or the drive team, but want to see the data | See all the stats and Match Planning, without changing anything. No Picklist |
 | **scanner** | The device at your Scan Station | Scan, fix scans, and see Statistics, Charts, Team Overview and Match Results |
 | **strategy** | Your drive team | See all the stats, use Match Planning, and make your team's own Picklist |
 

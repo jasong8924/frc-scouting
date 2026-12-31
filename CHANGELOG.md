@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.80 | 2026-12-31 | **Roles**: **viewer** logins no longer see the Picklist, only the stats and Match Planning. Scout leads can still see their own team's, and strategy and admin can change it. Database: `sql/upgrade-viewer-no-picks.sql` |
+| 2.80 | 2026-12-31 | **User Admin**: the team number in **Add a login** starts blank, and approving a sign-up starts on **viewer** too. |
 | 2.80 | 2026-12-31 | **User Admin**: **Add a login** starts on **viewer** instead of scanner, and goes back to viewer after each login is added. |
 | 2.79 | 2026-12-31 | **2027 (Test)**: the 2027 side now has everything the 2026 side does: sign-in, sign-up and your event on the main page, Events & Teams, Team Stats, Match Results, Strategy, Fix a Scan, exports and offline saving. They are the same pages, reading the 2027 tables, with a **2027 (Test)** tag at the top. New: **Dead bot %** and **Time dead %** (the share of its match time a robot was dead). The eight game variables are placeholders until kickoff. Files: `app/season.js`, `sql/test-2027-stats.sql` |
 | 2.79 | 2026-12-31 | **2027 (Test)**: **User Admin** and **Advanced Settings** are on the 2027 main page too, for the same logins as on the 2026 one. Their Home button goes back to the main page you came from. |

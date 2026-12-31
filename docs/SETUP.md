@@ -127,9 +127,9 @@ set up 2FA, and the `accounts` login service deployed again. `sql/undo-require-a
 | Role | Who | Can |
 |---|---|---|
 | `scanner` | The scanning device's login | Scan Station, Statistics, Team Overview and **Fix a Scan**. Adds scans and cleans them up as it goes (edit, remove, restore). Cannot move a scan to another event, archive an event or delete scans |
-| `viewer` | Shared read-only login | See Statistics, Team Overview, Match Planning and the Picklist (read-only; no Scan Station) |
+| `viewer` | Shared read-only login | See Statistics, Team Overview, Match Results and Match Planning (read-only; no Picklist or Scan Station) |
 | `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values) and **Advanced Settings** (exports, archive, server, setup links). Can also run the **Scan Station** when the scanning person isn't available |
-| `strategy` | Strategy team | Everything a viewer can, plus edit the Picklist |
+| `strategy` | Strategy team | Everything a viewer can, plus see and edit the Picklist |
 | `admin` | Mentors | Everything, including events, users, setup and moving a scan to another event |
 
 One person can hold several roles.
@@ -386,7 +386,8 @@ every stat with the best and worst of the six marked, the chance at least one ro
 alliance does each yes/no task, and pit facts. The address can be shared, so one person can set
 up the next match and send it to the drive team. Use it before every match you play.
 
-**Picklist** (under **Strategy**) is your team's pick order for alliance selection, shared by your team's devices.
+**Picklist** (under **Strategy**) is your team's pick order for alliance selection, shared by your team's scout lead,
+strategy and admin logins. Viewer and scanner logins can't see it.
 Each team has its own: a login sees only the picklist of its team number (**User Admin**), so partner
 teams can't see yours or each other's. A login with no team number sees no picklist until an admin gives it one.
 Give a partner login the `strategy` role to let it make one.

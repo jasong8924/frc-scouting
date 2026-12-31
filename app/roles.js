@@ -223,7 +223,7 @@ window.ScoutScan = {
     events: ['Events', 'events.html', ANY],
     match: ['Match Results', 'match.html', ANY],
     plan:  ['Match Planning', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
-    picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
+    picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'admin']],
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
     // scanners can open it only for the This Device section (their own backup); it is not one of their tabs
     data:  ['Advanced Settings', 'data.html', ['scanner', 'scout_lead', 'admin'], ['scout_lead', 'admin']],

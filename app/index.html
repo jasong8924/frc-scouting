@@ -299,6 +299,7 @@
   function applyButtons() {
     for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';
     for (const [id, g] of Object.entries(GROUPLINKS)) $(id).style.display = window.ScoutRoles.inGroup(g).length ? '' : 'none';
+    $('strategyLink').querySelector('.sub').textContent = window.ScoutRoles.canTab('picks') ? 'Match Planning and the Picklist' : 'Match Planning';
     const st = window.ScoutRoles.state();
     // Signed out: only Scout a Match and the sign-in box (no Scan Station button, no saved-data line)
     if (st.who === 'out') $('scanLink').style.display = 'none';

@@ -104,7 +104,7 @@
   <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
   <label>Password</label><input type="password" id="pass" autocomplete="current-password">
   <p><button id="signin" type="button">Sign In</button></p>
-  <div class="note">Any team login can view it. Strategy and admin logins can change it.</div>
+  <div class="note">Scout lead, strategy and admin logins can see it. Strategy and admin can change it.</div>
 </div>
 
 <div id="main" style="display:none">
@@ -285,7 +285,7 @@ function draw() {
         o.onchange = () => change([{ do: 'set', team: t, tier: v || null }]);
         l.append(o, name); side.appendChild(l);
       }
-    } else if (tier) side.innerHTML = '<span class="stat ' + tier + '">' + STATUS.find(s => s[0] === tier)[1] + '</span>';
+    } else if (tier) side.innerHTML = '<span class="stat ' + tier + '">' + (STATUS.find(s => s[0] === tier)?.[1] || 'Other') + '</span>';
     row.appendChild(side);
     if (canEdit) {
       const del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = '✕';

@@ -1684,8 +1684,7 @@ alter table public.pick_removed add constraint pick_removed_pkey primary key (fo
 
 drop policy if exists "read" on public.pick_list;
 create policy "read" on public.pick_list for select to authenticated
-  using (for_team = (select public.pick_team())
-         and (public.has_role('viewer') or public.has_role('scout_lead') or public.has_role('strategy')));
+  using (for_team = (select public.pick_team()) and (public.has_role('scout_lead') or public.has_role('strategy')));
 drop policy if exists "strategy" on public.pick_list;
 create policy "strategy" on public.pick_list for all to authenticated
   using      (for_team = (select public.pick_team()) and public.has_role('strategy'))
