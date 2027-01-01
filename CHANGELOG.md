@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **User Admin**: the sign-up email calls the app the WatchDawg Scouting App, made by Dawgma, with a new header and sign-off. |
 | 2.85 | 2027-01-01 | **User Admin**: admins get a **Regions** box: each region with its teams, events and logins, a way to add one, and buttons to turn one on or off. Only FMA is on, so everyone else sees the same app as before. |
 | 2.85 | 2027-01-01 | **Events** and **Teams**: admins can set an event's or a team's region on its edit form. An event with no region is for the world championship: only admins, and logins tied to it, can scan there. Teams with no region say so. |
 | 2.85 | 2027-01-01 | **Database**: events have a region, and a login's region is its team's. Scanner and scout lead logins can scan only in their own region, unless tied to an event elsewhere. Picklists and match plans still work at any event. Needs `sql/upgrade-regions.sql`. |
