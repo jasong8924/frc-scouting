@@ -130,13 +130,22 @@
       <label style="display:block;margin:12px 0 0">The link they get<input id="suLink" type="text" readonly tabindex="-1" style="width:100%;border:0;padding:2px 0;background:none;color:inherit;font-size:14px"></label></form>
     </div>
   </details>
+  <details id="regBox" style="display:none"><summary>Regions</summary>
+    <div class="box" style="margin-top:8px">
+      <div class="note" style="margin:0 0 8px">Only admins see this. While one region is on, the app looks the same to everyone else. An event's region is set on the Events page, a team's on the Teams page, and a login's region is its team's.</div>
+      <div id="regList"></div>
+      <form id="regForm"><label>New region code<input id="rCode" type="text" maxlength="8" pattern="[A-Za-z0-9]{2,8}" title="2 to 8 letters or numbers" placeholder="CHS" autocapitalize="characters" autocomplete="off" required></label>
+        <label>Name<input id="rName" type="text" maxlength="60" placeholder="FIRST Chesapeake" autocomplete="off" required></label>
+        <button class="act" id="rGo" type="submit">Add Region (Off)</button></form>
+    </div>
+  </details>
   <h2>Logins</h2>
   <div class="note">Tap a role to give it or take it away; it asks first, and admin asks twice. The team number is the team marked "us", and the team whose picklist that login sees.</div>
   <div id="tfSum" class="note" style="display:none"></div>
   <input id="filter" type="search" name="find" placeholder="Find an email, team number or note" aria-label="Find an email, team number or note" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore>
   <div id="list"></div>
 </div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.84 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.85 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 const $ = id => document.getElementById(id);
 const ROLES = ['viewer', 'scanner', 'scout_lead', 'strategy', 'admin'];
@@ -177,8 +186,39 @@ async function load() {
   events = ev.data || [];
   if (error) { msg("Couldn't load users: " + error.message, true); return; }
   if (!data || !data.length) { msg('Only admin logins can see the user list.', true); return; }
-  users = data; $('main').style.display = ''; renderWaiting(); render();
+  users = data; $('main').style.display = ''; renderWaiting(); render(); loadRegions();
 }
+
+// ---- Regions: the list, and turning one on or off ----
+async function loadRegions() {
+  const list = await window.ScoutRegions.load(sb), box = $('regList');
+  $('regBox').style.display = list ? '' : 'none'; if (!list) return;
+  const [t, e] = await Promise.all([sb.from('teams').select('district').range(0, 999), sb.from('events').select('region').range(0, 999)]);
+  const count = (rows, k, code) => (rows || []).filter(x => x[k] === code).length, some = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  box.textContent = '';
+  for (const r of list) {
+    const row = document.createElement('div'), nm = document.createElement('div'), info = document.createElement('div'), b = document.createElement('button');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e8dccf';
+    nm.style.fontWeight = 'bold'; nm.textContent = r.code + ' \u00B7 ' + r.name + (r.is_active ? ' \u00B7 On' : ' \u00B7 Off');
+    info.className = 'seen'; info.textContent = [some(count(t.data, 'district', r.code), 'team'), some(count(e.data, 'region', r.code), 'event'), some(count(users, 'region', r.code), 'login')].join(' \u00B7 ');
+    row.dataset.code = r.code;
+    const left = document.createElement('div'); left.append(nm, info); row.append(left);
+    b.type = 'button'; b.className = 'act alt'; b.style.marginTop = '0'; b.textContent = r.is_active ? 'Turn Off' : 'Turn On';
+    b.setAttribute('aria-label', b.textContent + ' ' + r.code);
+    const last = r.is_active && list.filter(x => x.is_active).length === 1;       // one always stays on
+    b.onclick = () => {
+      if (!confirm(r.is_active ? 'Turn off ' + r.name + '?\n\nIts events, teams and scans stay. Its Region Admins lose their access.'
+        : 'Turn on ' + r.name + '?\n\nWith two regions on, scanner and scout lead logins can scan only at events in their own region. A login whose team has no region can\u2019t scan unless it is tied to an event.')) return;
+      saveRegion(b, r.code, r.name, !r.is_active);
+    };
+    if (!last) row.append(b);
+    box.append(row);
+  }
+}
+const saveRegion = (b, code, name, on) => run([b], async () => { const { data, error } = await sb.rpc('save_region', { p_code: code, p_name: name, p_active: on }); if (error) throw error; return data; });
+$('regForm').onsubmit = async ev => { ev.preventDefault(); const code = $('rCode').value.trim().toUpperCase();
+  if ([...$('regList').querySelectorAll('button, div')].some(x => x.dataset.code === code)) { msg(code + ' is already in the list.', true); return; }
+  if (await saveRegion($('rGo'), code, $('rName').value.trim(), false)) $('regForm').reset(); };
 
 // ---- Sign-ups waiting for an answer ----
 const isOff = email => users.some(u => u.disabled_at && (u.email || '').toLowerCase() === (email || '').toLowerCase());

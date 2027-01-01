@@ -1,0 +1,13 @@
+update public.team_settings set team_number=1712, active_format='watchdawg-2026';
+insert into public.teams(team_number,nickname,city,state) values (122,'Knights','Hampton','VA'),(339,'Kilroy','Stafford','VA');
+insert into public.events(event_key,name,start_date) values ('2027PAHAT','Hatboro','2027-03-05'),('2027VAPOR','Portsmouth','2027-03-05'),('2027CMPTX','Worlds','2027-04-28');
+insert into auth.users(email) select x||'@x.org' from unnest(array['primary','primary_no2fa','ra_fma','ra_fma2','ra_chs','ra_no2fa','lead_fma','scan_fma','strat_fma','view_fma','strat_rival','lead_chs','scan_chs','scan_chs_tied','scan_fma_worlds','scan_noteam','scan_unlisted','disabled_ra','disabled_by_primary','disabled_by_ra','none','fresh','su_fma','su_chs','su_unknown']) x;
+create function pg_temp.u(t text) returns uuid language sql as $$ select id from auth.users where email=t||'@x.org' $$;
+insert into public.user_roles(user_id,role) select pg_temp.u(a),b::public.app_role from (values ('primary','admin'),('primary_no2fa','admin'),('lead_fma','scout_lead'),('scan_fma','scanner'),('strat_fma','strategy'),('view_fma','viewer'),('strat_rival','strategy'),('lead_chs','scout_lead'),('scan_chs','scanner'),('scan_chs_tied','scanner'),('scan_fma_worlds','scanner'),('scan_noteam','scanner'),('scan_unlisted','scanner'),('disabled_by_primary','scanner'),('disabled_by_ra','scanner')) v(a,b);
+insert into public.user_teams(user_id,team_number) select pg_temp.u(a),b from (values ('ra_fma',1712),('ra_fma2',341),('ra_chs',122),('ra_no2fa',1712),('disabled_ra',1712),('lead_fma',1712),('scan_fma',341),('strat_fma',1712),('view_fma',1712),('strat_rival',341),('lead_chs',122),('scan_chs',339),('scan_chs_tied',339),('scan_fma_worlds',1712),('scan_unlisted',9999),('disabled_by_primary',341),('disabled_by_ra',341)) v(a,b);
+insert into public.user_events(user_id,event_key) values (pg_temp.u('scan_chs_tied'),'2027PAHAT'),(pg_temp.u('scan_fma_worlds'),'2027CMPTX');
+insert into public.signups(user_id,email,person,team_number) values (pg_temp.u('su_fma'),'su_fma@x.org','A',341),(pg_temp.u('su_chs'),'su_chs@x.org','B',122),(pg_temp.u('su_unknown'),'su_unknown@x.org','C',8888);
+insert into public.scans27_raw(raw,event_key) values ('M27,1712,1,Red,1,0,0,0,0,0,1,2,3,4,5,6,7,8,ok,Sam','2027PAHAT'),('M27,122,1,Red,1,0,0,0,0,0,1,2,3,4,5,6,7,8,ok,Sam','2027VAPOR'),('M27,122,1,Red,1,0,0,0,0,0,1,2,3,4,5,6,7,8,ok,Sam','2027CMPTX');
+insert into public.scans_raw(raw,event_key,kind) values ('x1712','2027PAHAT','match'),('x122','2027VAPOR','match');
+insert into public.pick_list(event_key,team_number,for_team) values ('2027PAHAT',103,1712),('2027PAHAT',272,341);
+insert into public.team_notes(team_number,note) values (103,'private note');

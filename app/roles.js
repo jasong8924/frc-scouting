@@ -442,3 +442,15 @@ window.ScoutScan = {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.addEventListener('pageshow', e => { if (e.persisted) apply(); });
 })();
+
+// Regions (Primary Admins only, for now). load() is null when this database has no regions yet, or they can't be read: the pages then hide them
+window.ScoutRegions = {
+  async load(sb) {
+    try { const { data, error } = await sb.from('regions').select('code, name, is_active').order('code'); return error || !data || !data.length ? null : data; } catch (e) { return null; }
+  },
+  fill(sel, regions, value, none) {
+    sel.textContent = ''; sel.add(new Option(none, ''));
+    for (const r of regions) sel.add(new Option(r.code + ' - ' + r.name + (r.is_active ? '' : ' (off)'), r.code));
+    sel.value = value || '';
+  }
+};

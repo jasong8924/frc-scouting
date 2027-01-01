@@ -44,7 +44,7 @@
   .whoLine { text-align: right; }
   @media (max-width: 600px) { body { padding: 10px; } .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
   #find { flex: 1 1 220px; }
-  input, textarea { font: inherit; font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; width: 100%; box-sizing: border-box; }
+  input, textarea, .form select { font: inherit; font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; width: 100%; box-sizing: border-box; }
   textarea { min-height: 90px; }
   h2 { margin-top: 18px; }
   .tm { background: #fffaf2; border: 1px solid #dccdbf; border-left: 7px solid #881928; border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
@@ -55,7 +55,7 @@
   .tm .nt { font-size: 14px; margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .form label { font-size: 13px; color: #52636f; display: block; } .form .wide { grid-column: 1 / -1; }
-  .form input, .form textarea { margin-top: 4px; }
+  .form input, .form textarea, .form select { margin-top: 4px; }
   @media (max-width: 600px) { .form { grid-template-columns: 1fr; } }
   .tm .btns { display: flex; gap: 8px; flex: none; }
   .tm .open { flex: 1; min-width: 0; text-align: left; background: none; padding: 2px 0; margin: 0; cursor: pointer; }
@@ -82,14 +82,14 @@
   <div id="list"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Teams rev 2.84 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Teams rev 2.85 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch {}
 const FILE = window.SCOUT_CONFIG || {};
 cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
-let sb = null, teams = [], events = [], at = {}, admin = false;     // at: team number -> its events
+let sb = null, teams = [], events = [], at = {}, admin = false, regions = null;     // at: team number -> its events
 let open = null, shown = new Set();                                 // open: the team being edited; shown: teams with their events open
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
@@ -135,7 +135,12 @@ async function load() {
     const note = new Map(notes.map(n => [n.team_number, n.note])), known = new Set(t.map(x => x.team_number));
     // Numbers with no name: an admin sees them all; others only those on an event's list, since the rest are mostly typing mistakes
     const extra = Object.keys(at).map(Number).filter(n => !known.has(n) && (admin || at[n].some(x => x.listed)));
-    teams = [...t, ...extra.map(n => ({ team_number: n }))].map(x => ({ ...x, note: note.get(x.team_number) })).sort((a, b) => a.team_number - b.team_number);
+    let home = new Map(); regions = null;
+    if (admin) {
+      const list = await ScoutRegions.load(sb), d = list && await all(() => sb.from('teams').select('team_number, district').order('team_number')).catch(() => null);
+      if (d) { regions = list; home = new Map(d.map(x => [x.team_number, x.district])); }
+    }
+    teams = [...t, ...extra.map(n => ({ team_number: n }))].map(x => ({ ...x, note: note.get(x.team_number), district: home.get(x.team_number) || null })).sort((a, b) => a.team_number - b.team_number);
   } catch (e) {
     msg(/team_events/.test(e.message) ? 'The database needs an update for this page: run sql/upgrade-team-events.sql.' : 'Could not load teams: ' + e.message, true); return false;
   }
@@ -183,6 +188,7 @@ function card(t) {
   const town = [t.city, t.state].filter(Boolean).join(', ');
   if (t.school || town) c.append(el('div', 'meta', [t.school, town].filter(Boolean).join(' \u00B7 ')));
   c.append(el('div', 'meta', summary(t)));
+  if (regions && t.nickname && !t.district) c.append(el('div', 'meta', 'No region set'));
   if (open === n) { c.append(form(t)); return c; }
   if (t.note) c.append(el('div', 'nt', t.note));
   if (shown.has(n)) c.append(eventsOf(t));
@@ -216,12 +222,17 @@ function eventsOf(t) {
   return box;
 }
 
-const dirty = () => [...document.querySelectorAll('.form input, .form textarea')].some(i => i.value !== i.defaultValue);
+const dirty = () => [...document.querySelectorAll('.form input, .form textarea')].some(i => i.value !== i.defaultValue) || [...document.querySelectorAll('.form select')].some(s => s.value !== s.dataset.was);
 function form(t) {
   const f = el('form', 'form'), box = {};
   for (const [k, label, wide, max] of [['nickname', 'Team name', 1, 120], ['school', 'School or affiliation', 1, 300], ['city', 'City', 0, 100], ['state', 'State', 0, 100], ['note', 'Notes', 1, 5000]]) {
     const l = el('label', wide ? 'wide' : '', label), i = document.createElement(k === 'note' ? 'textarea' : 'input');
     i.defaultValue = t[k] || ''; i.maxLength = max; l.append(i); f.append(l); box[k] = i;
+  }
+  let reg = null;
+  if (regions && t.nickname) {                     // a new team gets its region from the database
+    reg = document.createElement('select'); ScoutRegions.fill(reg, regions, t.district, 'No region'); reg.dataset.was = reg.value;
+    const l = el('label', 'wide', 'Home region'); l.append(reg); f.append(l);
   }
   const err = el('div', 'err wide'), row = el('div', 'row wide');
   const sv = el('button', 'main needs-online', 'Save'), x = el('button', '', 'Cancel'); x.type = 'button';
@@ -232,8 +243,10 @@ function form(t) {
     if (!box.nickname.value.trim()) { err.textContent = 'Enter a team name.'; box.nickname.focus(); return; }
     sv.disabled = true; err.textContent = '';
     const { error } = await sb.rpc('save_team', { p_team: t.team_number, p_name: box.nickname.value, p_school: box.school.value, p_city: box.city.value, p_state: box.state.value, p_note: box.note.value });
+    const { error: re } = !error && reg && reg.value !== reg.dataset.was ? await sb.rpc('set_team_region', { p_team: t.team_number, p_region: reg.value || null }) : {};
     sv.disabled = false;
     if (error) { err.textContent = 'Not saved: ' + error.message; return; }
+    if (re) { err.textContent = 'Saved, but the region did not change: ' + re.message; return; }
     open = null;
     if (await load()) msg('Saved team ' + t.team_number + '.');
     window.ScoutTeams.load(sb);      // the names other pages show on this device

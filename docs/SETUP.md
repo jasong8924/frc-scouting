@@ -378,6 +378,12 @@ list for or was scanned at, and the matches your scouts recorded there, with lin
 only its teams. Admins get an **Edit** button for names, schools, towns and notes; only admins see the notes here.
 An existing database needs `sql/upgrade-team-events.sql`.
 
+**Regions** (admins only) let one database hold several FIRST districts. It starts with one, FMA, and while only one is on,
+the app looks the same to everyone else. The **Regions** box on User Admin adds regions and turns them on or off. Set an
+event's region on the Events page and a team's on the Teams page; a login's region is its team's. Scanner and scout lead
+logins can scan only in their own region, unless an admin ties them to an event elsewhere. Give the world championship
+**No region**: then only admins, and logins tied to it, can scan there. An existing database needs `sql/upgrade-regions.sql`.
+
 **Match Results** (start page, any team login) shows what the scouts recorded in one match, all
 six robots. For an event on this weekend it opens on the match scanned most recently.
 

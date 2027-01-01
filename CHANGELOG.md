@@ -9,6 +9,11 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.85 | 2027-01-01 | **User Admin**: admins get a **Regions** box: each region with its teams, events and logins, a way to add one, and buttons to turn one on or off. Only FMA is on, so everyone else sees the same app as before. |
+| 2.85 | 2027-01-01 | **Events** and **Teams**: admins can set an event's or a team's region on its edit form. An event with no region is for the world championship: only admins, and logins tied to it, can scan there. Teams with no region say so. |
+| 2.85 | 2027-01-01 | **Database**: events have a region, and a login's region is its team's. Scanner and scout lead logins can scan only in their own region, unless tied to an event elsewhere. Picklists and match plans still work at any event. Needs `sql/upgrade-regions.sql`. |
+| 2.85 | 2027-01-01 | **Database**: a new **Region Admin** can manage one region's logins, events, team lists and teams, with 2FA required, but can't make admins, change settings or delete anything for good. Its screens aren't built yet, so nobody has it. |
+| 2.85 | 2027-01-01 | `tests/regions/`: over 1,100 permission checks, run on a throwaway database on your own computer. |
 | 2.84 | 2027-01-01 | **2027**: the tab, the tag on each page, page titles and footers say **2027** instead of **2027 (Test)**, and the note at the top is just "2027 App: Work in Progress". |
 | 2.84 | 2027-01-01 | **2027 (Test)**: the **Scan Station** is locked to scanner, scout lead and admin logins again, the same as 2026. The database enforces it too: viewer and strategy logins can see 2027 scans but not add or change them. An existing database needs `sql/test-2027.sql` run again. |
 | 2.84 | 2027-01-01 | **All pages**: a **Scan Station** button next to **Home** in the top row, for logins that can scan (scanner, scout lead, admin). It says **Scan** on a phone, where **Events & Teams** shortens to **Events** to make room, and opens the Scan Station for the season you're in. |

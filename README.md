@@ -57,6 +57,7 @@ to provide support.
 | Path | What |
 |---|---|
 | `sql/install.sql` | Installs or upgrades the database. Safe to re-run. |
+| `tests/regions/` | Permission checks for every role and region, on a throwaway local database |
 | `sql/presets/` | Ready-made field maps and stats views for known scouting apps |
 | `app/index.html` | Start page: buttons to every page, who's signed in, saving data for offline use |
 | `app/scout.html` | Scout a Match: makes WatchDawg 2026 match and pit QR codes on any phone or tablet (no login, works offline) |
