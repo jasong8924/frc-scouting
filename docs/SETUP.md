@@ -83,15 +83,15 @@ If someone never got their email, open **User Admin** and click **Email a passwo
 It sends the **Reset password** email, and using the link also confirms the address. It works for a forgotten
 password too.
 
-**Email the app link** (also on **User Admin**, and part of **Add Login and Email the Link** when you add one) sends someone the app's address with your server filled in,
-without changing their password. It uses the **Magic link** email, so replace that template first:
+**Email the app link** (also on **User Admin**, and part of **Add Login and Email the Link** when you add one) tells someone their login is ready and sends
+them the app's address, without changing their password. It's also how you tell someone who signed up that they're approved. It uses the **Magic link** email, so replace that template first:
 
-- Subject: `Your link to the scouting app`
+- Subject: `Your scouting app login is ready`
 - Body (`CODE` is the same as above):
 
 ```html
-<h2>Scouting app</h2>
-<p>Open this link on the phone, tablet or computer you will use. It connects the device to our scouting database.</p>
+<h2>Your scouting app login is ready</h2>
+<p>Open this link on the phone, tablet or computer you will use.</p>
 <p><a href="https://YOUR-APP/app/index.html?connect=CODE">Open the scouting app</a></p>
 <p>Then sign in as <strong>{{ .Email }}</strong> with your password. If you don't know it, tap <strong>Forgot password?</strong></p>
 ```
@@ -201,8 +201,8 @@ This lets other teams scout into your database, the way Dawgma's [Scout with Us]
 3. The **User Admin** button on the start page shows how many are waiting. Open it, pick a role
    (it starts on `viewer`; a partner team that scans needs `scanner`) and which event they scan at, and tap **Approve**. Their page
    opens up on its own within about 20 seconds.
-4. Tap **Email Them They're Approved**. Your email app opens with the message written; send it from there. The same
-   button stays on their login in the list, as **Email that they're approved**.
+4. Tap **Email the App Link**. It emails them that their login is ready, with the link to the app (the **Magic link** email
+   from step 4b). The same button stays on their login in the list, as **Email the app link**.
 
 New sign-ups don't send you any email, so check **User Admin** now and then. Their email addresses aren't checked: approve
 only people you recognize. **Decline** deletes the login, and that email can sign up again later.
