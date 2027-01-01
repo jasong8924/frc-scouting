@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **2027 (Test)**: on the main page, the sign-in box is one slim line with **Sign In** and **Sign Up** buttons. The form opens when you tap one. The **Sign in** link on the public pages goes straight to the form. |
 | Not yet numbered | 2027-01-01 | **2027 (Test)**: Events, Teams, Team Overview, Statistics, Charts and Match Results say **Practice data** at the top. `PRACTICE` in `app/season.js` turns it off when real scans go in. |
 | 2.83 | 2027-01-01 | **2027 (Test)**: **stats with no login**. Events, Teams, Team Overview, Statistics, Charts and Match Results open for anyone on the 2027 side, live. Scout names, comments, Match Planning and the Picklist still need a login, and the database gives the public nothing else. `publicStats` in `app/config.js` turns it on or off. Database: `sql/test-2027-public.sql` |
 | 2.83 | 2027-01-01 | **2027 (Test)**: **saved match plans**. Match Planning has a match number, notes and **Save Plan**, and a list of your team's saved plans. Scout lead, strategy and admin save them; viewer and scanner read them. If someone else changed the plan first, it asks before replacing theirs. Each team sees only its own. Database: `sql/test-2027-plans.sql` |

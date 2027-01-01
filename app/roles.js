@@ -366,7 +366,7 @@ window.ScoutScan = {
   let whoArgs = null;
   function showWho(el, email, roles) {
     if (window.ScoutGuest && ScoutGuest.on()) {
-      const a = document.createElement('a'); a.href = window.Season ? Season.home : 'index.html'; a.textContent = 'Sign in'; a.style.textDecoration = 'underline';
+      const a = document.createElement('a'); a.href = Season.home + '&signin=1'; a.textContent = 'Sign in'; a.style.textDecoration = 'underline';
       el.textContent = 'Viewing without a login. '; el.append(a, ' for Match Planning and more.'); return;
     }
     whoArgs = [el, email, roles];

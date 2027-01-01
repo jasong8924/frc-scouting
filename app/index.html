@@ -24,6 +24,11 @@
   #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
   #authBox { background: #fffaf2; border: 2px solid #881928; border-radius: 12px; padding: 12px 14px; margin: 10px 0 6px; }
   #authBox.out { border-color: #dc2626; }
+  /* Signed out where the stats are open to everyone (2027): one slim line, and the form opens when asked for */
+  #authBox.slim { border: 1px solid #dccdbf; padding: 8px 10px 8px 14px; } #authBox.open { border-color: #881928; }
+  #authBox.slim #who, #authBox.open #who { color: #52636f; font-weight: normal; } #authBox.open #who { color: #000000; font-weight: bold; font-size: 17px; }
+  #authBox.slim #authMsg:empty { display: none; }
+  #openRow { display: none; flex: none; gap: 8px; } #authBox.slim #openRow { display: flex; } #authBox #openRow button { margin: 0; padding: 7px 14px; font-size: 15px; white-space: nowrap; } #signinNo { display: none; } #authBox.open #signinNo { display: inline-block; }
   #authRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   #authRow #signout { margin: 0; flex: none; }
   #who { font-size: 15px; color: #000000; }
@@ -90,11 +95,11 @@
 <nav class="season" aria-label="Season"><b aria-current="page" id="s26">2026</b><a href="index.html?y=27" data-season="27" id="s27">2027 (Test)</a></nav>
 <div class="testNote" id="note27" hidden><b>Next season's app, being built and tested.</b> Scans here go in their own 2027 table and may be wiped at any time. For real scouting, switch back to 2026.</div>
 <div id="authBox">
-  <div id="authRow"><button id="signout" class="alt" type="button" style="display:none">Sign Out</button><div id="who">Checking sign-in...</div></div>
+  <div id="authRow"><button id="signout" class="alt" type="button" style="display:none">Sign Out</button><div id="who">Checking sign-in...</div><div id="openRow"><button id="openIn" type="button" aria-expanded="false" aria-controls="signinForm">Sign In</button><button id="openUp" class="alt" type="button">Sign Up</button></div></div>
   <div id="signinForm" style="display:none">
     <label for="email">Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
     <label for="pass">Password</label><div class="pw"><input type="password" id="pass" autocomplete="current-password"><button type="button" class="eye" data-for="pass" aria-label="Show password">Show</button></div>
-    <button id="signin" type="button">Sign In</button><button id="showSignup" class="alt" type="button">Sign Up</button>
+    <button id="signin" type="button">Sign In</button><button id="showSignup" class="alt" type="button">Sign Up</button><button id="signinNo" class="alt" type="button">Cancel</button>
     <div style="margin-top:10px"><a class="pwLink" href="password.html">Forgot password?</a></div>
     <details id="serverBox" style="display:none"><summary>Server</summary>
       <label for="url">Supabase URL</label><input type="text" id="url" autocapitalize="off" placeholder="https://xxxx.supabase.co">
@@ -143,6 +148,9 @@
     g('scanLink').href = 'scan27.html'; g('scanLink').querySelector('.sub').textContent = 'Scan the new QR codes, and see or fix every 2027 scan at the event. Any role, for now.';
     document.querySelector('#rev span').textContent = document.querySelector('#rev span').textContent.replace('FRC Scouting', 'FRC Scouting 2027 Test');
   }
+  // ?signin=1 (the Sign in link on the open pages): open the sign-in form
+  const askedIn = new URLSearchParams(location.search).has('signin');
+  if (askedIn) window.history.replaceState(null, '', location.pathname);
   // pass a setup link through to the scan page
   if (location.search) {
     document.getElementById('scanLink').href += location.search;
@@ -268,6 +276,7 @@
   const FILE = window.SCOUT_CONFIG || {};
   let cfg = store.get('cfg', {}); delete cfg.pass;
   let sb = null, wantSignup = false;      // wantSignup: the sign-up form is showing instead of sign-in
+  let wantSignin = askedIn;               // wantSignin: the sign-in form is open, where it starts out closed (ScoutGuest)
   const authMsg = (t, c) => { $('authMsg').textContent = t || ''; $('authMsg').className = c || ''; };
 
   // A setup link (?connect=...) fills in the server
@@ -307,12 +316,14 @@
     if (st.who === 'out') $('scanLink').style.display = 'none';
     $('saved').style.display = st.who === 'out' ? 'none' : '';
     $('progress').classList.toggle('gone', st.who === 'out');
-    $('authBox').className = st.who === 'out' ? 'out' : '';
-    $('signinForm').style.display = st.who === 'out' && !wantSignup ? '' : 'none';
+    const folds = st.who === 'out' && !!window.ScoutGuest && ScoutGuest.allowed(), slim = folds && !wantSignin && !wantSignup;
+    $('authBox').className = slim ? 'slim' : folds ? 'open' : st.who === 'out' ? 'out' : '';
+    $('openIn').setAttribute('aria-expanded', !slim);
+    $('signinForm').style.display = st.who === 'out' && !wantSignup && !slim ? '' : 'none';
     $('signupForm').style.display = st.who === 'out' && wantSignup ? '' : 'none';
     $('who').style.display = st.who === 'out' && wantSignup ? 'none' : '';
     $('signout').style.display = st.who === 'out' ? 'none' : '';
-    if (st.who === 'out') $('who').textContent = cfg.url ? window.ScoutGuest && ScoutGuest.allowed() ? 'Not signed in. Team stats, match results, events and teams are open to everyone, below. Sign in for the rest.' : 'Not signed in. Sign in to use the scouting pages.' : 'No server set up on this device yet. Enter the server below, or open your team\'s setup link.';
+    if (st.who === 'out') $('who').textContent = cfg.url ? folds ? slim ? 'Not signed in' : 'Sign in' : 'Not signed in. Sign in to use the scouting pages.' : 'No server set up on this device yet. Enter the server below, or open your team\'s setup link.';
     else {
       // Signed in: stacked lines on the right, Sign Out on the left
       const w = $('who'); w.textContent = '';
@@ -382,7 +393,10 @@
   const eyes = document.querySelectorAll('.eye'), hidePass = () => eyes.forEach(b => showPass(b, false));
   for (const b of eyes) b.addEventListener('click', () => showPass(b, $(b.dataset.for).type === 'password'));
   const flip = on => { wantSignup = on; hidePass(); clearWrong(); authMsg(''); applyButtons(); };
-  $('hideSignup').addEventListener('click', () => flip(false));
+  $('hideSignup').addEventListener('click', () => { wantSignin = true; flip(false); });
+  $('openIn').addEventListener('click', () => { wantSignin = true; flip(false); $('email').focus(); });
+  $('openUp').addEventListener('click', () => $('showSignup').click());
+  $('signinNo').addEventListener('click', () => { wantSignin = false; $('pass').value = ''; flip(false); $('openIn').focus(); });
   $('showSignup').addEventListener('click', () => {
     if (!cfg.url || !cfg.key) { authMsg('To sign up, open the sign-up link from the team you are scouting with. It tells this app which team to ask.', 'bad'); return; }
     flip(true);
