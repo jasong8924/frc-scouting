@@ -1,4 +1,4 @@
-// Reads a 2027 code, shows every field, and saves nothing: Check a QR Code (check27.html), and the bottom of scout27.html.
+// Reads a 2027 code, shows every field, and saves nothing: Check a QR Code (check27.html).
 (function () {
   const { maps, MATCH_SECONDS, at: fieldAtParts, kind: detectKind } = Fields27, fieldAt = (parts, m, pos) => fieldAtParts(parts, m, pos);
   function suspectReason(raw, kind) {
@@ -31,5 +31,4 @@
   const take = () => { read($('rdIn').value); $('rdIn').value = ''; };
   $('rdIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); take(); } });
   $('rdIn').addEventListener('paste', () => setTimeout(take, 0));
-  for (const id of ['qrLine', 'pitLine']) if ($(id)) new MutationObserver(() => read($(id).textContent)).observe($(id), { childList: true });
 })();

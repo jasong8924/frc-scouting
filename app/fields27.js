@@ -1,4 +1,4 @@
-// The 2027 QR codes: every field in order, and how to check a code. Used by Scout a Match 2027's reader, Check a QR Code
+// The 2027 QR codes: every field in order, and how to check a code. Used by Check a QR Code
 // and the 2027 Scan Station. The order must match scout27.html and sql/test-2027.sql: change them together.
 window.Fields27 = {
   MATCH_SECONDS: 160,

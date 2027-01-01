@@ -41,7 +41,7 @@ window.ScanTable = function (o) {
   .scanlist .fgrid .f { min-width: 0; }
   .scanlist .fgrid .fl { font-size: 11px; color: #52636f; text-transform: uppercase; letter-spacing: .03em; }
   .scanlist .fgrid .fv { font-size: 15px; color: #000000; font-weight: bold; overflow-wrap: anywhere; }
-  .scanlist .fgrid .f.wide { grid-column: 1 / -1; }
+  .scanlist .fgrid .f.wide { grid-column: 1 / -1; order: 1; }      /* notes go last, on a row of their own */
   .scanlist .fgrid input { width: 100%; padding: 6px; font-size: 16px; box-sizing: border-box; background: #fff; color: #000000; border: 1px solid #a0b4b5; border-radius: 4px; }
   .scanlist .fgrid input.bad { border-color: #ef4444; }
   .scanlist .why { color: #b45309; font-size: 13px; }
@@ -171,8 +171,10 @@ window.ScanTable = function (o) {
 
   const editing = () => !!o.list.querySelector('.fgrid input');
   // Keep the open details as wide as the visible part of the table
-  function fit() { for (const w of o.list.querySelectorAll('.wrap')) w.style.setProperty('--w', w.clientWidth + 'px'); }
+  // (a table drawn on a hidden tab has no width yet: it is measured when the tab is shown)
+  function fit() { for (const w of o.list.querySelectorAll('.wrap')) if (w.clientWidth) w.style.setProperty('--w', w.clientWidth + 'px'); }
   window.addEventListener('resize', fit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(o.list);
 
   // What opens under a scan: why it isn't counted, its full text, and the buttons
   function detail(s) {

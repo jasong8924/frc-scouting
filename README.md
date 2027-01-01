@@ -83,6 +83,7 @@ to provide support.
 | `app/scantable.js` | The match and pit scan tables, with editing, shared by the Scan Station and Fix a Scan |
 | `app/camera.js` | The Scan Station's camera: reads QR codes with the camera on a phone, tablet or computer; scanner, scout_lead and admin only |
 | `app/camera.html` | Old address: forwards to the Scan Station |
+| `app/supabase.js` | Connects the pages to the database: supabase-js 2.120.0, unmodified (Supabase, MIT; license in `app/supabase-LICENSE.txt`) |
 | `app/jsqr.js` | QR code reader used by the camera where the device has none built in (jsQR, Apache 2.0) |
 | `app/log.html` | Full activity log for a Scan Station device (filter, search, download) |
 | `app/icons/`, `app/manifest.webmanifest` | Browser tab and Home Screen icon (WatchDawg bulldog) |
@@ -105,7 +106,7 @@ will need a setup link.
   `service_role` key.
 - Turn off public sign-ups in Supabase (setup step 3).
 - Access is enforced by row-level security in the database, not by the app.
-- The Supabase library is pinned to an exact version with an integrity hash.
+- The Supabase library is kept in the app (`app/supabase.js`) at an exact version, with an integrity hash.
 
 **Maintainers of the hosted copy:** everyone with access to this repo or the hosting
 account must use two-factor authentication. Protect the `main` branch and require a

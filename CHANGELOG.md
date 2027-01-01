@@ -9,6 +9,9 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.81 | 2026-12-31 | **2027 (Test)**: Scout a Match 2027 no longer has the **Check the code** box at the bottom. **Check a QR Code** on the main page still reads codes. |
+| 2.81 | 2026-12-31 | **Log File Editing**, **Fix a Scan**: the edit form uses the full width again. It could squeeze into one narrow column when the list had loaded before its tab was opened. Notes now have their own row at the bottom. |
+| 2.81 | 2026-12-31 | **All pages**: the Supabase library is kept in the app instead of loading from jsDelivr. Same version (2.120.0), still checked by its hash. |
 | 2.80 | 2026-12-31 | **Roles**: **viewer** logins no longer see the Picklist, only the stats and Match Planning. Scout leads can still see their own team's, and strategy and admin can change it. Database: `sql/upgrade-viewer-no-picks.sql` |
 | 2.80 | 2026-12-31 | **User Admin**: the team number in **Add a login** starts blank, and approving a sign-up starts on **viewer** too. |
 | 2.80 | 2026-12-31 | **User Admin**: **Add a login** starts on **viewer** instead of scanner, and goes back to viewer after each login is added. |
