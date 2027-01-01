@@ -76,7 +76,6 @@
   .ways button { margin: 0 0 -2px; padding: 8px 14px; font: inherit; background: transparent; color: #52636f; border: 0; border-bottom: 4px solid transparent; border-radius: 0; cursor: pointer; }
   .ways button.on { color: #881928; border-bottom-color: #881928; font-weight: bold; }
   html.dark .ways { border-color: #52636f; } html.dark .ways button { color: #b6c8cc; } html.dark .ways button.on { color: #f4a3ae; border-bottom-color: #f4a3ae; }
-  dialog.how { border-color: #881928; } dialog.how ol { margin: 0 0 14px; padding-left: 24px; line-height: 1.5; }
   dialog.gate.warned h3 { overflow: hidden; overflow-wrap: anywhere; } @media (max-width: 600px) { dialog.gate .sign { width: 40px; height: 37px; margin-right: 10px; } dialog.gate.warned h3 { font-size: 17px; } }
   .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #881928; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
   .small:disabled { opacity: .5; cursor: default; }
@@ -344,60 +343,27 @@ function offerLink(email) {
   b.onclick = async () => { if (await sendAppLink(email, b)) box.style.display = 'none'; };
   box.replaceChildren(t, n, b, no); box.style.display = '';
 }
-// A new team has no login, and the database's own emails only go to logins, so this one is sent from the
-// admin's email app. A mailto link can only carry plain text, so the formatted message is put on the clipboard
-// to paste in. If that isn't possible, the message opens as plain text, ready to send.
-const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// The same maroon look as the emails the database sends. Outlook can drop text colors, sizes and spacing when it
-// pastes (its Merge Formatting setting), but keeps tables, cell colors and pictures. So the header and the button
-// are pictures, each paragraph has its own row, and the rest reads fine as plain black text.
-function signupHtml(link) {
-  const name = dbTeam ? window.ScoutTeams.name(dbTeam) : '', x = escHtml, brand = x((name ? name + ' ' : '') + 'Scouting'), F = 'font-family:Arial,Helvetica,sans-serif;';
-  const icons = x(location.href.replace(/[^/]*$/, '') + 'icons/'), ours = dbTeam === 1712;      // the header picture names Dawgma
-  const row = (html, pad, style = 'font-size:16px;line-height:1.5;color:#2b1519;') => '<tr><td bgcolor="#fffaf2" style="background:#fffaf2;padding:' + pad + ';"><p style="margin:0;' + F + style + '">' + html + '</p></td></tr>';
-  const mid = html => '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr><td>' + html + '</td></tr></table>';
-  return '<table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="width:520px;max-width:100%;background:#fffaf2;border:1px solid #dccdbf;border-collapse:collapse;">' +
-    (ours ? '<tr><td bgcolor="#7a1f2e" style="background:#7a1f2e;padding:0;"><img src="' + icons + 'email-header.png" width="520" height="206" alt="WatchDawg Scouting App, made by Dawgma, FRC Team 1712" border="0" style="display:block;border:0;"></td></tr>'
-      : '<tr><td bgcolor="#7a1f2e" style="background:#7a1f2e;padding:24px;">' + mid('<img src="' + icons + 'icon-192.png" width="96" height="96" alt="" border="0">') + '</td></tr>' +
-        row('<b>' + brand + '</b>' + (dbTeam ? ', FRC Team ' + dbTeam : ''), '20px 28px 0')) +
-    row('<b>Come scout with us!</b>', '28px 28px 0', 'font-size:20px;color:#2b1519;') +
-    row('Here is the link to sign up for ' + (ours ? 'the WatchDawg Scouting App, made by Dawgma, FRC Team 1712' : (dbTeam ? 'the ' + x(['Team ' + dbTeam, name].filter(Boolean).join(' ')) : 'our') + ' scouting app') + '.', '16px 28px 0') +
-    row('Fill in your team number, name, email and a password. The person signing up needs to be an adult mentor or coach for the team. Once we approve the request, you can sign in.', '16px 28px 0') +
-    '<tr><td bgcolor="#fffaf2" style="background:#fffaf2;padding:24px 28px 0;">' + mid('<a href="' + x(link) + '"><img src="' + icons + 'email-signup.png" width="130" height="46" alt="Sign Up" border="0" style="display:block;border:0;"></a>') + '</td></tr>' +
-    row('Thank You,<br><b>' + (ours ? 'Dawgma, FRC Team 1712' : 'The ' + brand + ' Team') + '</b>', '24px 28px 28px') +
-    '<tr><td bgcolor="#fffaf2" style="background:#fffaf2;padding:16px 28px;border-top:1px solid #dccdbf;"><p style="margin:0;' + F + 'font-size:12px;line-height:1.5;color:#7a5a5f;">Button not working? Copy this link into your browser:<br>' +
-      '<a href="' + x(link) + '" style="color:#7a1f2e;">' + x(link) + '</a></p></td></tr></table><p>&nbsp;</p>';
-}
-// Says what is about to happen: the email opens empty, and the message has to be pasted in. True to go on
-function pasteSteps(to) {
-  return new Promise(done => {
-    const d = document.createElement('dialog'), h = document.createElement('h3'), p = document.createElement('p'), ol = document.createElement('ol'), go = document.createElement('button'), no = document.createElement('button');
-    const how = matchMedia('(pointer: coarse)').matches ? 'Touch and hold in the message area, then tap Paste.' : 'Click in the message area and press ' + (/Mac/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V') + ' to paste.';
-    d.className = 'gate box how'; h.textContent = 'You\'ll paste in the message'; h.id = 'howH'; d.setAttribute('aria-labelledby', 'howH');
-    p.textContent = 'We\'ll copy the message for you and start an email to ' + to + '. It opens with the message area empty.';
-    for (const t of [how, 'Check it over, then send.']) { const li = document.createElement('li'); li.textContent = t; ol.append(li); }
-    go.type = no.type = 'button'; go.className = 'act'; go.textContent = 'Copy and Start Email'; no.className = 'act alt'; no.textContent = 'Cancel';
-    const end = ok => { d.close(); d.remove(); done(ok); };
-    go.onclick = () => end(true); no.onclick = () => end(false); d.oncancel = e => { e.preventDefault(); end(false); };
-    d.append(h, p, ol, go, no); document.body.append(d); d.showModal(); go.focus();
-  });
-}
+// A new team has no login, so the login service emails the sign-up link itself (its set maroon message, through the team's mail
+// server). If email isn't set up there yet, the admin's own email app opens with a plain message instead.
 $('suForm').onsubmit = async e => {
   e.preventDefault();
-  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && !await pasteSteps($('suTo').value.trim())) return;
-  const to = $('suTo').value.trim(), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '', link = $('suLink').value;
+  const to = $('suTo').value.trim(), link = $('suLink').value, b = $('suSend');
+  if (!confirm('Email the sign-up link to ' + to + '?')) return;
+  b.disabled = true; msg('Sending...');
+  try { const r = await window.ScoutAccounts(sb, { action: 'email_signup', email: to, link }); msg(r.message); $('suTo').value = ''; }
+  catch (x) {
+    if (!/isn't set up yet|Unknown action/.test(x.message)) msg(x.message, true); else ownEmail(to, link);
+  }
+  b.disabled = false;
+};
+function ownEmail(to, link) {
+  const us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '';
   const text = ['Hi,', 'Here is the link to sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app:', link,
     'Fill in your team number, name, email and a password. The person signing up needs to be an adult mentor or coach for the team. Once we approve the request, you can sign in.',
     'Thanks!' + (us ? '\r\n' + us : '')].join('\r\n\r\n');
-  let copied = false;
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([signupHtml(link)], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
-    copied = true;
-  } catch {}
-  location.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Sign up for the WatchDawg Scouting App') + (copied ? '' : '&body=' + encodeURIComponent(text));
-  msg(copied ? 'The message is copied. In the email that opens to ' + to + ', click in the message area, paste (Ctrl+V, or Cmd+V on a Mac), then Send. If nothing opens, use Copy Link.'
-             : 'Your email app should open with a message to ' + to + '. Tap Send there. If nothing opens, use Copy Link.');
-};
+  location.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Sign up for the WatchDawg Scouting App') + '&body=' + encodeURIComponent(text);
+  msg('The app can\'t send email yet, so your email app should open with a message to ' + to + '. Tap Send there. If nothing opens, use Copy Link.');
+}
 const approvedLogin = u => { const s = signupOf(u); return s && s.status === 'approved' && !u.disabled_at && (u.roles || []).length ? s : null; };
 // Tell someone who signed up that they're in: the app link email says their login is ready
 function offerApproved(email) {                               // right after Approve

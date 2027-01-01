@@ -396,6 +396,25 @@ begin
   if not found then raise exception 'That sign-up is no longer waiting'; end if;
 end $function$;
 
+-- A Region Admin can set a new password for its own region's logins (not its own, another Region Admin's or a Primary Admin's)
+create or replace function public.password_reset_user(p_email text)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare uid uuid;
+begin
+  if auth.uid() is null or not (public.has_role('admin') or public.my_admin_region() is not null) then
+    raise exception 'Only admins can set passwords' using errcode = '42501';
+  end if;
+  select id into uid from auth.users where lower(email) = lower(btrim(p_email));
+  if uid is null then raise exception 'No user with email %', p_email; end if;
+  if not public.has_role('admin') and not public.can_manage_login(uid) then
+    raise exception 'Only admins can set this login''s password' using errcode = '42501';
+  end if;
+  insert into public.audit_log (user_id, user_email, table_name, action, new_data)
+  values (auth.uid(), auth.jwt() ->> 'email', 'logins', 'SET PASSWORD', jsonb_build_object('email', p_email));
+  return uid;
+end $$;
+
 -- p_team is new: it sets the login's team in the same step. Calls without it work as before
 drop function if exists public.approve_login(uuid, public.app_role, text, text);
 CREATE OR REPLACE FUNCTION public.approve_login(p_user uuid, p_role app_role, p_event text DEFAULT NULL::text, p_name text DEFAULT NULL::text, p_team integer DEFAULT NULL::integer)

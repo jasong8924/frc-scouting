@@ -41,6 +41,20 @@ anything until an admin approves them.)
    [`supabase/functions/accounts/index.ts`](../supabase/functions/accounts/index.ts) and deploy.
 3. In the function's settings, turn **Verify JWT** off. (People signing up have no login yet; the
    function checks admins itself.)
+4. **Optional: let the app send email.** It can then email the sign-up link for you, and tell you when someone signs up.
+   Under **Edge Functions** > **Secrets**, add these for a mailbox made just for the app:
+
+   | Name | Value |
+   |---|---|
+   | `SMTP_HOST` | Your mail server's name |
+   | `SMTP_PORT` | `465`, or another port your server takes. Supabase blocks 25 and 587. The connection is always encrypted |
+   | `SMTP_USER`, `SMTP_PASS` | The mailbox's login and password |
+   | `SMTP_FROM` | The sender's address, if it's different from `SMTP_USER` |
+   | `SMTP_NAME` | The sender's name (WatchDawg Scouting App if you leave it out) |
+   | `ADMIN_EMAIL` | Who is told about new sign-ups, and gets the replies |
+   | `APP_URL` | Your app's address, ending in `/app/` |
+
+   An existing database also needs `sql/upgrade-app-email.sql`, and the `accounts` function deployed again.
 
 **Create your own login:** **Authentication** > **Users** > **Add user** > **Create new user**.
 Tick **Auto Confirm User**. This is the only login you make in Supabase. After step 6 makes it an
@@ -192,9 +206,9 @@ which events are marked **This weekend**, and each scanning login has its own ev
 
 This lets other teams scout into your database, the way Dawgma's [Scout with Us](SCOUT-WITH-US.md) group works.
 
-1. **User Admin** > **Add a login** > **They Sign Up**: enter their email and tap **Email the Sign-Up Link**. A box
-   tells you what to do: the formatted message is copied and your email app opens, then you paste it in and send. (If your browser can't copy
-   it, a plain message is already written.) Or use **Copy Link** and send it yourself.
+1. **User Admin** > **Add a login** > **They Sign Up**: enter their email and tap **Email the Sign-Up Link**.
+   The app sends it for you once email is set up (step 4). Until then, your own email app opens with a plain message. Or use
+   **Copy Link** and send it yourself.
 2. They enter their team number, name, email and a password, and confirm they are an adult mentor or coach (the wording
    and time are saved with the request). Until you approve them they can't see
    or change anything.

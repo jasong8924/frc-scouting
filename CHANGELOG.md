@@ -9,6 +9,9 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** sends the maroon message straight from the app, with no copying and pasting. Admins only, with a limit, and each one is in the audit log. Needs the mail settings in the setup guide (step 4) and `sql/upgrade-app-email.sql`; without them it opens your own email app. |
+| Not yet numbered | 2027-01-01 | **Sign-ups**: when someone asks for a login, the app emails the admins. |
+| Not yet numbered | 2027-01-01 | **Database**: a Region Admin can reset passwords for other logins in its own region. |
 | Not yet numbered | 2027-01-01 | **User Admin**: the sign-up email calls the app the WatchDawg Scouting App, made by Dawgma, with a new header and sign-off. |
 | 2.85 | 2027-01-01 | **User Admin**: admins get a **Regions** box: each region with its teams, events and logins, a way to add one, and buttons to turn one on or off. Only FMA is on, so everyone else sees the same app as before. |
 | 2.85 | 2027-01-01 | **Events** and **Teams**: admins can set an event's or a team's region on its edit form. An event with no region is for the world championship: only admins, and logins tied to it, can scan there. Teams with no region say so. |
