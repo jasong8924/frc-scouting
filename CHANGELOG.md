@@ -9,10 +9,10 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
-| Not yet numbered | 2027-01-01 | **User Admin**: **Add a note** opens its box under the login's links, which all stay in place, and the cursor stays in the note instead of jumping to the Find box. |
-| Not yet numbered | 2027-01-01 | **User Admin**: new wording for **Email that they're approved**. It is the same for every role. |
-| Not yet numbered | 2027-01-01 | **User Admin**: making, adding or removing an admin shows a warning sign and a stronger warning. The boxes for disabling, enabling and deleting a login say "they" instead of "it". |
-| Not yet numbered | 2027-01-01 | **Advanced Settings**: on our website, **Copy Setup Link**, **Share** and **Email It** give the short app address instead of the long link with the database details. Copies at other addresses still get the long one, since they need it. |
+| 2.82 | 2027-01-01 | **User Admin**: **Add a note** opens its box under the login's links, which all stay in place, and the cursor stays in the note instead of jumping to the Find box. |
+| 2.82 | 2027-01-01 | **User Admin**: new wording for **Email that they're approved**. It is the same for every role. |
+| 2.82 | 2027-01-01 | **User Admin**: making, adding or removing an admin shows a warning sign and a stronger warning. The boxes for disabling, enabling and deleting a login say "they" instead of "it". |
+| 2.82 | 2027-01-01 | **Advanced Settings**: on our website, **Copy Setup Link**, **Share** and **Email It** give the short app address instead of the long link with the database details. Copies at other addresses still get the long one, since they need it. |
 | 2.81 | 2026-12-31 | **2027 (Test)**: Scout a Match 2027 no longer has the **Check the code** box at the bottom. **Check a QR Code** on the main page still reads codes. |
 | 2.81 | 2026-12-31 | **Log File Editing**, **Fix a Scan**: the edit form uses the full width again. It could squeeze into one narrow column when the list had loaded before its tab was opened. Notes now have their own row at the bottom. |
 | 2.81 | 2026-12-31 | **All pages**: the Supabase library is kept in the app instead of loading from jsDelivr. Same version (2.120.0), still checked by its hash. |
