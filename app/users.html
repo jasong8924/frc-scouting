@@ -290,15 +290,42 @@ function offerLink(email) {
   box.replaceChildren(t, n, b, no); box.style.display = '';
 }
 // A new team has no login, and the database's own emails only go to logins, so this one is sent from the
-// admin's email app: it opens with the message written, ready to send.
-$('suForm').onsubmit = e => {
+// admin's email app. A mailto link can only carry plain text, so the formatted message is put on the clipboard
+// to paste in. If that isn't possible, the message opens as plain text, ready to send.
+const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// The same maroon look as the emails the database sends. Tables and fixed widths, because Outlook needs them
+function signupHtml(link) {
+  const name = dbTeam ? window.ScoutTeams.name(dbTeam) : '', x = escHtml, brand = x((name ? name + ' ' : '') + 'Scouting'), F = 'font-family:Arial,Helvetica,sans-serif;';
+  const P = 'margin:0 0 16px;' + F + 'font-size:16px;line-height:1.5;color:#2b1519;', icon = location.href.replace(/[^/]*$/, '') + 'icons/icon-192.png';
+  return '<table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="width:520px;max-width:100%;background:#fffaf2;border:1px solid #dccdbf;border-collapse:collapse;">' +
+    '<tr><td align="center" bgcolor="#7a1f2e" style="background:#7a1f2e;padding:24px;text-align:center;">' +
+      '<img src="' + x(icon) + '" width="96" height="96" alt="" style="border:0;border-radius:16px;">' +
+      '<p style="margin:12px 0 0;' + F + 'color:#ffffff;font-size:22px;font-weight:bold;">' + brand + '</p>' +
+      (dbTeam ? '<p style="margin:4px 0 0;' + F + 'color:#f3dcd0;font-size:14px;">FRC Team ' + dbTeam + '</p>' : '') + '</td></tr>' +
+    '<tr><td bgcolor="#fffaf2" style="background:#fffaf2;padding:28px;">' +
+      '<p style="' + P + 'font-size:20px;font-weight:bold;">Come scout with us!</p>' +
+      '<p style="' + P + '">Here is the link to sign up for ' + (dbTeam ? 'the ' + x(['Team ' + dbTeam, name].filter(Boolean).join(' ')) : 'our') + ' scouting app.</p>' +
+      '<p style="' + P + '">Fill in your team number, name, email and a password. The person signing up needs to be an adult mentor or coach for the team. Once we approve the request, you can sign in.</p>' +
+      '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 0;"><tr><td align="center" bgcolor="#7a1f2e" style="background:#7a1f2e;border-radius:8px;padding:14px 28px;">' +
+        '<a href="' + x(link) + '" style="' + F + 'color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">Sign Up</a></td></tr></table>' +
+      '<p style="' + P + 'margin:24px 0 0;">Thanks!<br><b>The ' + brand + ' Team</b></p></td></tr>' +
+    '<tr><td bgcolor="#fffaf2" style="background:#fffaf2;padding:16px 28px;border-top:1px solid #dccdbf;"><p style="margin:0;' + F + 'font-size:12px;line-height:1.5;color:#7a5a5f;">Button not working? Copy this link into your browser:<br>' +
+      '<a href="' + x(link) + '" style="color:#7a1f2e;">' + x(link) + '</a></p></td></tr></table><p>&nbsp;</p>';
+}
+$('suForm').onsubmit = async e => {
   e.preventDefault();
-  const to = $('suTo').value.trim(), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '';
-  const text = ['Hi,', 'Here is the link to sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app:', $('suLink').value,
+  const to = $('suTo').value.trim(), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '', link = $('suLink').value;
+  const text = ['Hi,', 'Here is the link to sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app:', link,
     'Fill in your team number, name, email and a password. The person signing up needs to be an adult mentor or coach for the team. Once we approve the request, you can sign in.',
     'Thanks!' + (us ? '\r\n' + us : '')].join('\r\n\r\n');
-  location.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app') + '&body=' + encodeURIComponent(text);
-  msg('Your email app should open with a message to ' + to + '. Tap Send there. If nothing opens, use Copy Link.');
+  let copied = false;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([signupHtml(link)], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+    copied = true;
+  } catch {}
+  location.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app') + (copied ? '' : '&body=' + encodeURIComponent(text));
+  msg(copied ? 'The message is copied. In the email that opens to ' + to + ', click in the message area, paste (Ctrl+V, or Cmd+V on a Mac), then Send. If nothing opens, use Copy Link.'
+             : 'Your email app should open with a message to ' + to + '. Tap Send there. If nothing opens, use Copy Link.');
 };
 // Tell someone who signed up that they're in. It opens in the admin's email app too, so they can add to it and get the reply.
 const approvedLogin = u => { const s = signupOf(u); return s && s.status === 'approved' && !u.disabled_at && (u.roles || []).length ? s : null; };

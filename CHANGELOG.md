@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** copies a formatted maroon message with the logo and a **Sign Up** button, to paste into the email that opens. If the browser can't copy it, the plain message opens as before. |
 | Not yet numbered | 2027-01-01 | **2027 (Test)**: on the main page, the sign-in box is one slim line with **Sign In** and **Sign Up** buttons. The form opens when you tap one. The **Sign in** link on the public pages goes straight to the form. |
 | Not yet numbered | 2027-01-01 | **2027 (Test)**: Events, Teams, Team Overview, Statistics, Charts and Match Results say **Practice data** at the top. `PRACTICE` in `app/season.js` turns it off when real scans go in. |
 | 2.83 | 2027-01-01 | **2027 (Test)**: **stats with no login**. Events, Teams, Team Overview, Statistics, Charts and Match Results open for anyone on the 2027 side, live. Scout names, comments, Match Planning and the Picklist still need a login, and the database gives the public nothing else. `publicStats` in `app/config.js` turns it on or off. Database: `sql/test-2027-public.sql` |
