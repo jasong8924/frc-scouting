@@ -76,7 +76,7 @@ to provide support.
 | `app/sw.js` | Service worker: keeps every page on the device so the app opens with no connection |
 | `app/teams.html` | Teams: every team, its events and the matches scouted at each (any login; admins edit names, schools, towns and notes) |
 | `app/users.html` | User Admin: approve sign-ups, add logins, set passwords, give or remove roles (admin only) |
-| `app/twofactor.html` | Two-factor sign-in for admins: set it up, enter the code, add or remove a phone |
+| `app/twofactor.html` | Two-factor sign-in for admins: set it up, enter the code, add or remove an authenticator |
 | `app/password.html` | Password: choose one from an invite or reset email, or change your own (any login) |
 | `app/data.html` | Advanced Settings: database exports, archive, device backup, server details, setup links |
 | `app/roles.js` | Which tabs and pages each role sees (the database still enforces what each login can do) |

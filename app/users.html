@@ -451,12 +451,12 @@ function deleteLink(u) {
   b.onclick = () => {
     const f = document.createElement('div'), t = document.createElement('div'), go = document.createElement('button'), no = document.createElement('button');
     f.className = 'box'; f.style.cssText = 'margin-top: 8px; border: 2px solid #b91c1c;';
-    t.textContent = 'Delete ' + u.email + ' for good? This can\'t be undone. Their roles and note are deleted too; their scans stay. '
+    t.textContent = 'Delete ' + u.email + ' forever? This can\'t be undone. Their roles and note are deleted too. Their scans and their team\'s picklists stay. '
       + 'That email can sign up again: to stop that, ' + (u.disabled_at ? 'leave it disabled.' : 'use Disable instead.');
     go.type = no.type = 'button'; go.className = 'act'; go.style.background = '#b91c1c'; go.textContent = 'Delete Account'; no.className = 'act alt'; no.textContent = 'Cancel';
     no.onclick = () => { f.replaceWith(b); b.focus(); };
     f.onkeydown = e => { if (e.key === 'Escape') no.click(); };
-    go.onclick = async () => (!isAdmin(u) || await adminGate(u.email, 'Delete ' + u.email + ', an admin?', 'The login is gone for good. This can\'t be undone.', 'Yes, Delete Admin')) && run([go, no], async () => (await window.ScoutAccounts(sb, { action: 'delete', email: u.email })).message);
+    go.onclick = async () => (!isAdmin(u) || await adminGate(u.email, 'Delete ' + u.email + ', an admin?', 'The login is gone forever. This can\'t be undone.', 'Yes, Delete Admin')) && run([go, no], async () => (await window.ScoutAccounts(sb, { action: 'delete', email: u.email })).message);
     f.append(t, go, no); b.replaceWith(f); no.focus();
   };
   return b;

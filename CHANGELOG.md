@@ -14,6 +14,8 @@ is updated to match.
 | 2.83 | 2027-01-01 | **Picklist**: **scout lead** logins can change their own team's Picklist and Our Lists, not just look. Database: `sql/upgrade-scout-lead-picks.sql` |
 | 2.83 | 2027-01-01 | **Match Planning** is open to **scanner** logins too, so every role has it. |
 | 2.83 | 2027-01-01 | **Statistics** and **Charts** stop refreshing while their tab is hidden. **Team Overview** shows **Fix this team's scans** only to logins that can fix them. |
+| 2.83 | 2027-01-01 | **User Admin**: **Delete account** says "forever", and that the login's scans and their team's picklists stay. |
+| 2.83 | 2027-01-01 | **Two-Factor Sign-In**: **Add Another Phone** is now **Add Another Authenticator**. |
 | 2.82 | 2027-01-01 | **User Admin**: **Add a note** opens its box under the login's links, which all stay in place, and the cursor stays in the note instead of jumping to the Find box. |
 | 2.82 | 2027-01-01 | **User Admin**: new wording for **Email that they're approved**. It is the same for every role. |
 | 2.82 | 2027-01-01 | **User Admin**: making, adding or removing an admin shows a warning sign and a stronger warning. The boxes for disabling, enabling and deleting a login say "they" instead of "it". |

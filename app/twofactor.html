@@ -83,8 +83,8 @@
   <h2>2FA is on</h2>
   <p>This login needs a code from your phone each time it signs in.</p>
   <div id="phones"></div>
-  <button id="addMore" type="button">Add Another Phone</button>
-  <div class="note">A second phone or tablet is a good backup in case you lose this one. To switch phones, add the new one, then remove the old one.</div>
+  <button id="addMore" type="button">Add Another Authenticator</button>
+  <div class="note">A second authenticator, on another phone or tablet, is a good backup in case you lose this one. To switch phones, add the new one, then remove the old one.</div>
 </div>
 
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Two-Factor Sign-In rev 2.83 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
@@ -103,7 +103,7 @@ let sb = null, me = '', on = [], pending = null, needed = false;      // on: pho
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 function show(id) {
   for (const f of ['codeForm', 'nameForm', 'scanForm', 'onBox']) $(f).style.display = f === id ? '' : 'none';
-  $('title').textContent = id === 'codeForm' ? 'Enter Your Code' : id === 'onBox' || !id ? 'Two-Factor Sign-In' : on.length ? 'Add Another Phone' : 'Set Up 2FA';
+  $('title').textContent = id === 'codeForm' ? 'Enter Your Code' : id === 'onBox' || !id ? 'Two-Factor Sign-In' : on.length ? 'Add Another Authenticator' : 'Set Up 2FA';
 }
 function why(e) {
   if (e.code === 'mfa_verification_failed' || /invalid totp|code entered/i.test(e.message || '')) return "That code isn't right. Use the newest one in the app. If it keeps failing, check that the phone sets its clock automatically.";
