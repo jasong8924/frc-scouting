@@ -71,6 +71,8 @@
   dialog.gate::backdrop { background: rgba(0, 0, 0, .55); }
   dialog.gate h3 { margin: 0 0 8px; font-size: 19px; } dialog.gate p { margin: 0 0 8px; overflow-wrap: anywhere; }
   dialog.gate label { display: block; margin-right: 0; } dialog.gate input { width: 100%; } dialog.gate .step { font-size: 13px; color: #52636f; }
+  dialog.gate .sign { float: left; width: 52px; height: 48px; margin: 2px 12px 6px 0; } dialog.gate.warned p { clear: both; } dialog.gate b.warn { color: #b91c1c; } html.dark dialog.gate b.warn { color: #fca5a5; }
+  dialog.gate.warned h3 { overflow: hidden; overflow-wrap: anywhere; } @media (max-width: 600px) { dialog.gate .sign { width: 40px; height: 37px; margin-right: 10px; } dialog.gate.warned h3 { font-size: 17px; } }
   .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #881928; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
   .act.alt { background: #e8d9cc; color: #590713; } .act:disabled { opacity: .5; }
   .small { font-size: 13px; background: none; border: 0; padding: 0; color: #881928; text-decoration: underline; cursor: pointer; margin-top: 10px; }
@@ -208,24 +210,27 @@ function renderWaiting() {
   }
 }
 // Anything that gives or takes away admin asks twice: type the login's email, then a last yes or no.
-// Resolves true only after both.
+// Resolves true only after both. warn: a warning sign and stronger words ('ask' ends with ARE YOU SURE?).
 const isAdmin = u => (u.roles || []).includes('admin');
-function adminGate(email, title, text, yes) {
+function adminGate(email, title, text, yes, warn) {
   return new Promise(done => {
     const d = document.createElement('dialog'), f = document.createElement('form'), step = document.createElement('div'), h = document.createElement('h3'),
       p = document.createElement('p'), i = document.createElement('input'), go = document.createElement('button'), no = document.createElement('button');
-    d.className = 'box gate'; step.className = 'step'; step.textContent = 'Step 1 of 2'; h.textContent = title; p.textContent = text;
+    d.className = 'box gate'; step.className = 'step'; step.textContent = 'Step 1 of 2'; h.textContent = title;
+    const say = (...t) => { p.textContent = ''; if (warn) { const b = document.createElement('b'); b.className = 'warn'; b.textContent = 'WARNING: '; p.append(b); } p.append(...t); };
+    const sure = document.createElement('b'); sure.textContent = ' ARE YOU SURE?'; say(text, ...(warn === 'ask' ? [sure] : []));
+    if (warn) { const g = document.createElement('div'); g.innerHTML = '<svg class="sign" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 1.5 23 20.5H1Z" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 8v6" stroke="#1c1917" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.4" fill="#1c1917"/></svg>'; d.classList.add('warned'); f.append(g.firstChild); }
     i.type = 'text'; i.autocomplete = 'off'; i.autocapitalize = 'off'; i.spellcheck = false; i.setAttribute('inputmode', 'email');
     go.type = 'submit'; go.className = 'act'; go.textContent = 'Continue'; go.disabled = true;
     no.type = 'button'; no.className = 'act alt'; no.textContent = 'Cancel';
-    const l = field('To go on, type the login\'s email: ' + email, i), want = email.trim().toLowerCase();
+    const l = field((warn ? 'If you are SURE, type the login\'s email: ' : 'To go on, type the login\'s email: ') + email, i), want = email.trim().toLowerCase();
     let last = false, said = false;
     i.oninput = () => { go.disabled = i.value.trim().toLowerCase() !== want; };
     no.onclick = () => d.close();
     f.onsubmit = e => {
       e.preventDefault(); if (go.disabled) return;
       if (last) { said = true; d.close(); return; }
-      last = true; step.textContent = 'Step 2 of 2'; h.textContent = 'Are you sure?'; p.textContent = title + ' ' + text; l.remove();
+      last = true; step.textContent = 'Step 2 of 2'; h.textContent = 'Are you sure?'; if (warn) { h.textContent = title; say(text, ...(warn === 'ask' ? [sure] : [])); } else say(title + ' ' + text); l.remove();
       go.textContent = yes; go.style.background = '#b91c1c'; go.disabled = true;
       setTimeout(() => { go.disabled = false; }, 1000);         // so a double tap on Continue can't answer this one
       no.focus();
@@ -234,7 +239,7 @@ function adminGate(email, title, text, yes) {
     f.append(step, h, p, l, go, no); d.append(f); document.body.append(d); d.showModal(); i.focus();
   });
 }
-const ADMIN_CAN = 'Admins can change everything: scans, events, teams and everyone\'s logins. They can also make more admins and remove you.';
+const ADMIN_CAN = 'Admins can change everything: scans, events, teams and everyone\'s logins. They can also make more admins and remove you too. Admins have to set up 2FA before they can log in.';
 
 async function run(buttons, work) {
   for (const b of buttons) b.disabled = true;
@@ -254,7 +259,7 @@ $('addForm').onsubmit = async e => {
   e.preventDefault(); const mail = !(e.submitter && e.submitter.id === 'nOnly'); let made = '';
   const role = $('nRole').value, email = $('nEmail').value.trim(), team = $('nTeam').value.trim();
   if (team && !validTeam(team)) { msg('Enter the team number, like 1712.', true); return; }
-  if (role === 'admin' && !await adminGate(email, 'Add ' + email + ' as an admin?', ADMIN_CAN, 'Yes, Add Admin')) return;
+  if (role === 'admin' && !await adminGate(email, 'Add ' + email + ' as an admin?', ADMIN_CAN, 'Yes, Add Admin', 'ask')) return;
   $('newBox').style.display = 'none';                         // "try again" from the last login
   if (await run([$('nGo'), $('nOnly')], async () => {
     made = (await window.ScoutAccounts(sb, { action: 'create', email, password: $('nPass').value,
@@ -300,12 +305,12 @@ function approvedMail(u) {
   const s = signupOf(u), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '', has = x => (u.roles || []).includes(x), e = events.find(x => x.event_key === u.event_key);
   const when = e && window.ScoutEvents && ScoutEvents.when ? ScoutEvents.when(e) : '', app = $('suLink').value.replace('?signup=1&', '?').replace('?signup=1', '');
   const mayScan = has('scanner') || has('scout_lead');
-  const can = has('admin') ? 'It can do everything in the app.' : [mayScan && 'open the Scan Station to scan your scouts\' QR codes',
+  const can = has('admin') ? 'You can do everything in the app.' : [mayScan && 'open the Scan Station to scan your scouts\' QR codes',
     'see the stats for every team scouted', has('strategy') && 'make your team\'s own Picklist'].filter(Boolean);
   const text = ['Hi ' + s.person + ',', 'Your scouting app login for Team ' + s.team_number + ' is approved. You can sign in now:', app,
     'Sign in with ' + u.email + ' and the password you chose when you signed up. If you forgot it, tap Forgot password? on that page.',
     typeof can === 'string' ? can : 'With this login you can ' + (can.length > 1 ? can.slice(0, -1).join(', ') + ' and ' : '') + can[can.length - 1] + '.',
-    u.event_key && mayScan ? 'It scans at ' + (e && e.name && e.name !== e.event_key ? e.name + ' (' + u.event_key + ')' : u.event_key) + (when ? ', ' + when : '') + '.' : '',
+    u.event_key && mayScan ? 'You scan at ' + (e && e.name && e.name !== e.event_key ? e.name + ' (' + u.event_key + ')' : u.event_key) + (when ? ', ' + when : '') + '.' : '',
     'New to it? The Quick Tour shows each page: ' + location.href.replace(/[^/]*$/, '') + 'help.html',
     'Thanks for scouting with us!' + (us ? '\r\n' + us : '')].filter(Boolean).join('\r\n\r\n');
   location.href = 'mailto:' + encodeURIComponent(u.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Your scouting app login is approved') + '&body=' + encodeURIComponent(text);
@@ -418,15 +423,15 @@ function noteParts(u) {                                       // [the note with 
 const stamp = t => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 function disableButton(u) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'act alt'; b.textContent = 'Disable';
-  b.onclick = async () => { if (isAdmin(u) ? await adminGate(u.email, 'Disable ' + u.email + ', an admin?', 'It can\'t sign in or see any data, and nobody can sign up again with that email. You can enable it again later.', 'Yes, Disable Admin')
-    : confirm('Disable ' + u.email + '?\n\nIt can\'t sign in or see any data, and nobody can sign up again with that email. Its scans stay. You can enable it again later.'))
+  b.onclick = async () => { if (isAdmin(u) ? await adminGate(u.email, 'Disable ' + u.email + ', an admin?', 'They can\'t sign in or see any data, and nobody can sign up again with that email. You can enable it again later.', 'Yes, Disable Admin')
+    : confirm('Disable ' + u.email + '?\n\nThey can\'t sign in or see any data, and nobody can sign up again with that email. Their scans stay. You can enable it again later.'))
     run([b], async () => (await window.ScoutAccounts(sb, { action: 'disable', email: u.email })).message); };
   return b;
 }
 function enableButton(u) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'act alt'; b.textContent = 'Enable';
-  b.onclick = async () => { if (isAdmin(u) ? await adminGate(u.email, 'Enable ' + u.email + ' as an admin again?', 'It gets its old password and its admin role back. ' + ADMIN_CAN, 'Yes, Enable Admin')
-    : confirm('Enable ' + u.email + ' again?\n\nIt can sign in with its old password' + ((u.roles || []).length ? ' and gets these roles back: ' + u.roles.join(', ') : '') + '.'))
+  b.onclick = async () => { if (isAdmin(u) ? await adminGate(u.email, 'Enable ' + u.email + ' as an admin again?', 'They get their old password and their admin role back. ' + ADMIN_CAN, 'Yes, Enable Admin')
+    : confirm('Enable ' + u.email + ' again?\n\nThey can sign in with their old password' + ((u.roles || []).length ? ' and get these roles back: ' + u.roles.join(', ') : '') + '.'))
     run([b], async () => (await window.ScoutAccounts(sb, { action: 'enable', email: u.email })).message); };
   return b;
 }
@@ -438,7 +443,7 @@ function deleteLink(u) {
   b.onclick = () => {
     const f = document.createElement('div'), t = document.createElement('div'), go = document.createElement('button'), no = document.createElement('button');
     f.className = 'box'; f.style.cssText = 'margin-top: 8px; border: 2px solid #b91c1c;';
-    t.textContent = 'Delete ' + u.email + ' for good? This can\'t be undone. Its roles and note are deleted too; its scans stay. '
+    t.textContent = 'Delete ' + u.email + ' for good? This can\'t be undone. Their roles and note are deleted too; their scans stay. '
       + 'That email can sign up again: to stop that, ' + (u.disabled_at ? 'leave it disabled.' : 'use Disable instead.');
     go.type = no.type = 'button'; go.className = 'act'; go.style.background = '#b91c1c'; go.textContent = 'Delete Account'; no.className = 'act alt'; no.textContent = 'Cancel';
     no.onclick = () => { f.replaceWith(b); b.focus(); };
@@ -566,9 +571,10 @@ async function toggle(u, role, on, btn) {
   if (role === 'admin') {
     const keeps = (u.roles || []).filter(r => r !== 'admin').join(', ');
     if (!await (on ? adminGate(u.email, self ? 'Remove admin from your own login?' : 'Remove admin from ' + u.email + '?',
-          (self ? 'You lose this page and every admin tool right away, and only another admin can give them back.' : 'It loses this page and every admin tool right away.')
-          + (keeps ? ' It keeps: ' + keeps + '.' : ' It has no other role, so it won\'t see any team data.'), 'Yes, Remove Admin')
-        : adminGate(u.email, 'Make ' + u.email + ' an admin?', ADMIN_CAN + ' It has to set up 2FA before it can open anything.', 'Yes, Make Admin'))) return;
+          (self ? 'If you Remove yourself from the Admin group you lose access to this and other administrative pages immediately. Only another admin can give it back.'
+            : 'If you Remove ' + u.email + ' from the Admin group they lose access to this and other administrative pages immediately.')
+          + (keeps ? (self ? ' You' : ' The user') + ' will still have access to: ' + keeps + '.' : self ? ' You have no other role, so you won\'t see any team data.' : ' The user has no other role, so they won\'t see any team data.'), 'Yes, Remove Admin', 'plain')
+        : adminGate(u.email, 'Make ' + u.email + ' an admin?', ADMIN_CAN, 'Yes, Make Admin', 'ask'))) return;
   } else if (!confirm(on ? 'Take ' + role + ' away from ' + u.email + '?' : 'Give ' + u.email + ' the ' + role + ' role?')) return;
   btn.disabled = true;
   const { data, error } = await sb.rpc(on ? 'revoke_role' : 'grant_role', { p_email: u.email, p_role: role });
