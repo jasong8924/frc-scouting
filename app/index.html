@@ -92,8 +92,8 @@
 <div id="head"><h1>WatchDawg FRC Scouting App</h1>
 <img id="logo" src="icons/icon-192.png" alt="">
 </div>
-<nav class="season" aria-label="Season"><b aria-current="page" id="s26">2026</b><a href="index.html?y=27" data-season="27" id="s27">2027 (Test)</a></nav>
-<div class="testNote" id="note27" hidden><b>Next season's app, being built and tested.</b> Scans here go in their own 2027 table and may be wiped at any time. For real scouting, switch back to 2026.</div>
+<nav class="season" aria-label="Season"><b aria-current="page" id="s26">2026</b><a href="index.html?y=27" data-season="27" id="s27">2027</a></nav>
+<div class="testNote" id="note27" hidden><b>2027 App: Work in Progress</b></div>
 <div id="authBox">
   <div id="authRow"><button id="signout" class="alt" type="button" style="display:none">Sign Out</button><div id="who">Checking sign-in...</div><div id="openRow"><button id="openIn" type="button" aria-expanded="false" aria-controls="signinForm">Sign In</button><button id="openUp" class="alt" type="button">Sign Up</button></div></div>
   <div id="signinForm" style="display:none">
@@ -137,16 +137,16 @@
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
 <div id="more"><a href="help.html">Quick Tour</a><button type="button" id="darkBtn" class="switch" role="switch" aria-checked="false">Dark mode <i></i></button></div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.83 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.84 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // The 2027 side of this page: its own scouting page and Scan Station. Every other button opens the same page, showing 2027 (season.js)
   if (Season.y27) {
     const g = id => document.getElementById(id), swap = (id, tag, text, href) => { const n = document.createElement(tag); n.textContent = text; if (href) { n.href = href; n.dataset.season = '26'; } else n.setAttribute('aria-current', 'page'); g(id).replaceWith(n); };
-    swap('s26', 'a', '2026', 'index.html'); swap('s27', 'b', '2027 (Test)');
-    g('note27').hidden = false; g('checkLink').style.display = ''; document.title += ' 2027 (Test)';
+    swap('s26', 'a', '2026', 'index.html'); swap('s27', 'b', '2027');
+    g('note27').hidden = false; g('checkLink').style.display = ''; document.title += ' 2027';
     g('scoutLink').href = 'scout27.html'; g('scoutLink').querySelector('.sub').textContent = 'Make the new 20-field QR codes, with Red or Blue, position and the dead bot timer. No login needed.';
     g('scanLink').href = 'scan27.html'; g('scanLink').querySelector('.sub').textContent = 'Scan the new QR codes, and see or fix every 2027 scan at the event';
-    document.querySelector('#rev span').textContent = document.querySelector('#rev span').textContent.replace('FRC Scouting', 'FRC Scouting 2027 Test');
+    document.querySelector('#rev span').textContent = document.querySelector('#rev span').textContent.replace('FRC Scouting', 'FRC Scouting 2027');
   }
   // ?signin=1 (the Sign in link on the open pages): open the sign-in form
   const askedIn = new URLSearchParams(location.search).has('signin');

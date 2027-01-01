@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Scan Station 2027 (Test)</title>
+<title>Scan Station 2027</title>
 <!-- supabase-js 2.120.0, kept in the app. Integrity hash: the browser refuses the file if it was ever altered -->
 <script src="supabase.js"
         integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -166,7 +166,7 @@
   <button id="tabLog" role="tab" type="button" tabindex="-1" aria-selected="false" aria-controls="paneLog">Log File Editing</button>
 </div>
 <h1 id="title">Scan Station 2027</h1>
-<div class="testNote"><b>2027 test.</b> Scans save to their own 2027 table, apart from the 2026 scans.</div>
+<div class="testNote"><b>2027 App: Work in Progress.</b> Scans save to their own 2027 table, apart from the 2026 scans.</div>
 <div id="paneScan" role="tabpanel" aria-labelledby="tabScan">
 <div id="status">Ready: scan a QR code</div>
 <button id="camLink" type="button" tabindex="-1" style="display:none">Scan With Device Camera</button>
@@ -227,10 +227,10 @@
 <div id="lsList"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station 2027 Test rev 2.83 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station 2027 rev 2.84 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
-const APP_REV = '2.83';
+const APP_REV = '2.84';
 const $ = id => document.getElementById(id);
 const store = {
   // This page's own scans, counts and settings are kept apart from the 2026 Scan Station's

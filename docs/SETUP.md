@@ -388,7 +388,7 @@ every stat with the best and worst of the six marked, the chance at least one ro
 alliance does each yes/no task, and pit facts. The address can be shared, so one person can set
 up the next match and send it to the drive team. Use it before every match you play. Every role can open it.
 
-On the 2027 (Test) side you can also **save plans**: type the match number and your notes, and tap **Save Plan**. It keeps
+On the 2027 side you can also **save plans**: type the match number and your notes, and tap **Save Plan**. It keeps
 the six teams and the notes, one plan per match, and your team opens them from the list. Scout lead, strategy and admin
 logins save and change them; viewer and scanner logins read them. Each team sees only its own. Saving needs a connection.
 Database: `sql/test-2027-plans.sql`.

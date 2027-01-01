@@ -32,7 +32,7 @@ It keeps working with no signal: scans wait on the device and upload when it's b
 | Dawgma's Picklists | Only Dawgma |
 
 - **We share the stats with everyone.** That's the spirit of FIRST, and it means your students can follow along without
-  logins of their own. Open the app, pick **2027 (Test)**, then **Team Stats**.
+  logins of their own. Open the app, pick **2027**, then **Team Stats**.
 - **Use a first name and last initial, or a nickname, for scouts.** Other teams can see the name on each scan. Please don't
   enter full names or any other personal information.
 - **Keep comments about the robot.** Every team in the group can read them.

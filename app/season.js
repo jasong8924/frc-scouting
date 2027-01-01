@@ -48,7 +48,7 @@
   // Say so on every page that shows 2027 data
   if (own27 || /^(index|users|password|twofactor|help)\.html$/.test(file)) return;
   document.addEventListener('DOMContentLoaded', () => {
-    const nav = document.querySelector('.nav'), d = document.createElement('div'); d.className = 'seasonTag'; d.textContent = '2027 (Test)';
+    const nav = document.querySelector('.nav'), d = document.createElement('div'); d.className = 'seasonTag'; d.textContent = '2027';
     const css = document.createElement('style'); css.textContent = '.seasonTag { width: fit-content; margin: 0 0 8px auto; padding: 3px 12px; border-radius: 999px; background: #7c2d12; color: #ffffff; font-size: 13px; font-weight: bold; }';
     document.head.appendChild(css); nav ? nav.after(d) : document.body.prepend(d);
     if (PRACTICE && /^(events|teams|stats|charts|team|match)\.html$/.test(file)) {
