@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** first shows a box saying the message is copied and has to be pasted into the email that opens. |
 | Not yet numbered | 2027-01-01 | **User Admin**: the sign-up email's subject is "Sign up for the WatchDawg Scouting App", and its header and button stay readable when Outlook drops text colors on paste. |
 | Not yet numbered | 2027-01-01 | **User Admin**: **Email that they're approved** is gone. **Email the app link** does both jobs, right after you approve someone or any time later: it's sent by the app in the team's design, with nothing to paste. Needs the new **Magic link** template (setup guide, step 4b). |
 | Not yet numbered | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** copies a formatted maroon message with the logo and a **Sign Up** button, to paste into the email that opens. If the browser can't copy it, the plain message opens as before. |

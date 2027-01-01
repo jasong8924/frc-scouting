@@ -72,6 +72,7 @@
   dialog.gate h3 { margin: 0 0 8px; font-size: 19px; } dialog.gate p { margin: 0 0 8px; overflow-wrap: anywhere; }
   dialog.gate label { display: block; margin-right: 0; } dialog.gate input { width: 100%; } dialog.gate .step { font-size: 13px; color: #52636f; }
   dialog.gate .sign { float: left; width: 52px; height: 48px; margin: 2px 12px 6px 0; } dialog.gate.warned p { clear: both; } dialog.gate b.warn { color: #b91c1c; } html.dark dialog.gate b.warn { color: #fca5a5; }
+  dialog.how { border-color: #881928; } dialog.how ol { margin: 0 0 14px; padding-left: 24px; line-height: 1.5; }
   dialog.gate.warned h3 { overflow: hidden; overflow-wrap: anywhere; } @media (max-width: 600px) { dialog.gate .sign { width: 40px; height: 37px; margin-right: 10px; } dialog.gate.warned h3 { font-size: 17px; } }
   .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #881928; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
   .small:disabled { opacity: .5; cursor: default; }
@@ -313,8 +314,23 @@ function signupHtml(link) {
     '<tr><td bgcolor="#fffaf2" style="background:#fffaf2;padding:16px 28px;border-top:1px solid #dccdbf;"><p style="margin:0;' + F + 'font-size:12px;line-height:1.5;color:#7a5a5f;">Button not working? Copy this link into your browser:<br>' +
       '<a href="' + x(link) + '" style="color:#7a1f2e;">' + x(link) + '</a></p></td></tr></table><p>&nbsp;</p>';
 }
+// Says what is about to happen: the email opens empty, and the message has to be pasted in. True to go on
+function pasteSteps(to) {
+  return new Promise(done => {
+    const d = document.createElement('dialog'), h = document.createElement('h3'), p = document.createElement('p'), ol = document.createElement('ol'), go = document.createElement('button'), no = document.createElement('button');
+    const how = matchMedia('(pointer: coarse)').matches ? 'Touch and hold in the message area, then tap Paste.' : 'Click in the message area and press ' + (/Mac/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V') + ' to paste.';
+    d.className = 'gate box how'; h.textContent = 'You\'ll paste in the message'; h.id = 'howH'; d.setAttribute('aria-labelledby', 'howH');
+    p.textContent = 'We\'ll copy the message for you and start an email to ' + to + '. It opens with the message area empty.';
+    for (const t of [how, 'Check it over, then send.']) { const li = document.createElement('li'); li.textContent = t; ol.append(li); }
+    go.type = no.type = 'button'; go.className = 'act'; go.textContent = 'Copy and Start Email'; no.className = 'act alt'; no.textContent = 'Cancel';
+    const end = ok => { d.close(); d.remove(); done(ok); };
+    go.onclick = () => end(true); no.onclick = () => end(false); d.oncancel = e => { e.preventDefault(); end(false); };
+    d.append(h, p, ol, go, no); document.body.append(d); d.showModal(); go.focus();
+  });
+}
 $('suForm').onsubmit = async e => {
   e.preventDefault();
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && !await pasteSteps($('suTo').value.trim())) return;
   const to = $('suTo').value.trim(), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '', link = $('suLink').value;
   const text = ['Hi,', 'Here is the link to sign up for ' + (us ? 'the ' + us : 'our') + ' scouting app:', link,
     'Fill in your team number, name, email and a password. The person signing up needs to be an adult mentor or coach for the team. Once we approve the request, you can sign in.',

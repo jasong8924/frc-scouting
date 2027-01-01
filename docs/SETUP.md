@@ -192,8 +192,8 @@ which events are marked **This weekend**, and each scanning login has its own ev
 
 This lets other teams scout into your database, the way Dawgma's [Scout with Us](SCOUT-WITH-US.md) group works.
 
-1. **User Admin** > **Sign-up link for other teams**: enter their email and tap **Email the Sign-Up Link**. The
-   formatted message is copied and your email app opens: paste it into the message and send. (If your browser can't copy
+1. **User Admin** > **Sign-up link for other teams**: enter their email and tap **Email the Sign-Up Link**. A box
+   tells you what to do: the formatted message is copied and your email app opens, then you paste it in and send. (If your browser can't copy
    it, a plain message is already written.) Or use **Copy Link** and send it yourself.
 2. They enter their team number, name, email and a password, and confirm they are an adult mentor or coach (the wording
    and time are saved with the request). Until you approve them they can't see
