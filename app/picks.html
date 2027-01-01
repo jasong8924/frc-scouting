@@ -104,7 +104,7 @@
   <label>Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
   <label>Password</label><input type="password" id="pass" autocomplete="current-password">
   <p><button id="signin" type="button">Sign In</button></p>
-  <div class="note">Scout lead, strategy and admin logins can see it. Strategy and admin can change it.</div>
+  <div class="note">Scout lead, strategy and admin logins can see and change it.</div>
 </div>
 
 <div id="main" style="display:none">
@@ -136,12 +136,12 @@
       </div>
       <div id="padMsg" role="status"></div>
       <textarea id="padBody" maxlength="20000" placeholder="Type your list here" aria-label="List"></textarea>
-      <div class="note" style="margin:0"><span id="padWho">Only strategy and admin logins can see these lists.</span></div>
+      <div class="note" style="margin:0"><span id="padWho">Only scout lead, strategy and admin logins can see these lists.</span></div>
     </aside>
   </div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.82 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Picklist rev 2.83 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -179,20 +179,20 @@ async function start() {
   ]);
   const r = (roles || []).map(x => x.role);
   window.ScoutRoles.showWho($('who'), data.session.user.email, r);
-  canEdit = r.includes('strategy') || r.includes('admin');
+  canEdit = r.some(x => ['scout_lead', 'strategy', 'admin'].includes(x));
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   views = t;
   [myTeam] = await Promise.all([ScoutTeams.mine(sb, t.team_number), ScoutTeams.load(sb)]);
   // each team has its own picklist and lists (the database only gives this login its own team's)
   if (myTeam) {
     $('title').textContent = 'Team ' + myTeam + ' Picklist';
-    $('padWho').textContent = 'Only Team ' + myTeam + '\'s strategy and admin logins can see these lists.';
+    $('padWho').textContent = 'Only Team ' + myTeam + '\'s scout lead, strategy and admin logins can see these lists.';
   }
   else canEdit = false;                                       // no team set: no picklist to see or change
   document.querySelectorAll('.edit').forEach(e => e.style.display = canEdit ? '' : 'none');
   $('mode').textContent = !myTeam ? 'This login has no team number yet, so it has no picklist. Ask an admin to set its team on User Admin.' : canEdit
     ? 'Check a team to add it to the list open in Our Lists, then tap Save List. Avail / Taken / Rejected and notes save right away.'
-    : 'View only. ' + (myTeam ? 'Team ' + myTeam + '\'s strategy' : 'Strategy') + ' and admin logins can change the list.';
+    : 'View only. ' + (myTeam ? 'Team ' + myTeam + '\'s scout lead, strategy' : 'Scout lead, strategy') + ' and admin logins can change the list.';
   const sel = $('event'); sel.innerHTML = '';
   for (const e of ev || []) {
     const o = document.createElement('option'); o.value = e.event_key;
@@ -360,7 +360,7 @@ $('signin').addEventListener('click', async () => {
   if (res.error) { msg('Sign-in failed: ' + res.error.message, true); return; }
   cfg.email = email; store.set('cfg', cfg); msg(''); start();
 });
-// ---------- Our Lists: typed lists for this event (strategy and admin only) ----------
+// ---------- Our Lists: typed lists for this event (scout lead, strategy and admin) ----------
 // What's being typed is kept on this device until it is saved, so a reload can't lose it.
 let pads = [], pad = null, padEvent = null, padBusy = false;
 const blankPad = () => ({ id: null, title: '', body: '', at: null, dirty: false });

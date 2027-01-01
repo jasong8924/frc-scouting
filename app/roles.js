@@ -49,10 +49,34 @@
       location.replace('twofactor.html?next=' + encodeURIComponent(page() + location.search)); return true;
     }
   };
+  // ---- Looking without a login (2027 side) ----
+  // Anyone can open these pages signed out. They read the public views (sql/test-2027-public.sql), which hold no scout
+  // names and no comments; the database lets the public read nothing else. config.js turns it on (publicStats).
+  const OPEN = ['events', 'teams', 'stats', 'charts', 'team', 'match'];
+  const ScoutGuest = window.ScoutGuest = {
+    OPEN,
+    allowed() {
+      const f = window.SCOUT_CONFIG || {}; let c = {}; try { c = JSON.parse(localStorage.getItem('cfg')) || {}; } catch (e) {}
+      return !!(f.publicStats && window.Season && Season.y27 && (!c.url || c.url === f.url) && !savedLogin());
+    },
+    on: () => OPEN.includes(page().replace(/\.html$/, '')) && ScoutGuest.allowed(),
+    // The same pages ask for the same tables; signed out, each is swapped for its public version
+    client(c) {
+      const from = c.from.bind(c), TABLES = { events: 'public_events', event_teams: 'public_event_teams', teams: 'public_teams', scans: 'public27_scans', watchdawg_matches: 'public27_matches',
+        watchdawg_team_summary: 'public27_team_summary', watchdawg_team_summary_all: 'public27_team_summary_all', watchdawg_pit: 'public27_pit' };
+      const fixed = data => { const q = { then: (ok, no) => Promise.resolve({ data, error: null }).then(ok, no) }; for (const k of ['select', 'eq', 'maybeSingle']) q[k] = () => q; return q; };
+      const SETTINGS = { team_number: null, team_name: null, stats_view: 'watchdawg_team_summary', matches_view: 'watchdawg_matches', pit_view: 'watchdawg_pit' };
+      c.from = t => t === 'team_settings' ? fixed(SETTINGS) : t === 'user_roles' ? fixed([{ role: 'guest' }]) : from(TABLES[t] || t);
+      c.rpc = f => f === 'team_events' ? from('public27_team_events').select('*') : fixed(null);
+      c.auth.getSession = async () => ({ data: { session: { guest: true, user: { id: '', email: '' } } }, error: null });
+      return c;
+    }
+  };
   const expired = s => !s.expires_at || s.expires_at * 1000 - Date.now() < 90000;
   const noNet = () => !navigator.onLine || (document.body && document.body.classList.contains('is-offline'));
   function wrapped(...args) {
     const c = make.apply(lib, args), auth = c.auth;
+    if (ScoutGuest.on()) return ScoutGuest.client(c);
     const get = auth.getSession.bind(auth), on = auth.onAuthStateChange.bind(auth);
     auth.getSession = async function () {
       const s = savedLogin();
@@ -222,7 +246,7 @@ window.ScoutScan = {
     team:  ['Team Overview', 'team.html', ANY],
     events: ['Events', 'events.html', ANY],
     match: ['Match Results', 'match.html', ANY],
-    plan:  ['Match Planning', 'plan.html', ['scout_lead', 'strategy', 'viewer', 'admin']],
+    plan:  ['Match Planning', 'plan.html', ANY],
     picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'admin']],
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
     // scanners can open it only for the This Device section (their own backup); it is not one of their tabs
@@ -255,10 +279,11 @@ window.ScoutScan = {
     const c = cached();
     return c ? { who: 'in', roles: c.roles, email: c.email, team: c.team } : { who: 'unknown', roles: [] };
   }
-  // May this device show the page? Signed out: only the Scan Station (scans wait on the device until someone signs in).
+  // May this device show the page? Signed out: the Scan Station (scans wait on the device until someone signs in), and
+  // the pages that are open to everyone (ScoutGuest).
   function can(page) {
     const st = state(), p = PAGES[page]; if (!p) return false;
-    if (st.who === 'out') return page === 'scan' || page === 'scan27';
+    if (st.who === 'out') return page === 'scan' || page === 'scan27' || !!window.ScoutGuest && ScoutGuest.OPEN.includes(page) && ScoutGuest.allowed();
     if (st.who === 'unknown') return true;               // don't lock anyone out while roles load
     return st.roles.some(r => p[2].includes(r));
   }
@@ -340,6 +365,10 @@ window.ScoutScan = {
   // "Signed in: name@x.org (Team 1712 - scanner)". Written again when the role or team arrives.
   let whoArgs = null;
   function showWho(el, email, roles) {
+    if (window.ScoutGuest && ScoutGuest.on()) {
+      const a = document.createElement('a'); a.href = window.Season ? Season.home : 'index.html'; a.textContent = 'Sign in'; a.style.textDecoration = 'underline';
+      el.textContent = 'Viewing without a login. '; el.append(a, ' for Match Planning and more.'); return;
+    }
     whoArgs = [el, email, roles];
     const s = cached() || {}, mine = (s.email || '').toLowerCase() === (email || '').toLowerCase(), r = roles || (mine ? s.roles : null);
     const both = [mine && s.team ? 'Team ' + s.team : '', r ? r.join(', ') || 'no role' : ''].filter(Boolean).join(' - ');
@@ -350,6 +379,7 @@ window.ScoutScan = {
   // Look up this login's roles and keep them on the device (works offline from then on)
   async function refresh() {
     try {
+      if (window.ScoutGuest && ScoutGuest.on()) { clear(); apply(); return; }
       if (typeof supabase === 'undefined' || !navigator.onLine) return;
       let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('cfg')) || {}; } catch (e) {}
       const f = window.SCOUT_CONFIG || {}, url = cfg.url || f.url, key = cfg.key || f.key; if (!url || !key) return;

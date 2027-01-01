@@ -70,6 +70,15 @@
   tr.pit td.lab { font-size: 14px; font-weight: 600; color: #590713; }
   .tag { font-size: 11px; color: #b45309; display: block; font-weight: normal; }
   #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
+  #plan { margin: 0 0 14px; padding: 12px 14px; background: #fffaf2; border: 1px solid #dccdbf; border-radius: 10px; }
+  #plan h2 { margin: 0 0 8px; font-size: 18px; }
+  #plan .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  #plan [hidden] { display: none; }
+  #plans { flex: 1 1 220px; min-width: 0; max-width: 420px; } #planNo { width: 64px; }
+  #planNotes { box-sizing: border-box; width: 100%; min-height: 110px; font: inherit; font-size: 16px; padding: 9px; border-radius: 6px; border: 1px solid #a0b4b5; background: #fff; color: #000000; resize: vertical; }
+  #planText { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; } #planText:empty { display: none; }
+  #planSave { background: #881928; color: #fff; }
+  #planMsg, #planBy { font-size: 14px; color: #52636f; } #planMsg.warn { color: #b45309; } #planMsg.bad { color: #b91c1c; font-weight: 600; }
   @media (max-width: 600px) { body { padding: 10px; } .score .big { font-size: 24px; } }
   .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
@@ -111,10 +120,22 @@
     <div class="side blue"><b>Blue</b><select id="b0"></select><select id="b1"></select><select id="b2"></select></div>
   </div>
   <div class="note">Pick a scanned match to fill the teams, or tap a slot to look up each team for an upcoming match.</div>
+  <section id="plan" hidden aria-labelledby="planHead">
+    <h2 id="planHead">Match plan</h2>
+    <div class="row" id="planRow"><select id="plans" aria-label="Saved plans"></select><span id="planBy"></span></div>
+    <div id="planText"></div>
+    <div id="planEdit" hidden>
+      <div class="row"><label for="planNo">Match #</label><input type="text" id="planNo" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+      <textarea id="planNotes" maxlength="5000" placeholder="Notes: who defends, auto starts, what to watch for" aria-label="Notes for this match"></textarea>
+      <div class="row" style="margin:8px 0 0"><button id="planSave" class="needs-online" type="button">Save Plan</button><button id="planNew" type="button">New Plan</button><button id="planDel" class="needs-online" type="button">Delete Plan</button></div>
+    </div>
+    <div id="planMsg" role="status"></div>
+    <div class="note" id="planWho" style="margin-bottom:0"></div>
+  </section>
   <div id="out"></div>
 </div>
 
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.82 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Match Planning rev 2.83 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -131,6 +152,7 @@ const qs = new URLSearchParams(location.search);
 let wantMatch = qs.get('match');
 let sb = null, myTeam = null, views = {}, eventKey = qs.get('event') || ScoutEvents.view();
 let stats = {}, pit = {}, lineups = {}, cols = [], initial = null;
+let canPlan = false;                                          // may save match plans (the database decides; this shows the buttons)
 
 function msg(text, bad) { const m = $('msg'); m.textContent = text || ''; m.className = bad ? 'bad' : ''; m.style.display = text ? 'block' : 'none'; }
 const WORDS = { pct: '%', stdev: 'Std dev', mdn: 'Median', avg: 'Avg', max: 'Max', min: 'Min', freq: '%', l1: 'L1', l2: 'L2', l3: 'L3' };
@@ -159,6 +181,10 @@ async function start() {
   ]);
   if (!t) { msg("This login can't read team data. Ask a mentor to give it a role (viewer is enough).", true); return; }
   views = t;
+  if (Season.y27) {
+    const { data: roles } = await sb.from('user_roles').select('role').eq('user_id', data.session.user.id);
+    canPlan = (roles || []).some(r => ['scout_lead', 'strategy', 'admin'].includes(r.role));
+  }
   [myTeam] = await Promise.all([ScoutTeams.mine(sb, t.team_number), ScoutTeams.load(sb)]);
   if (!t.stats_view) { msg("No stats view is set up yet. Run your scouting app's preset (see docs/SETUP.md).", true); return; }
   const sel = $('event'); sel.innerHTML = '';
@@ -221,6 +247,7 @@ async function load() {
   if (saved && saved.event === eventKey && saved.match && lineups[saved.match]) ms.value = saved.match;
   if (wantMatch && lineups[wantMatch]) { ms.value = wantMatch; pick(wantMatch); }
   wantMatch = null;
+  loadPlans();
   $('sub').textContent = Object.keys(stats).length + ' teams scouted at ' + eventKey + '. Numbers are this event only.';
   draw();
 }
@@ -338,13 +365,145 @@ $('event').addEventListener('change', () => {
   eventKey = $('event').value; ScoutEvents.setView(eventKey);
   SLOTS.forEach(s => setSlot(s, '')); load();
 });
-$('match').addEventListener('change', () => pick($('match').value));
+$('match').addEventListener('change', () => { pick($('match').value); planTouched(); });
 SLOTS.forEach((s, i) => TeamPick(s, { clear: 'No team', label: (i < 3 ? 'Red ' : 'Blue ') + (i % 3 + 1) }));
-SLOTS.forEach(s => $(s).addEventListener('change', () => { $('match').value = ''; draw(); }));
+SLOTS.forEach(s => $(s).addEventListener('change', () => { $('match').value = ''; draw(); planTouched(); }));
 $('swap').addEventListener('click', () => {
-  const T = teams(); SLOTS.forEach((s, i) => setSlot(s, T[(i + 3) % 6])); draw();
+  const T = teams(); SLOTS.forEach((s, i) => setSlot(s, T[(i + 3) % 6])); draw(); planTouched();
 });
-$('clear').addEventListener('click', () => { SLOTS.forEach(s => setSlot(s, '')); $('match').value = ''; draw(); });
+$('clear').addEventListener('click', () => { SLOTS.forEach(s => setSlot(s, '')); $('match').value = ''; draw(); planTouched(); });
+
+// ---------- Match plans (2027 side): the six teams and this team's notes for one match ----------
+// One plan per match for each team, in the match_plans table. Everyone on the team can open them; scout lead, strategy
+// and admin save them. What's typed stays on this device until it is saved, so a reload can't lose it.
+let plans = [], plan = null, planEvent = null, planBusy = false, planLoaded = false;
+const blankPlan = () => ({ id: null, match: '', notes: '', at: null, dirty: false });
+const isOff = () => !navigator.onLine || document.body.classList.contains('is-offline');
+function planMsg(text, cls) { $('planMsg').textContent = text || ''; $('planMsg').className = cls || ''; }
+const planWhen = t => { const d = new Date(t), today = d.toDateString() === new Date().toDateString(); return (today ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+function planDraft() {
+  const d = store.get('planDrafts', {});
+  if (plan && plan.dirty) d[planEvent] = { ...plan, teams: teams() }; else delete d[planEvent];
+  store.set('planDrafts', d);
+}
+function planMenu() {
+  const sel = $('plans'); sel.innerHTML = '';
+  const n = plans.length, none = canPlan ? 'New plan' + (n ? ' (' + n + ' saved)' : '') : n ? 'Saved plans (' + n + ')' : 'No saved plans for this event yet';
+  if (!plan.id || !canPlan) sel.add(new Option(none, ''));
+  for (const p of plans) {
+    const us = [...p.red, ...p.blue].includes(myTeam) ? ' \u00B7 us' : '';
+    sel.add(new Option('Match ' + p.match_number + ': ' + [p.red, p.blue].map(s => s.filter(Boolean).join(', ') || 'no teams').join(' vs ') + us, p.id));
+  }
+  sel.value = plan.id || ''; $('planDel').disabled = !plan.id;
+  const row = plan.id && plans.find(p => p.id === plan.id);
+  $('planBy').textContent = row ? 'Saved ' + (row.saved_by ? 'by ' + row.saved_by + ', ' : '') + planWhen(row.updated_at) : '';
+}
+function planShow() {
+  $('planNo').value = plan.match; $('planNotes').value = plan.notes;
+  $('planText').textContent = canPlan ? '' : plan.id ? plan.notes || 'No notes for this match.' : '';
+  planMenu();
+}
+function planOpen(p) {
+  plan = { id: p.id, match: p.match_number, notes: p.notes, at: p.updated_at, dirty: false };
+  SLOTS.forEach((s, i) => setSlot(s, (i < 3 ? p.red : p.blue)[i % 3]));
+  $('match').value = lineups[p.match_number] ? p.match_number : '';
+  draw(); planShow(); planDraft();
+}
+async function loadPlans() {
+  if (!Season.y27) return;
+  const ev = eventKey;
+  if (planEvent !== ev) {                                     // another event: its own plans, and its own unsaved typing
+    planEvent = ev; plans = []; planLoaded = false; planMsg('');
+    const d = store.get('planDrafts', {})[ev]; plan = blankPlan();
+    if (d && canPlan) {
+      plan = { id: d.id, match: d.match, notes: d.notes, at: d.at, dirty: true };
+      if (!teams().some(Boolean) && d.teams) { SLOTS.forEach((s, i) => setSlot(s, d.teams[i])); draw(); }
+      planMsg('Not saved yet', 'warn');
+    }
+    $('planEdit').hidden = !canPlan || !myTeam;
+    $('planRow').hidden = !myTeam;
+    $('planWho').textContent = !myTeam ? 'This login has no team number yet, so it has no match plans. Ask an admin to set its team on User Admin.'
+      : canPlan ? 'Saves the six teams above and these notes. Only Team ' + myTeam + '\'s logins can see them.'
+      : 'Only Team ' + myTeam + '\'s logins can see these. Scout lead, strategy and admin logins can add and change them.';
+    planShow();
+  }
+  const { data, error } = await sb.from('match_plans').select('id, match_number, red, blue, notes, saved_by, updated_at').eq('event_key', ev).order('match_number');
+  if (ev !== planEvent || planBusy) return;
+  if (error) {
+    if (/PGRST205|42P01/.test(error.code || '')) { $('plan').hidden = true; return; }        // database not upgraded yet
+    $('plan').hidden = false; planMsg('Could not load the saved plans: ' + error.message, 'bad'); return;
+  }
+  $('plan').hidden = false; plans = data || []; planLoaded = true;
+  const now = plan.id && plans.find(p => p.id === plan.id);
+  if (!plan.dirty && plan.id) {                               // nothing typed here: follow changes from other devices
+    if (!now) { plan = blankPlan(); planShow(); planMsg('That plan was deleted on another device.'); return; }
+    if (now.updated_at !== plan.at) { planOpen(now); planMsg('Updated from another device'); return; }
+  }
+  if (plan.id && !now) { plan.id = null; plan.at = null; }    // deleted elsewhere while being changed here: saving makes it again
+  if (document.activeElement !== $('plans')) planMenu();
+}
+const planLeave = () => !plan.dirty || confirm('This plan has changes that are not saved. Discard them?');
+function planTyped() {
+  const no = $('planNo').value.replace(/\D/g, ''); if (no !== $('planNo').value) $('planNo').value = no;
+  const other = String(plan.match) !== no;
+  plan.match = no; plan.notes = $('planNotes').value; plan.dirty = true;
+  if (other) { plan.id = null; plan.at = null; planMenu(); }  // another match is another plan
+  planDraft();
+  const taken = other && plans.find(p => String(p.match_number) === no);
+  planMsg(taken ? 'Match ' + no + ' already has a saved plan. To see it, open it from the list above.' : 'Not saved yet', 'warn');
+}
+// The lineup was changed by hand
+function planTouched() {
+  if (!plan || $('plan').hidden) return;
+  if (!canPlan) { if (plan.id) { plan = blankPlan(); planShow(); } return; }
+  if (!plan.id && !plan.dirty) return;                        // just comparing teams, no plan open
+  plan.dirty = true; planDraft(); planMsg('Not saved yet', 'warn');
+}
+$('planNo').addEventListener('input', planTyped);
+$('planNotes').addEventListener('input', planTyped);
+$('plans').addEventListener('change', () => {
+  const p = plans.find(x => String(x.id) === $('plans').value);
+  if (!p && !canPlan) { plan = blankPlan(); planShow(); return; }
+  if (!p || !planLeave()) { planMenu(); return; }
+  planOpen(p); planMsg('');
+});
+$('planNew').addEventListener('click', () => {
+  if (planBusy || !planLeave()) return;
+  plan = blankPlan(); SLOTS.forEach(s => setSlot(s, '')); $('match').value = ''; draw();
+  planDraft(); planShow(); planMsg('New plan: pick the teams, type the match number and notes, then tap Save Plan'); $('planNo').focus();
+});
+$('planSave').addEventListener('click', async () => {
+  if (planBusy) return;
+  const T = teams(), match = +plan.match, notes = $('planNotes').value, ev = planEvent, mine = plan;
+  if (!match) { planMsg('Type the match number first.', 'warn'); $('planNo').focus(); return; }
+  if (!T.some(Boolean) && !notes.trim()) { planMsg('Pick at least one team, or type some notes.', 'warn'); return; }
+  if (isOff()) { planMsg('Saving needs a connection. Your typing is kept on this device.', 'warn'); return; }
+  planBusy = true; planMsg('Saving\u2026');
+  const { data, error } = await sb.rpc('save_match_plan', { p_event: ev, p_match: match, p_red: T.slice(0, 3), p_blue: T.slice(3), p_notes: notes, p_base: mine.at });
+  planBusy = false;
+  if (ev !== planEvent || mine !== plan) return;
+  if (error) { mine.dirty = true; planDraft(); planMsg('Not saved: ' + error.message, 'bad'); return; }
+  const row = data.row, i = plans.findIndex(p => p.id === row.id); if (i < 0) plans.push(row); else plans[i] = row;
+  plans.sort((a, b) => a.match_number - b.match_number);
+  if (data.did === 'conflict') {
+    mine.id = null; mine.at = row.updated_at; mine.dirty = true; planDraft(); planMenu();
+    planMsg('Not saved: ' + (row.saved_by || 'someone') + ' saved a plan for match ' + match + ' at ' + planWhen(row.updated_at) + '. Tap Save Plan again to replace it with yours, or open it from the list above to see it.', 'bad'); return;
+  }
+  const same = $('planNotes').value === notes && +plan.match === match && String(teams()) === String(T);
+  mine.id = row.id; mine.at = row.updated_at; mine.dirty = !same; planDraft(); planMenu();
+  planMsg(same ? 'Saved' : 'Not saved yet', same ? '' : 'warn');       // more was changed while it was saving
+});
+$('planDel').addEventListener('click', async () => {
+  if (planBusy || !plan.id || !confirm('Delete the plan for match ' + plan.match + ' for everyone on Team ' + myTeam + '?')) return;
+  const id = plan.id; planBusy = true; planMsg('Deleting\u2026');
+  const { error } = await sb.from('match_plans').delete().eq('id', id);
+  planBusy = false;
+  if (error) { planMsg('Not deleted: ' + error.message, 'bad'); return; }
+  plans = plans.filter(p => p.id !== id); plan = blankPlan(); planDraft(); planShow(); planMsg('Plan deleted');
+});
+// pick up plans saved on other devices
+setInterval(() => { if (sb && planLoaded && !planBusy && !document.hidden) loadPlans(); }, 30000);
+
 $('signin').addEventListener('click', async () => {
   const email = $('email').value.trim(), password = $('pass').value;
   const res = await sb.auth.signInWithPassword({ email, password });

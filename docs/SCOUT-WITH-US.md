@@ -25,17 +25,20 @@ It keeps working with no signal: scans wait on the device and upload when it's b
 
 | Stored data | Who can see it |
 |---|---|
-| Match and pit scans, including the scout's name and comments | Every team with an approved login |
-| Rankings, charts and match results | Every team with an approved login |
+| Rankings, charts, match results and pit facts about the robot | Anyone, live, with no login (on the 2027 side of the app) |
+| Scouts' names and comments | Every team with an approved login. Never shown to the public |
 | Your saved Picklists | Only your team's logins whose role has access to the Picklist |
+| Your saved match plans and their notes | Only your team's logins |
 | Dawgma's Picklists | Only Dawgma |
 
+- **We share the stats with everyone.** That's the spirit of FIRST, and it means your students can follow along without
+  logins of their own. Open the app, pick **2027 (Test)**, then **Team Stats**.
 - **Use a first name and last initial, or a nickname, for scouts.** Other teams can see the name on each scan. Please don't
   enter full names or any other personal information.
 - **Keep comments about the robot.** Every team in the group can read them.
 - **Your scans stay** in the shared data, even if your login is later removed.
 - To be honest, Dawgma runs the database, so the mentors who manage it could technically see anything stored in it,
-  picklists included. We respect each team's privacy and don't look at their lists. If you need complete privacy,
+  picklists and match plans included. We respect each team's privacy and don't look at them. If you need complete privacy,
   [run your own copy](SETUP.md).
 
 ## Join
@@ -54,9 +57,10 @@ Most teams need one or two. Say what you'd like in the note when you sign up.
 
 | Login | For | Can |
 |---|---|---|
-| **viewer** | Team members who don't run the scouting or the drive team, but want to see the data | See all the stats and Match Planning, without changing anything. No Picklist |
-| **scanner** | The device at your Scan Station | Scan, fix scans, and see Statistics, Charts, Team Overview and Match Results |
-| **strategy** | Your drive team | See all the stats, use Match Planning, and make your team's own Picklist |
+| **viewer** | Team members who don't run the scouting or the drive team, but want to see the data | See all the stats, comments and Match Planning, and read your team's saved plans, without changing anything. No Picklist |
+| **scanner** | The device at your Scan Station | Scan, fix scans, and see everything a viewer can |
+| **scout_lead** | The student or mentor running your scouting | Everything above, plus make your team's Picklist and match plans |
+| **strategy** | Your drive team | See all the stats, and make your team's Picklist and match plans |
 
 We usually tie a scanner login to the event you're scouting, so your scans always save to the event you're at.
 

@@ -9,6 +9,11 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| 2.83 | 2027-01-01 | **2027 (Test)**: **stats with no login**. Events, Teams, Team Overview, Statistics, Charts and Match Results open for anyone on the 2027 side, live. Scout names, comments, Match Planning and the Picklist still need a login, and the database gives the public nothing else. `publicStats` in `app/config.js` turns it on or off. Database: `sql/test-2027-public.sql` |
+| 2.83 | 2027-01-01 | **2027 (Test)**: **saved match plans**. Match Planning has a match number, notes and **Save Plan**, and a list of your team's saved plans. Scout lead, strategy and admin save them; viewer and scanner read them. If someone else changed the plan first, it asks before replacing theirs. Each team sees only its own. Database: `sql/test-2027-plans.sql` |
+| 2.83 | 2027-01-01 | **Picklist**: **scout lead** logins can change their own team's Picklist and Our Lists, not just look. Database: `sql/upgrade-scout-lead-picks.sql` |
+| 2.83 | 2027-01-01 | **Match Planning** is open to **scanner** logins too, so every role has it. |
+| 2.83 | 2027-01-01 | **Statistics** and **Charts** stop refreshing while their tab is hidden. **Team Overview** shows **Fix this team's scans** only to logins that can fix them. |
 | 2.82 | 2027-01-01 | **User Admin**: **Add a note** opens its box under the login's links, which all stay in place, and the cursor stays in the note instead of jumping to the Find box. |
 | 2.82 | 2027-01-01 | **User Admin**: new wording for **Email that they're approved**. It is the same for every role. |
 | 2.82 | 2027-01-01 | **User Admin**: making, adding or removing an admin shows a warning sign and a stronger warning. The boxes for disabling, enabling and deleting a login say "they" instead of "it". |

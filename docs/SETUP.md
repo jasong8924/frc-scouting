@@ -126,9 +126,9 @@ set up 2FA, and the `accounts` login service deployed again. `sql/undo-require-a
 
 | Role | Who | Can |
 |---|---|---|
-| `scanner` | The scanning device's login | Scan Station, Statistics, Team Overview and **Fix a Scan**. Adds scans and cleans them up as it goes (edit, remove, restore). Cannot move a scan to another event, archive an event or delete scans |
+| `scanner` | The scanning device's login | Scan Station, everything a viewer sees, and **Fix a Scan**. Adds scans and cleans them up as it goes (edit, remove, restore). Cannot move a scan to another event, archive an event or delete scans |
 | `viewer` | Shared read-only login | See Statistics, Team Overview, Match Results and Match Planning (read-only; no Picklist or Scan Station) |
-| `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (view), **Fix a Scan** (remove, restore, edit values) and **Advanced Settings** (exports, archive, server, setup links). Can also run the **Scan Station** when the scanning person isn't available |
+| `scout_lead` | The scouting team lead | Statistics, Team Overview, Match Planning, Picklist (see and edit), **Fix a Scan** (remove, restore, edit values) and **Advanced Settings** (exports, archive, server, setup links). Can also run the **Scan Station** when the scanning person isn't available |
 | `strategy` | Strategy team | Everything a viewer can, plus see and edit the Picklist |
 | `admin` | Mentors | Everything, including events, users, setup and moving a scan to another event |
 
@@ -384,10 +384,20 @@ in the six teams, or tap a slot and type a number or name (every team scouted at
 an upcoming match. It shows an expected total for each alliance (each robot's medians added up),
 every stat with the best and worst of the six marked, the chance at least one robot on each
 alliance does each yes/no task, and pit facts. The address can be shared, so one person can set
-up the next match and send it to the drive team. Use it before every match you play.
+up the next match and send it to the drive team. Use it before every match you play. Every role can open it.
+
+On the 2027 (Test) side you can also **save plans**: type the match number and your notes, and tap **Save Plan**. It keeps
+the six teams and the notes, one plan per match, and your team opens them from the list. Scout lead, strategy and admin
+logins save and change them; viewer and scanner logins read them. Each team sees only its own. Saving needs a connection.
+Database: `sql/test-2027-plans.sql`.
+
+**Without a login** (optional, 2027 side): Events, Teams, Team Overview, Statistics, Charts and Match Results can be open to
+everyone, without scout names or comments. Run `sql/test-2027-public.sql` and set `publicStats` to `true` in `app/config.js`.
+Leave both alone to keep every page behind a login.
 
 **Picklist** (under **Strategy**) is your team's pick order for alliance selection, shared by your team's scout lead,
-strategy and admin logins. Viewer and scanner logins can't see it.
+strategy and admin logins, who can all change it. Viewer and scanner logins can't see it.
+(An existing database needs `sql/upgrade-scout-lead-picks.sql` for scout leads to change it.)
 Each team has its own: a login sees only the picklist of its team number (**User Admin**), so partner
 teams can't see yours or each other's. A login with no team number sees no picklist until an admin gives it one.
 Give a partner login the `strategy` role to let it make one.
@@ -395,8 +405,7 @@ Give a partner login the `strategy` role to let it make one.
 **Avail**, **Taken** or **Rejected**, and add notes. To write your own order, type it under
 **Our Lists** at the side: **New List**, **Save List** and **Delete List**, as many lists per event as
 you like. Checking the box next to a team adds its number to the open list; **Hide Not Selected**
-shows only those teams. Only strategy and admin logins can see Our Lists. Only **strategy** and **admin** logins
-can change it; scout leads see it update within 20 seconds. On selection day, have one
+shows only those teams. Changes reach other devices within 20 seconds. On selection day, have one
 person mark picks as they happen and turn on **Hide Taken**.
 
 ## Using it offline
@@ -427,7 +436,7 @@ somewhere safe: free Supabase projects don't come with automatic backups.
 **Export All Events** downloads everything at once.
 
 Exports hold scans only. To keep the picklist, open **Picklist**, choose the event and tap
-**Download Picklist** (strategy or admin). The file has every team's order, status, notes and overall
+**Download Picklist**. The file has every team's order, status, notes and overall
 numbers, plus every saved list in Our Lists. Both also stay in the database unless the event is deleted.
 
 ### Archive the event

@@ -14,7 +14,10 @@
   const OLD = [];
 
   if (!location.href.toLowerCase().startsWith(SITE.toLowerCase())) return;
-  window.SCOUT_CONFIG = { url: url, key: key };
+  // true: the 2027 stats, charts, match results, events and teams open without a login. It needs the public views in
+  // sql/test-2027-public.sql, which leave out scout names and comments. false: every page needs a login.
+  const publicStats = true;
+  window.SCOUT_CONFIG = { url: url, key: key, publicStats: publicStats };
   try {
     const c = JSON.parse(localStorage.getItem('cfg'));
     if (c && c.url && (c.url === url && c.key !== key || OLD.includes(c.url))) {

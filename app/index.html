@@ -127,12 +127,12 @@
 <a class="btn scout" id="checkLink" href="check27.html" style="display:none">Check a QR Code<div class="sub">See every field a 2027 code holds. Nothing is saved, and no login is needed.</div></a>
 <a class="btn" id="seasonLink" href="events.html">Events &amp; Teams<div class="sub">The season's events, and every team with the events and matches we scouted</div></a>
 <a class="btn" id="statsLink" href="team.html">Team Stats<div class="sub">Team Overview, Statistics and Charts</div></a>
-<a class="btn" id="matchLink" href="match.html">Match Results<div class="sub">What the scouts recorded in one match, all six robots. Any team login.</div></a>
+<a class="btn" id="matchLink" href="match.html">Match Results<div class="sub">What the scouts recorded in one match, all six robots</div></a>
 <a class="btn" id="strategyLink" href="plan.html">Strategy<div class="sub">Match Planning and the Picklist</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
 <div id="more"><a href="help.html">Quick Tour</a><button type="button" id="darkBtn" class="switch" role="switch" aria-checked="false">Dark mode <i></i></button></div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.82 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.83 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // The 2027 side of this page: its own scouting page and Scan Station. Every other button opens the same page, showing 2027 (season.js)
   if (Season.y27) {
@@ -299,6 +299,8 @@
   function applyButtons() {
     for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';
     for (const [id, g] of Object.entries(GROUPLINKS)) $(id).style.display = window.ScoutRoles.inGroup(g).length ? '' : 'none';
+    const open = st0 => st0.who === 'out' && window.ScoutGuest && ScoutGuest.allowed();      // signed out, 2027: these pages need no login
+    for (const id of ['seasonLink', 'statsLink', 'matchLink']) { const s = $(id).querySelector('.sub'); s.dataset.t ||= s.textContent; s.textContent = s.dataset.t + (open(window.ScoutRoles.state()) ? '. No login needed.' : ''); }
     $('strategyLink').querySelector('.sub').textContent = window.ScoutRoles.canTab('picks') ? 'Match Planning and the Picklist' : 'Match Planning';
     const st = window.ScoutRoles.state();
     // Signed out: only Scout a Match and the sign-in box (no Scan Station button, no saved-data line)
@@ -310,7 +312,7 @@
     $('signupForm').style.display = st.who === 'out' && wantSignup ? '' : 'none';
     $('who').style.display = st.who === 'out' && wantSignup ? 'none' : '';
     $('signout').style.display = st.who === 'out' ? 'none' : '';
-    if (st.who === 'out') $('who').textContent = cfg.url ? 'Not signed in. Sign in to use the scouting pages.' : 'No server set up on this device yet. Enter the server below, or open your team\'s setup link.';
+    if (st.who === 'out') $('who').textContent = cfg.url ? window.ScoutGuest && ScoutGuest.allowed() ? 'Not signed in. Team stats, match results, events and teams are open to everyone, below. Sign in for the rest.' : 'Not signed in. Sign in to use the scouting pages.' : 'No server set up on this device yet. Enter the server below, or open your team\'s setup link.';
     else {
       // Signed in: stacked lines on the right, Sign Out on the left
       const w = $('who'); w.textContent = '';
@@ -428,7 +430,7 @@
     const { data } = await sb.auth.getSession();
     if (data.session) await sb.auth.signOut();
     if (window.caches) caches.delete('scout-data-v2').catch(() => {});   // saved offline data belongs to the old login
-    try { localStorage.removeItem(Season.key('savedRun')); localStorage.removeItem(Season.key('savedOld')); localStorage.removeItem(Season.key('savedDone')); localStorage.removeItem(Season.key('savedPart')); localStorage.removeItem('pickDrafts'); for (const k of ['savedRun', 'savedOld', 'savedDone', 'savedPart']) for (const p of ['', '27.']) localStorage.removeItem(p + k); } catch {}
+    try { localStorage.removeItem(Season.key('savedRun')); localStorage.removeItem(Season.key('savedOld')); localStorage.removeItem(Season.key('savedDone')); localStorage.removeItem(Season.key('savedPart')); localStorage.removeItem('pickDrafts'); localStorage.removeItem('planDrafts'); for (const k of ['savedRun', 'savedOld', 'savedDone', 'savedPart']) for (const p of ['', '27.']) localStorage.removeItem(p + k); } catch {}
     window.ScoutRoles.clear(); forgetEvent();
     const res = await sb.auth.signInWithPassword({ email, password });
     if (res.error) { authMsg(res.error.code === 'user_banned' || /banned/i.test(res.error.message) ? 'This login has been disabled. Ask an admin if you still need it.' : 'Sign-in failed: ' + res.error.message, 'bad'); return; }
@@ -448,7 +450,7 @@
     // Flush what a stranger could read or download from this device. Scans still waiting to upload are kept, so nothing is lost.
     store.set('history', []); store.set('seen', []); store.set('saved', 0); store.set('stats', {}); store.set('logfile', []);
     store.set('27.history', []); store.set('27.seen', []); store.set('27.saved', 0); store.set('27.stats', {}); store.set('27.logfile', []);      // the 2027 test Scan Station's
-    try { localStorage.removeItem(Season.key('savedRun')); localStorage.removeItem(Season.key('savedOld')); localStorage.removeItem(Season.key('savedDone')); localStorage.removeItem(Season.key('savedPart')); localStorage.removeItem('pickDrafts'); for (const k of ['savedRun', 'savedOld', 'savedDone', 'savedPart']) for (const p of ['', '27.']) localStorage.removeItem(p + k); } catch {}
+    try { localStorage.removeItem(Season.key('savedRun')); localStorage.removeItem(Season.key('savedOld')); localStorage.removeItem(Season.key('savedDone')); localStorage.removeItem(Season.key('savedPart')); localStorage.removeItem('pickDrafts'); localStorage.removeItem('planDrafts'); for (const k of ['savedRun', 'savedOld', 'savedDone', 'savedPart']) for (const p of ['', '27.']) localStorage.removeItem(p + k); } catch {}
     window.ScoutRoles.clear(); forgetEvent();
     location.reload();
   });

@@ -4,8 +4,8 @@ The free scouting app for FIRST Robotics Competition teams, from Dawgma, FRC Tea
 
 Scouts record each robot's match on their phones, then show the QR codes to the team's Lead Scout at the end of each
 match. One **Scan Station** scans the codes into the database, and the website turns them into rankings, charts, match
-plans and more. The data can then be viewed inside the app on dedicated pages. Match results and statistics are available
-to everyone with a login.
+plans and more. The data can then be viewed inside the app on dedicated pages. On the 2027 side,
+match results and statistics are open to everyone; the rest needs a login.
 
 ## Two ways to use it
 
@@ -15,7 +15,7 @@ to everyone with a login.
 | **Who** | Teams in the FIRST Mid-Atlantic (FMA) region to start. Logins are approved by Dawgma mentors | Any team, anywhere |
 | **Setup** | A team mentor signs up | About 30 minutes, with free Supabase and GitHub accounts |
 | **Database** | Dawgma's, shared by the group | Your own |
-| **Who sees your scans** | Every team in the group, with a login | Only your team, and anyone you invite |
+| **Who sees your scans** | Anyone can see the stats (2027 side). Scout names and comments: only the group's teams, with a login | Only your team, and anyone you invite |
 | **Your picklist** | Only your team sees your picklists. To be honest, Dawgma's admins can get to all the data in the database, but we respect other teams' privacy and don't look at their picklists | Only your team |
 | **QR codes** | Our Scout a Match page | Any format, editable when you set it up |
 | **Cost** | Free | Free |
@@ -37,6 +37,8 @@ to provide support.
   Use cellular data on a phone or tablet if you can, so you don't depend on venue Wi-Fi.
 - **Match and pit scouting.** The Scan Station tells the QR codes apart on its own.
 - **Stats.** Rankings, charts, one-page team overviews, and all six robots from any match.
+- **Open stats.** On the 2027 side, anyone can see the rankings, charts and match results with no login. Scout names and
+  comments need one.
 - **Strategy tools.** Match Planning lines up both alliances. The Picklist is each team's own pick order for alliance
   selection, and it's private to your team.
 - **Roles and an audit log.** Each login sees and changes only what its role allows. Every edit and delete is recorded
@@ -65,8 +67,8 @@ to provide support.
 | `app/events.html` | Events: dates, location and links to each event's teams and scoring (any login; admins edit) |
 | `app/team.html` | Team Overview: one team's summary, pit scouting and every match |
 | `app/match.html` | Match Results: what the scouts recorded in one match, six robots (any login) |
-| `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts |
-| `app/picks.html` | Picklist: each team's own pick order for alliance selection (strategy and admin edit) |
+| `app/plan.html` | Match Planning: both alliances side by side, expected totals and pit facts. 2027 side: saved plans with notes |
+| `app/picks.html` | Picklist: each team's own pick order for alliance selection (scout lead, strategy and admin edit) |
 | `app/picksync.js` | Keeps Picklist changes on the device and sends them when there's a connection |
 | `app/teampick.js` | Type to find a team, in place of the long team lists on Team Overview, Statistics and Match Planning |
 | `app/brand.css`, `app/fonts/` | The team's fonts, Norwester and Saira (both free under the SIL Open Font License), and the page title color. Other colors are set in each page; the dark mode ones are at the top of `theme.js` |
