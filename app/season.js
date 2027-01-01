@@ -42,11 +42,18 @@
   };
   for (const ev of ['pointerdown', 'focusin', 'contextmenu', 'click']) document.addEventListener(ev, mark, true);
 
+  // true: the pages anyone can open say "Practice data". Set it to false once the real season's scans go in.
+  const PRACTICE = true;
+
   // Say so on every page that shows 2027 data
   if (own27 || /^(index|users|password|twofactor|help)\.html$/.test(file)) return;
   document.addEventListener('DOMContentLoaded', () => {
     const nav = document.querySelector('.nav'), d = document.createElement('div'); d.className = 'seasonTag'; d.textContent = '2027 (Test)';
     const css = document.createElement('style'); css.textContent = '.seasonTag { width: fit-content; margin: 0 0 8px auto; padding: 3px 12px; border-radius: 999px; background: #7c2d12; color: #ffffff; font-size: 13px; font-weight: bold; }';
     document.head.appendChild(css); nav ? nav.after(d) : document.body.prepend(d);
+    if (PRACTICE && /^(events|teams|stats|charts|team|match)\.html$/.test(file)) {
+      const p = document.createElement('div'); p.className = 'practice'; p.textContent = 'Practice data'; d.after(p);
+      css.textContent += ' .practice { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #7c2d12; color: #ffffff; font-size: 17px; font-weight: bold; text-align: center; }';
+    }
   });
 })();
