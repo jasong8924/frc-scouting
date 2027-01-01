@@ -74,6 +74,7 @@
   dialog.gate .sign { float: left; width: 52px; height: 48px; margin: 2px 12px 6px 0; } dialog.gate.warned p { clear: both; } dialog.gate b.warn { color: #b91c1c; } html.dark dialog.gate b.warn { color: #fca5a5; }
   dialog.gate.warned h3 { overflow: hidden; overflow-wrap: anywhere; } @media (max-width: 600px) { dialog.gate .sign { width: 40px; height: 37px; margin-right: 10px; } dialog.gate.warned h3 { font-size: 17px; } }
   .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #881928; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
+  .small:disabled { opacity: .5; cursor: default; }
   .act.alt { background: #e8d9cc; color: #590713; } .act:disabled { opacity: .5; }
   .small { font-size: 13px; background: none; border: 0; padding: 0; color: #881928; text-decoration: underline; cursor: pointer; margin-top: 10px; }
   .teamPick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: #52636f; }
@@ -123,7 +124,7 @@
   <h2>Logins</h2>
   <div class="note">Tap a role to give it or take it away; it asks first, and admin asks twice. The team number is the team marked "us", and the team whose picklist that login sees.</div>
   <div id="tfSum" class="note" style="display:none"></div>
-  <input id="filter" type="text" placeholder="Find a login, team number or note" autocapitalize="off">
+  <input id="filter" type="search" name="find" placeholder="Find an email, team number or note" aria-label="Find an email, team number or note" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore>
   <div id="list"></div>
 </div>
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>User Admin rev 2.81 &middot; 2026-12-31</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
@@ -302,17 +303,12 @@ $('suForm').onsubmit = e => {
 // Tell someone who signed up that they're in. It opens in the admin's email app too, so they can add to it and get the reply.
 const approvedLogin = u => { const s = signupOf(u); return s && s.status === 'approved' && !u.disabled_at && (u.roles || []).length ? s : null; };
 function approvedMail(u) {
-  const s = signupOf(u), us = dbTeam ? 'Team ' + window.ScoutTeams.label(dbTeam) : '', has = x => (u.roles || []).includes(x), e = events.find(x => x.event_key === u.event_key);
-  const when = e && window.ScoutEvents && ScoutEvents.when ? ScoutEvents.when(e) : '', app = $('suLink').value.replace('?signup=1&', '?').replace('?signup=1', '');
-  const mayScan = has('scanner') || has('scout_lead');
-  const can = has('admin') ? 'You can do everything in the app.' : [mayScan && 'open the Scan Station to scan your scouts\' QR codes',
-    'see the stats for every team scouted', has('strategy') && 'make your team\'s own Picklist'].filter(Boolean);
-  const text = ['Hi ' + s.person + ',', 'Your scouting app login for Team ' + s.team_number + ' is approved. You can sign in now:', app,
+  const s = signupOf(u), us = dbTeam ? [window.ScoutTeams.name(dbTeam), 'Team ' + dbTeam].filter(Boolean).join(', ') : '', app = $('suLink').value.replace('?signup=1&', '?').replace('?signup=1', '');
+  const text = ['Hi ' + s.person + ',', 'Your scouting app login for the WatchDawg App is approved. You can sign in at:', app,
     'Sign in with ' + u.email + ' and the password you chose when you signed up. If you forgot it, tap Forgot password? on that page.',
-    typeof can === 'string' ? can : 'With this login you can ' + (can.length > 1 ? can.slice(0, -1).join(', ') + ' and ' : '') + can[can.length - 1] + '.',
-    u.event_key && mayScan ? 'You scan at ' + (e && e.name && e.name !== e.event_key ? e.name + ' (' + u.event_key + ')' : u.event_key) + (when ? ', ' + when : '') + '.' : '',
-    'New to it? The Quick Tour shows each page: ' + location.href.replace(/[^/]*$/, '') + 'help.html',
-    'Thanks for scouting with us!' + (us ? '\r\n' + us : '')].filter(Boolean).join('\r\n\r\n');
+    'With this login you will have role based permissions for access to Event Stats and information.',
+    'New to it? The Quick Tour Guide shows each page and what they are for: ' + location.href.replace(/[^/]*$/, '') + 'help.html',
+    'Thanks for scouting with us!', us].filter(Boolean).join('\r\n\r\n');
   location.href = 'mailto:' + encodeURIComponent(u.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Your scouting app login is approved') + '&body=' + encodeURIComponent(text);
   msg('Your email app should open with a message to ' + u.email + '. Tap Send there.');
 }
@@ -393,6 +389,16 @@ function linkButton(u) {
   return b;
 }
 
+// Put the cursor in a box that just opened, and keep it there: a browser's password AutoFill can move it to
+// the Find box a moment later. A tap or a key by the person ends this.
+function holdFocus(i) {
+  let on = true; const off = () => { on = false; for (const e of ['pointerdown', 'keydown']) document.removeEventListener(e, off, true); $('filter').removeEventListener('focus', back); };
+  const back = () => { if (on && i.isConnected) setTimeout(() => { if (on && i.isConnected) i.focus({ preventScroll: true }); }, 0); };
+  i.focus({ preventScroll: true }); $('filter').addEventListener('focus', back);
+  for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, off, true);
+  setTimeout(off, 1500);
+}
+
 // A note about a login, seen only by admins. Shown on the login, with a link to write or change it.
 const noteOf = email => (notes || []).find(n => (n.email || '').toLowerCase() === (email || '').toLowerCase());
 function noteParts(u) {                                       // [the note with its Edit link] or [an Add link]
@@ -409,12 +415,14 @@ function noteParts(u) {                                       // [the note with 
     f.className = 'box'; f.style.marginTop = '8px'; i.maxLength = 2000; i.value = n ? n.note : '';
     const l = field('Note (only admins see it)', i); l.style.display = 'block'; l.style.marginRight = '0';
     go.className = 'act'; go.textContent = 'Save Note'; no.type = 'button'; no.className = 'act alt'; no.textContent = 'Cancel';
-    no.onclick = () => { f.replaceWith(d || b); b.focus(); };
+    no.onclick = () => { if (d) f.replaceWith(d); else { f.remove(); b.disabled = false; } b.focus({ preventScroll: true }); };
     f.onkeydown = e => { if (e.key === 'Escape') no.click(); };
     f.append(l, go, no);
     f.onsubmit = e => { e.preventDefault(); run([go, no], async () => {
       const { data, error } = await sb.rpc('set_login_note', { p_email: u.email, p_note: i.value }); if (error) throw error; return data; }); };
-    (d || b).replaceWith(f); i.focus();
+    // An existing note turns into the box. A new one opens under the login's links, which all stay where they are
+    if (d) d.replaceWith(f); else { b.disabled = true; (b.closest('.user, .box') || b.parentNode).append(f); }
+    holdFocus(i); f.scrollIntoView({ block: 'nearest' });
   };
   return d ? [d, null] : [null, b];
 }
