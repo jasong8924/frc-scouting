@@ -72,6 +72,10 @@
   dialog.gate h3 { margin: 0 0 8px; font-size: 19px; } dialog.gate p { margin: 0 0 8px; overflow-wrap: anywhere; }
   dialog.gate label { display: block; margin-right: 0; } dialog.gate input { width: 100%; } dialog.gate .step { font-size: 13px; color: #52636f; }
   dialog.gate .sign { float: left; width: 52px; height: 48px; margin: 2px 12px 6px 0; } dialog.gate.warned p { clear: both; } dialog.gate b.warn { color: #b91c1c; } html.dark dialog.gate b.warn { color: #fca5a5; }
+  .ways { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 2px solid #dccdbf; }
+  .ways button { margin: 0 0 -2px; padding: 8px 14px; font: inherit; background: transparent; color: #52636f; border: 0; border-bottom: 4px solid transparent; border-radius: 0; cursor: pointer; }
+  .ways button.on { color: #881928; border-bottom-color: #881928; font-weight: bold; }
+  html.dark .ways { border-color: #52636f; } html.dark .ways button { color: #b6c8cc; } html.dark .ways button.on { color: #f4a3ae; border-bottom-color: #f4a3ae; }
   dialog.how { border-color: #881928; } dialog.how ol { margin: 0 0 14px; padding-left: 24px; line-height: 1.5; }
   dialog.gate.warned h3 { overflow: hidden; overflow-wrap: anywhere; } @media (max-width: 600px) { dialog.gate .sign { width: 40px; height: 37px; margin-right: 10px; } dialog.gate.warned h3 { font-size: 17px; } }
   .act { font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #881928; color: #fff; margin: 10px 8px 0 0; cursor: pointer; }
@@ -105,7 +109,12 @@
 <div id="main" style="display:none">
   <div id="waitBox" style="display:none"><h2>Waiting for approval</h2><div id="waitList"></div></div>
   <details id="addBox"><summary>Add a login</summary>
-    <form id="addForm" class="box" style="margin-top:8px">
+    <div class="box" style="margin-top:8px">
+    <div class="ways" role="tablist" aria-label="How to add them">
+      <button type="button" role="tab" id="wayAdd" class="on" aria-selected="true" aria-controls="addForm">I'll Set It Up</button><button type="button" role="tab" id="waySign" aria-selected="false" aria-controls="suForm">They Sign Up</button>
+    </div>
+    <form id="addForm" role="tabpanel" aria-labelledby="wayAdd">
+      <div class="note" style="margin:0 0 8px">You choose the email, password and role.</div>
       <label>Email<input id="nEmail" type="email" autocapitalize="off" autocomplete="off" required></label>
       <label>Password (8 or more)<input id="nPass" type="text" autocapitalize="off" autocomplete="off" minlength="8" required></label>
       <label>Name (optional)<input id="nName" type="text" maxlength="80" placeholder="Team 1712 Scouts" autocomplete="off"></label>
@@ -115,12 +124,11 @@
       <div class="note">It works right away. The email has the link to the app but not the password, so tell them that yourself.</div>
       <button class="act" id="nGo" type="submit">Add Login and Email the Link</button><button class="act alt" id="nOnly" type="submit">Add Without Emailing</button>
     </form>
-  </details>
-  <details><summary>Sign-up link for other teams</summary>
-    <form id="suForm" class="box" style="margin-top:8px"><div class="note" style="margin-top:0">For a team that wants to help scout. The link opens the sign-up form; you approve them here. It contains no password.</div>
+    <form id="suForm" role="tabpanel" aria-labelledby="waySign" hidden><div class="note" style="margin:0 0 8px">For a team that wants to help scout. The link opens the sign-up form; you approve them here. It contains no password.</div>
       <label style="display:block;margin-right:0">Their email address<input id="suTo" type="email" required autocapitalize="off" autocomplete="off" placeholder="mentor@example.org" style="width:100%;max-width:420px"></label>
       <button class="act" id="suSend" type="submit">Email the Sign-Up Link</button><button class="act alt" id="suCopy" type="button">Copy Link</button>
       <label style="display:block;margin:12px 0 0">The link they get<input id="suLink" type="text" readonly tabindex="-1" style="width:100%;border:0;padding:2px 0;background:none;color:inherit;font-size:14px"></label></form>
+    </div>
   </details>
   <h2>Logins</h2>
   <div class="note">Tap a role to give it or take it away; it asks first, and admin asks twice. The team number is the team marked "us", and the team whose picklist that login sees.</div>
@@ -257,6 +265,12 @@ function setupAdd() {
   $('nRole').onchange = () => { $('nEventL').style.display = scans($('nRole').value) ? '' : 'none'; };
   safeRole();
 }
+// Two ways to add someone, in one box. An email already typed follows along to the other side
+function showWay(sign) {
+  for (const [b, f, on] of [['wayAdd', 'addForm', !sign], ['waySign', 'suForm', sign]]) { $(b).classList.toggle('on', on); $(b).setAttribute('aria-selected', on); $(f).hidden = !on; }
+}
+$('wayAdd').onclick = () => { if (!$('nEmail').value) $('nEmail').value = $('suTo').value; showWay(false); };
+$('waySign').onclick = () => { if (!$('suTo').value) $('suTo').value = $('nEmail').value; showWay(true); };
 $('addForm').onsubmit = async e => {
   e.preventDefault(); const mail = !(e.submitter && e.submitter.id === 'nOnly'); let made = '';
   const role = $('nRole').value, email = $('nEmail').value.trim(), team = $('nTeam').value.trim();
@@ -270,7 +284,7 @@ $('addForm').onsubmit = async e => {
     const { error } = await sb.rpc('set_user_team', { p_email: email, p_team: +team });
     return made += (error ? ", but its team number wasn't saved (" + error.message + '). Set it in the list below.' : ', for team ' + team);
   })) {
-    for (const k of ['nEmail', 'nPass', 'nName']) $(k).value = '';
+    for (const k of ['nEmail', 'nPass', 'nName', 'suTo']) $(k).value = '';
     $('nTeam').value = ''; safeRole();
     $('addBox').open = false;
     if (!mail) return;

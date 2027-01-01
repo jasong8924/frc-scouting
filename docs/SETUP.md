@@ -68,7 +68,7 @@ the Supabase dashboard yourself. You need the sign-up link for `CODE`, so finish
 2. **Authentication** > **URL Configuration**: set **Site URL** to your app's address, ending in `/app/`.
 3. **Authentication** > **Emails** > **Templates**: in **Invite user** and **Reset password**, replace the
    link `{{ .ConfirmationURL }}` with the ones below. Use your app's address, and for `CODE` the text after
-   `connect=` in your sign-up link (**User Admin** > **Sign-up link for other teams**). If your `app/config.js` is
+   `connect=` in your sign-up link (**User Admin** > **Add a login** > **They Sign Up**). If your `app/config.js` is
    filled in, that link has no code: leave `connect=CODE&` (or `?connect=CODE`) out of the templates.
 
    - Invite user: `https://YOUR-APP/app/password.html#type=invite&connect=CODE&token_hash={{ .TokenHash }}&email={{ .Email }}`
@@ -192,7 +192,7 @@ which events are marked **This weekend**, and each scanning login has its own ev
 
 This lets other teams scout into your database, the way Dawgma's [Scout with Us](SCOUT-WITH-US.md) group works.
 
-1. **User Admin** > **Sign-up link for other teams**: enter their email and tap **Email the Sign-Up Link**. A box
+1. **User Admin** > **Add a login** > **They Sign Up**: enter their email and tap **Email the Sign-Up Link**. A box
    tells you what to do: the formatted message is copied and your email app opens, then you paste it in and send. (If your browser can't copy
    it, a plain message is already written.) Or use **Copy Link** and send it yourself.
 2. They enter their team number, name, email and a password, and confirm they are an adult mentor or coach (the wording
