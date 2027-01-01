@@ -343,7 +343,8 @@ camera (tap **Scan With Device Camera**), or with a Bluetooth or USB scanner tha
 ## Statistics and strategy pages
 
 The start page groups these pages under one button each. Tabs at the top of the page switch between the ones in a group,
-and every page has these four buttons at the top right. **Home**, the first button in that row (a house on a phone), goes back to the rest:
+and every page has these four buttons at the top right. **Home**, the first button in that row (a house on a phone), goes back to the rest.
+Logins that can scan (`scanner`, `scout_lead`, `admin`) also get a **Scan Station** button next to it (**Scan** on a phone, where **Events & Teams** shortens to **Events**):
 
 | Button | Pages |
 |---|---|

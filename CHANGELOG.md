@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **2027 (Test)**: the **Scan Station** is locked to scanner, scout lead and admin logins again, the same as 2026. The database enforces it too: viewer and strategy logins can see 2027 scans but not add or change them. An existing database needs `sql/test-2027.sql` run again. |
+| Not yet numbered | 2027-01-01 | **All pages**: a **Scan Station** button next to **Home** in the top row, for logins that can scan (scanner, scout lead, admin). It says **Scan** on a phone, where **Events & Teams** shortens to **Events** to make room, and opens the Scan Station for the season you're in. |
 | Not yet numbered | 2027-01-01 | **User Admin**: **Add a login** and **Sign-up link for other teams** are one dropdown with two tabs, **I'll Set It Up** and **They Sign Up**. |
 | Not yet numbered | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** first shows a box saying the message is copied and has to be pasted into the email that opens. |
 | Not yet numbered | 2027-01-01 | **User Admin**: the sign-up email's subject is "Sign up for the WatchDawg Scouting App", and its header and button stay readable when Outlook drops text colors on paste. |

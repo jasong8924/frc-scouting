@@ -134,7 +134,7 @@
   #stErr { color: #b91c1c; font-size: 16px; font-weight: bold; margin-top: 10px; } #stErr:empty { display: none; }
   #stSave { background: #881928; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
   #stLater { background: none; border: 0; color: #881928; text-decoration: underline; font-size: 15px; }
-  #camLink { display: block; width: fit-content; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px auto; padding: 12px 22px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
+  #camLink { width: fit-content; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px auto; padding: 12px 22px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
   /* Pop-up for each scan: stays on screen however far down the page is scrolled, and never takes a tap */
   #pop { display: none; position: fixed; z-index: 9; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
          padding: 14px 18px 16px; border-radius: 16px; text-align: center; color: #fff; background: #166534; border: 3px solid #fff; box-shadow: 0 10px 34px rgba(43,21,25,.45); pointer-events: none; }
@@ -169,7 +169,8 @@
 <div class="testNote"><b>2027 test.</b> Scans save to their own 2027 table, apart from the 2026 scans.</div>
 <div id="paneScan" role="tabpanel" aria-labelledby="tabScan">
 <div id="status">Ready: scan a QR code</div>
-<button id="camLink" type="button" tabindex="-1">Scan With Device Camera</button>
+<button id="camLink" type="button" tabindex="-1" style="display:none">Scan With Device Camera</button>
+<script>window.onScoutRoles = () => { const r = window.ScoutRoles, ok = r.state().who === 'in' && r.can('cam'); document.getElementById('camLink').style.display = ok ? 'block' : 'none'; if (!ok && window.stationCam) stationCam.close(); };</script>
 <div id="bar">
   <span>Saved: <b id="nSaved">0</b></span>
   <span>Pending: <b id="nPending">0</b></span>
@@ -265,7 +266,7 @@ let signedInAs = null;                    // email of the signed-in user, or nul
 let myRoles = null;                       // that user's roles (null = not checked yet)
 // Can this login upload scans? Unknown counts as yes until checked;
 // the database enforces it either way.
-const canUpload = () => !!signedInAs && (myRoles === null || myRoles.length > 0);      // any role, while this is a test
+const canUpload = () => !!signedInAs && (myRoles === null || myRoles.includes('scanner') || myRoles.includes('scout_lead') || myRoles.includes('admin'));
 const roleName = () => myRoles === null ? '' : (myRoles.length ? myRoles.join(', ') : 'no role');
 // Online = the device has a connection AND nobody switched to offline mode by hand
 const isOnline = () => navigator.onLine && !cfg.offline;
@@ -646,7 +647,7 @@ async function changeWaiting(s, raw, q) {
 }
 
 // ---- Tap a recent scan: each field with its name; scout leads can edit it ----
-const canEdit = () => !!signedInAs && !!myRoles && myRoles.length > 0;
+const canEdit = () => !!signedInAs && !!myRoles && (myRoles.includes('scanner') || myRoles.includes('scout_lead') || myRoles.includes('admin'));
 const TYPE_OK = { int: /^-?\d+$/, number: /^-?(\d+\.?\d*|\.\d+)$/, bool: /^(1|0|true|false|t|f|yes|no|y|n)$/i };
 const TYPE_HINT = { int: 'a whole number', number: 'a number', bool: '1 or 0' };
 function scanFields(raw) {
@@ -717,7 +718,7 @@ async function saveEdit(row, box, list, note, saveBtn) {
     [...new Set(list.filter((f, i) => inputs[i].classList.contains('bad')).map(f => f.label + ' must be ' + (TYPE_HINT[f.type] || 'valid')))].join('; '); return; }
   const raw = vals.join(',');
   if (raw === sc.raw) { note.textContent = 'Nothing changed.'; return; }
-  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'This login has no role yet, so it can\'t edit scans.'; return; }
+  if (!canEdit()) { note.className = 'fnote bad'; note.textContent = 'Only scanner, scout lead and admin logins can edit scans.'; return; }
   const tp = teamProblem(raw, scanFields(raw).kind, sc.event);
   if (tp && !confirm('This scan ' + tp + '. Save it anyway? It stays out of the stats until someone taps Count it on it on the Log File Editing tab.')) return;
   const changed = list.filter((f, i) => vals[i] !== f.value).map(f => f.label).join(', ');
@@ -1277,7 +1278,7 @@ setInterval(() => loadRosters().catch(() => {}), 120000);
 // Ask the browser not to clear saved scans (on iPad, also add this page to the Home Screen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 // ---- Scanning with this device's camera (camera.js): each code goes through handleScan like any other ----
-window.stationCam = window.ScoutCamera ? ScoutCamera({ store, may: () => true, onCode: handleScan,
+window.stationCam = window.ScoutCamera ? ScoutCamera({ store, onCode: handleScan,
   onOther: raw => { flash('err', 'Not a scouting code'); logRow([['tag disc', 'NOT SCOUTING'], ['raw', raw]], { label: 'NOT SCOUTING', cls: 'disc', what: '', why: 'not a scouting code', raw }); },
   asking: () => ['ask', 'evAsk', 'stAsk'].some(id => $(id).classList.contains('show')) }) : null;
 $('camLink').onclick = () => { if (stationCam) stationCam.open(); };

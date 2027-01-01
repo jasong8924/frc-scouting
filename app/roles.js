@@ -239,7 +239,7 @@ window.ScoutScan = {
   const ANY = ['scanner', 'scout_lead', 'strategy', 'viewer', 'admin'];
   const PAGES = {            // page key -> [label, file, roles that may use it]
     scan:  ['Scan Station', 'scan.html', ['scanner', 'scout_lead', 'admin']],
-    scan27: ['Scan Station', 'scan27.html', ANY],                              // the 2027 test one: any role for now
+    scan27: ['Scan Station', 'scan27.html', ['scanner', 'scout_lead', 'admin']],
     cam:   ['Camera Scan', 'camera.html', ['scanner', 'scout_lead', 'admin']],   // the Scan Station's camera button (not a tab)
     stats: ['Statistics', 'stats.html', ANY],
     charts: ['Charts', 'charts.html', ANY],
@@ -310,8 +310,9 @@ window.ScoutScan = {
       const c = document.createElement('style'); c.id = 'tabsCss';
       c.textContent = '.nav { justify-content: flex-end; } .tabs { justify-content: flex-end; }' +
         '.tabs a.toHome { display: inline-flex; align-items: center; gap: 5px; } .tabs a.toHome svg { width: 1.15em; height: 1.15em; flex: none; }' +
-        '@media (max-width: 600px) { .tabs a.toHome span { display: none; } .tabs a.toHome svg { width: 1.35em; height: 1.35em; }' +
+        '@media (max-width: 600px) { .tabs a.toHome span, .tabs .wide { display: none; } .tabs a.toHome svg { width: 1.35em; height: 1.35em; }' +
         ' nav.tabs { gap: 3px; flex-wrap: nowrap; width: 100%; } nav.tabs a, nav.tabs b { flex: 1 1 auto; padding: 7px 4px; font-size: clamp(10.5px, 3.05vw, 13px); text-align: center; white-space: nowrap; } nav.tabs a.toHome { flex: 0 0 auto; justify-content: center; padding: 7px 8px; } }' +
+        '@media (max-width: 345px) { nav.tabs { flex-wrap: wrap; } }' +
         '.subtabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 2px solid #dccdbf; }' +
         '.subtabs a, .subtabs b { padding: 10px 14px; margin-bottom: -2px; font-size: 16px; text-align: center; text-decoration: none; border-bottom: 4px solid transparent; }' +
         '.subtabs a { color: #52636f; } .subtabs b { color: #881928; border-bottom-color: #881928; }' +
@@ -325,7 +326,9 @@ window.ScoutScan = {
       if (!on) el.href = file; else if (page) el.setAttribute('aria-current', 'page');
       row.appendChild(el);
     };
-    // One button for each group this login can use. The Scan Station and the settings pages are reached from Home.
+    // The end of a button's name, left off on a phone
+    const short = (b, end) => { const s = document.createElement('span'); s.className = 'wide'; s.textContent = end; b.appendChild(s); b.title = b.textContent; b.setAttribute('aria-label', b.textContent); };
+    // One button for each group this login can use, and the Scan Station for logins with the right to scan. The settings pages are reached from Home.
     nav.textContent = ''; nav.setAttribute('aria-label', 'Pages');
     // Home is the first button (just the house on a phone, so the row fits on one line). It replaces the plain link in the page.
     const home = document.createElement('a'), plain = nav.parentElement.querySelector('.home'); if (plain) plain.remove();
@@ -333,7 +336,14 @@ window.ScoutScan = {
     home.title = 'Home'; home.setAttribute('aria-label', 'Home');
     home.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg><span>Home</span>';
     nav.appendChild(home);
+    // Scanner, scout lead and admin. Just "Scan" on a phone, to fit
+    const st = state();
+    if (st.who === 'in' && st.roles.some(r => PAGES.scan[2].includes(r))) {
+      tab(nav, 'Scan', PAGES[window.Season && Season.y27 ? 'scan27' : 'scan'][1], cur === 'scan' || cur === 'scan27', true);
+      short(nav.lastChild, ' Station'); nav.lastChild.classList.add('toScan');
+    }
     for (const g of Object.keys(GROUPS)) { const l = inGroup(g); if (l.length) tab(nav, GROUPS[g][0], PAGES[l[0]][1], g === mine, l.length === 1); }
+    if (nav.querySelector('.toScan')) for (const b of nav.children) if (b.textContent === 'Events & Teams') { b.textContent = 'Events'; short(b, ' & Teams'); }      // makes room for Scan on a phone
     // The group's own pages, above the title
     let row = document.querySelector('nav.subtabs'); const list = mine ? inGroup(mine) : [], h1 = document.querySelector('h1');
     if (list.length < 2 || !h1) { if (row) row.remove(); return; }

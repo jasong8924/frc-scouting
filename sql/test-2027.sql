@@ -1,5 +1,5 @@
 -- 2027 test tables: the 2027 Scan Station saves here, so the 2026 scans and functions are not touched. Safe to re-run.
--- Any login with a role can add and fix scans while this is a test. To empty it:  truncate public.scans27_raw restart identity;
+-- Scanner, scout_lead and admin add and fix scans, the same as 2026; every role can read them. To empty it:  truncate public.scans27_raw restart identity;
 -- To remove it all:  drop table public.scans27_raw cascade;  (then the functions whose names end in 27)
 
 -- ---------- The 2027 codes, field by field (the same order as app/fields27.js). The active format is not changed ----------
@@ -154,8 +154,8 @@ create or replace function public.accept_scan27(p_id bigint)
 returns text language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.uid() is not null and not public.has_any_role() then
-    raise exception 'This login has no role yet, so it can''t change scans';
+  if auth.uid() is not null and not (public.has_role('scout_lead') or public.has_role('scanner')) then
+    raise exception 'Only scout leads and scanners can change scans';
   end if;
   update public.scans27_raw set accepted = true, suspect = null where id = p_id;
   return 'Scan ' || p_id || ' accepted';
@@ -165,8 +165,8 @@ create or replace function public.remove_scan27(p_id bigint)
 returns text language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.uid() is not null and not public.has_any_role() then
-    raise exception 'This login has no role yet, so it can''t change scans';
+  if auth.uid() is not null and not (public.has_role('scout_lead') or public.has_role('scanner')) then
+    raise exception 'Only scout leads and scanners can change scans';
   end if;
   update public.scans27_raw set replaced_by = p_id where id = p_id;
   return 'Scan ' || p_id || ' removed from stats';
@@ -176,8 +176,8 @@ create or replace function public.restore_scan27(p_id bigint)
 returns text language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.uid() is not null and not public.has_any_role() then
-    raise exception 'This login has no role yet, so it can''t change scans';
+  if auth.uid() is not null and not (public.has_role('scout_lead') or public.has_role('scanner')) then
+    raise exception 'Only scout leads and scanners can change scans';
   end if;
   update public.scans27_raw set replaced_by = null where id = p_id;
   return 'Scan ' || p_id || ' restored';
@@ -188,8 +188,8 @@ returns bigint language plpgsql security definer set search_path = ''
 as $$
 declare o public.scans27_raw; new_id bigint;
 begin
-  if auth.uid() is not null and not public.has_any_role() then
-    raise exception 'This login has no role yet, so it can''t change scans';
+  if auth.uid() is not null and not (public.has_role('scout_lead') or public.has_role('scanner')) then
+    raise exception 'Only scout leads and scanners can change scans';
   end if;
   select * into o from public.scans27_raw where id = p_id;
   if not found then raise exception 'Scan % not found', p_id; end if;
@@ -212,8 +212,8 @@ drop policy if exists "insert" on public.scans27_raw;
 drop policy if exists "update" on public.scans27_raw;
 drop policy if exists "delete" on public.scans27_raw;
 create policy "read"   on public.scans27_raw for select to authenticated using (public.has_any_role());
-create policy "insert" on public.scans27_raw for insert to authenticated with check (public.has_any_role());
-create policy "update" on public.scans27_raw for update to authenticated using (public.has_any_role()) with check (public.has_any_role());
+create policy "insert" on public.scans27_raw for insert to authenticated with check (public.has_role('scout_lead') or public.has_role('scanner'));
+create policy "update" on public.scans27_raw for update to authenticated using (public.has_role('scout_lead') or public.has_role('scanner')) with check (public.has_role('scout_lead') or public.has_role('scanner'));
 create policy "delete" on public.scans27_raw for delete to authenticated using (public.has_role('admin'));
 revoke all on public.scans27_raw, public.scans27, public.scan27_conflicts from anon, authenticated;
 grant select, insert, update, delete on public.scans27_raw to authenticated;
