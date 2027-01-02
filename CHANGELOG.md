@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **Duplicate Scans**: each match shows the robot's alliance in color, Red or Blue, with its position on the 2027 side. If the scouts disagree, it says so and shows the color each one picked. Differences are marked in yellow. |
 | 2.86 | 2027-01-01 | **Duplicate Scans**: a new page for admins, opened from the main page. It lists every robot with more than one counted scan in the same match, with the scans side by side and the differences marked. Remove takes one out of the stats, and Undo puts it back. |
 | 2.86 | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** sends the maroon message straight from the app, with no copying and pasting. Admins only, with a limit, and each one is in the audit log. Needs the mail settings in the setup guide (step 4) and `sql/upgrade-app-email.sql`; without them it opens your own email app. |
 | 2.86 | 2027-01-01 | **Sign-ups**: when someone asks for a login, the app emails the admins. |

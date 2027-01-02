@@ -49,13 +49,17 @@
   #msg button { margin-left: 10px; background: #fffaf2; color: #881928; }
   #refresh { background: #881928; color: #ffffff; }
   .dup { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; max-width: 900px; box-sizing: border-box; }
-  .dup h2 { font-size: 18px; margin: 0 0 2px; }
+  .dup h2 { font-size: 18px; margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .dup.a-red { border-left: 8px solid #b91c1c; } .dup.a-blue { border-left: 8px solid #1d4ed8; }
+  .ally { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 15px; font-weight: bold; color: #ffffff; white-space: nowrap; }
+  .ally.a-red { background: #b91c1c; } .ally.a-blue { background: #1d4ed8; } .ally.a-mix { background: #a16207; }
+  .dup thead th .ally { display: table; margin: 4px 0 2px; font-size: 13px; }
   .dup .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0; }
   .dup table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
   .dup th, .dup td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #efe3d6; vertical-align: top; overflow-wrap: anywhere; min-width: 96px; }
   .dup th[scope=row] { position: sticky; left: 0; background: #f3eadf; color: #52636f; font-weight: 600; font-size: 13px; min-width: 104px; width: 150px; z-index: 1; }
   .dup thead th { font-size: 16px; } .dup thead th small { display: block; color: #52636f; font-weight: 400; font-size: 12px; }
-  .dup tr.diff td { background: #fbe3e1; font-weight: bold; }
+  .dup tr.diff td { background: #fdeeb5; font-weight: bold; }
   .dup tr.acts td, .dup tr.acts th { border-bottom: 0; }
   .b-remove { background: #7f1d1d; color: #ffffff; } .b-remove:disabled { opacity: .5; cursor: default; }
   .dup .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; font-size: 14px; }
@@ -168,11 +172,18 @@ function shown(v, type) {
   if (type === 'bool') return v === true || /^(1|t|true|y|yes)$/i.test(v) ? 'Yes' : 'No';
   return String(v);
 }
+// Red or Blue, and the robot position if the code has one (2027). 2026 codes say blue alliance 1 or 0. null: the code doesn't say
+function allyOf(s) {
+  const d = s.data || {}, b = d.alliance_blue;
+  const side = /^(red|blue)$/i.test(d.alliance || '') ? d.alliance.toLowerCase() : b == null || b === '' ? null : shown(b, 'bool') === 'Yes' ? 'blue' : 'red';
+  return side && { side, name: side === 'red' ? 'Red' : 'Blue', pos: d.robot_position ?? '' };
+}
+const chip = (text, side) => el('span', text, 'ally a-' + side);
 // Every scanned value, in the order of the QR code, and whether the scans disagree on it
 function rowsOf(g) {
   const fields = (maps.match && maps.match.fields || []).filter(f => !SKIP.includes(f.name));
   const list = fields.length ? fields : [...new Set(g.scans.flatMap(s => Object.keys(s.data || {})))].filter(k => !SKIP.includes(k)).map(k => ({ name: k, label: k }));
-  return list.map(f => { const v = g.scans.map(s => shown((s.data || {})[f.name], f.type)); return { label: f.label, v, diff: new Set(v).size > 1 }; });
+  return list.map(f => { const blue = f.name === 'alliance_blue', v = g.scans.map(s => blue ? (allyOf(s) || { name: '\u2013' }).name : shown((s.data || {})[f.name], f.type)); return { label: blue ? 'Alliance' : f.label, v, diff: new Set(v).size > 1 }; });
 }
 
 function draw() {
@@ -187,12 +198,15 @@ function draw() {
 function card(g) {
   const key = [g.event_key, g.match_number, g.team_number].join('|'), rows = rowsOf(g), diff = rows.filter(r => r.diff).length;
   const c = el('section', null, 'dup'), all = open.has(key);
-  c.appendChild(el('h2', 'Match ' + g.match_number + ' \u00B7 Team ' + ScoutTeams.label(g.team_number)));
+  const sides = g.scans.map(allyOf), known = sides.filter(Boolean), mixed = new Set(known.map(a => a.side)).size > 1;
+  const title = el('h2'); title.appendChild(el('span', 'Match ' + g.match_number + ' \u00B7 Team ' + ScoutTeams.label(g.team_number))); c.appendChild(title);
+  if (mixed) title.appendChild(chip('Red or Blue?', 'mix'));
+  else if (known.length) { title.appendChild(chip(known[0].name + (new Set(known.map(a => a.pos)).size > 1 ? '' : ' ' + known[0].pos).trimEnd(), known[0].side)); c.classList.add('a-' + known[0].side); }
   c.appendChild(el('div', (eventKey === '*' ? (g.event_key || 'No event') + ' \u00B7 ' : '') + g.scans.length + ' scans \u00B7 ' +
     (diff ? diff + (diff === 1 ? ' value differs' : ' values differ') : 'every value is the same'), 'note'));
   const w = el('div', null, 'wrap'), t = el('table'), h = t.createTHead().insertRow(), b = t.createTBody(); w.appendChild(t); c.appendChild(w);
   const first = el('th', 'Scout'); first.scope = 'row'; h.appendChild(first);
-  for (const s of g.scans) { const th = el('th', scoutOf(s)); th.scope = 'col'; th.append(el('small', when(s)), el('small', (s.station ? s.station + ' \u00B7 ' : '') + 'scan #' + s.id)); h.appendChild(th); }
+  for (const s of g.scans) { const th = el('th', scoutOf(s)), a = mixed && allyOf(s); th.scope = 'col'; if (a) th.append(chip((a.name + ' ' + a.pos).trim(), a.side)); th.append(el('small', when(s)), el('small', (s.station ? s.station + ' \u00B7 ' : '') + 'scan #' + s.id)); h.appendChild(th); }
   for (const r of rows) {
     if (!r.diff && !all) continue;
     const tr = b.insertRow(); if (r.diff) tr.className = 'diff';
