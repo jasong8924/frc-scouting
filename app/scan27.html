@@ -48,6 +48,11 @@
   .subtabs button { margin: 0 0 -2px; padding: 10px 14px; font-size: 16px; background: transparent; color: #52636f; border: 0; border-bottom: 4px solid transparent; border-radius: 0; cursor: pointer; }
   .subtabs button.on { color: #881928; border-bottom-color: #881928; font-weight: bold; }
   @media (max-width: 600px) { .subtabs button { flex: 1 1 auto; padding: 10px 6px; font-size: 15px; } }
+  #ckNote { margin: 0 0 12px; padding: 12px 14px; border: 3px solid #b45309; border-radius: 12px; background: #fef3c7; color: #7c2d12; font-size: 16px; }
+  #rdIn { width: 100%; box-sizing: border-box; font-size: 18px; padding: 12px; border: 2px solid #a0b4b5; border-radius: 10px; background: #fff; color: #000000; }
+  #rdMsg { display: none; margin: 10px 0; padding: 10px; border-radius: 8px; font-weight: 700; color: #fff; } #rdMsg.good { display: block; background: #166534; } #rdMsg.stop { display: block; background: #b91c1c; }
+  #rdT { width: 100%; border-collapse: collapse; font-size: 14px; } #rdT td { padding: 5px 6px; border-bottom: 1px solid #dccdbf; }
+  #rdT td:first-child { width: 30px; color: #52636f; } #rdT td:last-child { font-weight: 700; text-align: right; overflow-wrap: anywhere; } #rdT .pct td { background: #fef3c7; color: #7c2d12; }
   #log { font-size: 14px; }
   #log > div { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #dccdbf;
                white-space: nowrap; overflow: hidden; }
@@ -134,7 +139,7 @@
   #stErr { color: #b91c1c; font-size: 16px; font-weight: bold; margin-top: 10px; } #stErr:empty { display: none; }
   #stSave { background: #881928; color: #fff; border: 0; border-radius: 10px; padding: 14px 24px; font-size: 18px; }
   #stLater { background: none; border: 0; color: #881928; text-decoration: underline; font-size: 15px; }
-  #camLink { width: fit-content; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px auto; padding: 12px 22px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
+  #camLink, #ckCam { width: fit-content; box-sizing: border-box; font-family: inherit; cursor: pointer; margin: 10px auto; padding: 12px 22px; border: 2px solid #881928; border-radius: 10px; background: #fffaf2; color: #881928; text-align: center; text-decoration: none; font-size: 16px; font-weight: bold; }
   /* Pop-up for each scan: stays on screen however far down the page is scrolled, and never takes a tap */
   #pop { display: none; position: fixed; z-index: 9; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
          padding: 14px 18px 16px; border-radius: 16px; text-align: center; color: #fff; background: #166534; border: 3px solid #fff; box-shadow: 0 10px 34px rgba(43,21,25,.45); pointer-events: none; }
@@ -164,13 +169,14 @@
 <div class="subtabs" id="stTabs" role="tablist" aria-label="Scan Station">
   <button id="tabScan" class="on" role="tab" type="button" tabindex="-1" aria-selected="true" aria-controls="paneScan">Scanner</button>
   <button id="tabLog" role="tab" type="button" tabindex="-1" aria-selected="false" aria-controls="paneLog">Log File Editing</button>
+  <button id="tabCheck" role="tab" type="button" tabindex="-1" aria-selected="false" aria-controls="paneCheck">Check a QR Code</button>
 </div>
 <h1 id="title">Scan Station 2027</h1>
 <div class="testNote"><b>2027 App: Work in Progress.</b> Scans save to their own 2027 table, apart from the 2026 scans.</div>
 <div id="paneScan" role="tabpanel" aria-labelledby="tabScan">
 <div id="status">Ready: scan a QR code</div>
 <button id="camLink" type="button" tabindex="-1" style="display:none">Scan With Device Camera</button>
-<script>window.onScoutRoles = () => { const r = window.ScoutRoles, ok = r.state().who === 'in' && r.can('cam'); document.getElementById('camLink').style.display = ok ? 'block' : 'none'; if (!ok && window.stationCam) stationCam.close(); };</script>
+<script>window.onScoutRoles = () => { const r = window.ScoutRoles, ok = r.state().who === 'in' && r.can('cam'); for (const id of ['camLink', 'ckCam']) { const b = document.getElementById(id); if (b) b.style.display = ok ? 'block' : 'none'; } if (!ok && window.stationCam) stationCam.close(); };</script>
 <div id="bar">
   <span>Saved: <b id="nSaved">0</b></span>
   <span>Pending: <b id="nPending">0</b></span>
@@ -226,8 +232,15 @@
 <div id="lsNote"></div>
 <div id="lsList"></div>
 </div>
+<div id="paneCheck" role="tabpanel" aria-labelledby="tabCheck" hidden>
+<div id="ckNote"><b>Nothing is saved on this tab.</b> Scan a code to see every field in it. To save scans, go back to the Scanner tab.</div>
+<button id="ckCam" type="button" tabindex="-1" style="display:none">Check With Device Camera</button>
+<input type="text" id="rdIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Scan or paste a code" placeholder="Scan or paste a code here">
+<div id="rdMsg" role="status"></div><table id="rdT"></table>
+</div>
 
 <div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Scan Station 2027 rev 2.86 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<script src="scout27-test.js"></script>
 <script>
 // Page revision: changes are grouped; bump APP_REV and the footer text only when a batch is released (see CHANGELOG.md)
 const APP_REV = '2.86';
@@ -270,6 +283,7 @@ const canUpload = () => !!signedInAs && (myRoles === null || myRoles.includes('s
 const roleName = () => myRoles === null ? '' : (myRoles.length ? myRoles.join(', ') : 'no role');
 // Online = the device has a connection AND nobody switched to offline mode by hand
 const isOnline = () => navigator.onLine && !cfg.offline;
+let tab = 'scan';                            // 'scan', 'log' or 'check' (see the tabs near the end)
 function readyText() {
   if (!signedInAs) return 'Not signed in: scans will wait on this device';
   if (!canUpload()) return 'Scan allowed: stored on this device for review (' + roleName() + ' login can\'t upload)';
@@ -279,6 +293,7 @@ function readyText() {
 // Steady colors: green = online and ready, blue = offline but ready, red = signed out or a problem
 function idle() {
   const s = $('status');
+  if (tab === 'check') { s.className = 'heldok'; s.textContent = 'Checking only: nothing is saved'; flash.t = null; return; }
   s.className = !signedInAs ? 'off' : !canUpload() ? 'heldok' : (isOnline() ? 'ready' : 'readyoff');
   s.textContent = readyText(); flash.t = null;
 }
@@ -1092,6 +1107,7 @@ let chain = Promise.resolve();
 function handleScan(raw) {
   raw = raw.trim();
   if (!raw) return;
+  if (tab === 'check') { checkCode(raw); return; }
   if (!cfg.station) { refuseScan(raw); askStation(NEED_NAME); return; }
   waiting++; $('askWait').textContent = waiting > 1 ? (waiting - 1) + ' more scan(s) waiting' : '';
   chain = chain.then(() => processScan(raw)).catch(e => log('Error: ' + e.message))
@@ -1226,22 +1242,28 @@ $('conn').addEventListener('click', () => {
   refocus();
 });
 
-// ---- Two tabs: the scanner, and every scan at the event to look through and edit ----
-// Both are on this one page, so a code scanned on either tab is saved. On the editing tab the pop-up shows it.
+// ---- Three tabs: the scanner, every scan at the event to look through and edit, and a check that saves nothing ----
+// All are on this one page. A code scanned on the first two is saved (on the editing tab the pop-up shows it).
+// On Check a QR Code it is only read, so that tab is never remembered: the page always reopens on one that saves.
 // Never change the address here (not even the part after #): in an iPhone Home Screen app that takes the camera
 // away. The tab is remembered in this window instead; a link to scan.html#log-editing still opens on it.
-let logTab = location.hash === '#log-editing';
-try { const t = sessionStorage.getItem('station27Tab'); if (t && !logTab) logTab = t === 'log'; } catch {}
+const TABS = { scan: ['tabScan', 'paneScan'], log: ['tabLog', 'paneLog'], check: ['tabCheck', 'paneCheck'] };
+try { if (location.hash === '#log-editing' || sessionStorage.getItem('station27Tab') === 'log') tab = 'log'; } catch {}
 function showTab() {
-  $('paneScan').hidden = logTab; $('paneLog').hidden = !logTab;
-  for (const [id, on] of [['tabScan', !logTab], ['tabLog', logTab]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-selected', on); }
+  for (const [t, [button, pane]] of Object.entries(TABS)) { $(pane).hidden = t !== tab; $(button).classList.toggle('on', t === tab); $(button).setAttribute('aria-selected', t === tab); }
 }
-for (const id of ['tabScan', 'tabLog']) $(id).onclick = () => {
-  if ($(id).classList.contains('on')) return;
-  logTab = id === 'tabLog'; try { sessionStorage.setItem('station27Tab', logTab ? 'log' : 'scan'); } catch {}
+for (const [t, [button]] of Object.entries(TABS)) $(button).onclick = () => {
+  if (t === tab) return;
+  tab = t; if (t !== 'check') try { sessionStorage.setItem('station27Tab', t); } catch {}
+  $('rdIn').blur(); hidePop(); clearTimeout(flash.t); idle();
   showTab(); window.scrollTo(0, 0);
-  if (logTab) loadList();
+  if (t === 'log') loadList();
 };
+// Read a code and show its fields (scout27-test.js). It never reaches the queue, the history or the log.
+function checkCode(raw) {
+  const good = read27(raw); sound(good ? 'good' : 'bad');
+  flash(good ? 'ok' : 'err', $('rdMsg').textContent + '. Not saved.' + (camOpen() ? ' Close to see every field.' : ''));
+}
 $('stTabs').addEventListener('mousedown', e => e.preventDefault());      // the scan box keeps the keyboard
 showTab();
 
@@ -1284,9 +1306,9 @@ setInterval(() => loadRosters().catch(() => {}), 120000);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 // ---- Scanning with this device's camera (camera.js): each code goes through handleScan like any other ----
 window.stationCam = window.ScoutCamera ? ScoutCamera({ store, onCode: handleScan,
-  onOther: raw => { flash('err', 'Not a scouting code'); logRow([['tag disc', 'NOT SCOUTING'], ['raw', raw]], { label: 'NOT SCOUTING', cls: 'disc', what: '', why: 'not a scouting code', raw }); },
+  onOther: raw => { flash('err', 'Not a scouting code'); if (tab !== 'check') logRow([['tag disc', 'NOT SCOUTING'], ['raw', raw]], { label: 'NOT SCOUTING', cls: 'disc', what: '', why: 'not a scouting code', raw }); },
   asking: () => ['ask', 'evAsk', 'stAsk'].some(id => $(id).classList.contains('show')) }) : null;
-$('camLink').onclick = () => { if (stationCam) stationCam.open(); };
+$('camLink').onclick = $('ckCam').onclick = () => { if (stationCam) stationCam.open(); };
 drawSound(); idle(); render(); if (!cfg.station) askStation(); connect(); refocus(); drawList();
 </script>
 </body>

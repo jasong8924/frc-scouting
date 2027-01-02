@@ -9,6 +9,8 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-02 | **2027 Scan Station**: **Check a QR Code** is a third tab here instead of a button on the main page. It shows every field in a code and saves nothing. After a reload the page opens on a tab that saves. |
+| Not yet numbered | 2027-01-02 | **Main page**: the **Duplicate Scans** button is below **User Admin**. |
 | Not yet numbered | 2027-01-01 | **Database**: scanner, scout lead and admin logins can write a scan's code, event, station and time, and nothing else. The values read from the code, and whether it's suspect, accepted or replaced, change only through the app's own buttons. An existing database needs `sql/upgrade-scan-checks.sql`. |
 | Not yet numbered | 2027-01-01 | **Scan Station** and **Check a QR Code**: a number of 10 digits or more makes a scan suspect, and it is left empty so it can't stop the Statistics page. |
 | Not yet numbered | 2027-01-01 | **Database**: a scanner or scout lead login with no region can't add scans at all until an admin sets its team or event, and every scan they add needs an event. |
