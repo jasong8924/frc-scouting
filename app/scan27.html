@@ -287,6 +287,11 @@ function idle() {
 function suspectReason(raw, kind) {
   const parts = raw.split(','), m = maps[kind];
   const w = Fields27.wrong(raw, kind); if (w) return w;
+  // a number of 10 digits or more: two numbers read as one
+  for (const [pos, type] of Object.entries(m.types || {})) {
+    const v = (type === 'int' || type === 'number') && fieldAt(parts, m, +pos);
+    if (v && /^-?\d{10,}(\.\d*)?$/.test(v)) return 'has a number that is too long (' + ((m.fields || []).find(f => f.pos === +pos) || {}).label + ' "' + v.slice(0, 14) + (v.length > 14 ? '...' : '') + '")';
+  }
   if (parts.length === m.count) return null;
   if (parts.length < m.count) return 'is short (' + parts.length + ' of ' + m.count + ' fields)';
   const extra = parts.length - m.count;
@@ -585,13 +590,13 @@ async function readList(full) {
 }
 async function lsKeep() {
   if (!window.caches) return;
-  try { await (await caches.open('scout-data-v2')).put(LS_COPY, new Response(JSON.stringify({ ev: ls.ev, time: ls.time, rows: [...ls.rows.values()] }), { headers: { 'content-type': 'application/json' } })); } catch {}
+  try { await (await caches.open('scout-data-v2')).put(LS_COPY, new Response(JSON.stringify({ ev: ls.ev, by: signedInAs, time: ls.time, rows: [...ls.rows.values()] }), { headers: { 'content-type': 'application/json' } })); } catch {}
 }
 async function lsFromCopy(ev) {
   if (!window.caches) return;
   try {
     const hit = await (await caches.open('scout-data-v2')).match(LS_COPY), c = hit && await hit.json();
-    if (!c || c.ev !== ev || ls.ev !== ev) return;
+    if (!c || c.ev !== ev || ls.ev !== ev || c.by !== signedInAs) return;      // another login's copy
     c.rows.forEach(r => lsPut(r)); ls.time = c.time; ls.saved = true; drawList();
   } catch {}
 }

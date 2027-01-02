@@ -35,6 +35,8 @@ Rules:
 - Names: lowercase letters, numbers and underscores, starting with a letter.
 - Types: `int`, `number` (decimals), `bool` (accepts yes/no, true/false, 1/0, y/n), `text`.
 - Values that don't fit the type become empty instead of breaking anything.
+- `int` and `number` hold up to 9 digits before the decimal point. A longer one is left empty and the scan is marked
+  suspect, because it usually means two numbers were read as one. Use `text` for something longer, like an ID.
 - Fields you don't list are ignored but still kept in the raw scan.
 
 ## Checking it

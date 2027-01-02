@@ -9,6 +9,10 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-01 | **Database**: scanner, scout lead and admin logins can write a scan's code, event, station and time, and nothing else. The values read from the code, and whether it's suspect, accepted or replaced, change only through the app's own buttons. An existing database needs `sql/upgrade-scan-checks.sql`. |
+| Not yet numbered | 2027-01-01 | **Scan Station** and **Check a QR Code**: a number of 10 digits or more makes a scan suspect, and it is left empty so it can't stop the Statistics page. |
+| Not yet numbered | 2027-01-01 | **Database**: a scanner or scout lead login with no region can't add scans at all until an admin sets its team or event, and every scan they add needs an event. |
+| Not yet numbered | 2027-01-01 | **All pages**: data saved for offline use belongs to the login that saved it, and is cleared when another login signs in on any page. |
 | Not yet numbered | 2027-01-01 | **Duplicate Scans**: the remove and undo messages give the scan number, scout, match and team. |
 | Not yet numbered | 2027-01-01 | **Duplicate Scans**: each match shows the robot's alliance in color, Red or Blue, with its position on the 2027 side. If the scouts disagree, it says so and shows the color each one picked. Differences are marked in yellow. |
 | 2.86 | 2027-01-01 | **Duplicate Scans**: a new page for admins, opened from the main page. It lists every robot with more than one counted scan in the same match, with the scans side by side and the differences marked. Remove takes one out of the stats, and Undo puts it back. |

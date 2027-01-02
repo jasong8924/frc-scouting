@@ -216,7 +216,9 @@ create policy "insert" on public.scans27_raw for insert to authenticated with ch
 create policy "update" on public.scans27_raw for update to authenticated using (public.has_role('scout_lead') or public.has_role('scanner')) with check (public.has_role('scout_lead') or public.has_role('scanner'));
 create policy "delete" on public.scans27_raw for delete to authenticated using (public.has_role('admin'));
 revoke all on public.scans27_raw, public.scans27, public.scan27_conflicts from anon, authenticated;
-grant select, insert, update, delete on public.scans27_raw to authenticated;
+grant select, delete on public.scans27_raw to authenticated;      -- who may: the policies above
+-- a login writes the code, and where and when it was scanned. The database fills in the rest (see "Scan checks" in install.sql)
+grant insert (raw, kind, event_key, station, client_ts, dup_action), update (event_key) on public.scans27_raw to authenticated;
 grant select on public.scans27, public.scan27_conflicts to authenticated;
 revoke all on function public.scan27_parse_trigger(), public.scan27_replace_trigger() from public, anon, authenticated;
 revoke all on function public.scan27_problem(text, text, jsonb), public.accept_scan27(bigint), public.remove_scan27(bigint), public.restore_scan27(bigint),

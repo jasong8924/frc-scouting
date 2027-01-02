@@ -11,12 +11,19 @@ for tab,raw in (('scans27_raw',S),('scans_raw',"'zz,1,2'")):
     t('scan',f'add a scan at an FMA event ({tab})',ins(tab,'2027PAHAT',raw),scanF,f'ra_chs lead_chs scan_chs scan_noteam scan_unlisted strat_fma view_fma scan_fma_worlds {U}')
     t('scan',f'add a scan at a CHS event ({tab})',ins(tab,'2027VAPOR',raw),'primary ra_chs lead_chs scan_chs',f'ra_fma lead_fma scan_fma scan_chs_tied strat_fma view_fma {U}')
     t('scan',f'add a scan at Worlds ({tab})',ins(tab,'2027CMPTX',raw),'primary scan_fma_worlds',f'ra_fma ra_chs lead_fma scan_fma lead_chs scan_chs_tied {U}')
-t('scan','add a scan at a new event',ins('scans27_raw','2027NEW',S),'primary ra_fma scan_fma scan_chs','strat_fma scan_chs_tied '+U)
+t('scan','add a scan at a new event',ins('scans27_raw','2027NEW',S),'primary ra_fma scan_fma scan_chs','strat_fma scan_chs_tied scan_noteam scan_unlisted '+U)
 for f in ('remove_scan27','restore_scan27','accept_scan27'):
     t('scan',f+' at FMA',f"select public.{f}(1)",scanF,f'ra_chs lead_chs scan_chs strat_fma view_fma {U}')
 t('scan','remove_scan (2026) at FMA',"select public.remove_scan(1)",scanF,f'ra_chs lead_chs strat_fma {U}')
 t('scan','edit_scan27 at FMA',"select public.edit_scan27(1,'M27,1712,2,Red,1,0,0,0,0,0,1,2,3,4,5,6,7,8,ok,Sam')",scanF,f'ra_chs lead_chs scan_chs strat_fma view_fma {U}')
-t('scan','change a scan directly at FMA',"update public.scans27_raw set accepted=true where id=1",scanF,f'ra_chs lead_chs scan_chs strat_fma view_fma {U}')
+for tab in ('scans27_raw','scans_raw'):
+    for c in ("accepted=true","parsed='{}'","suspect=null","replaced_by=null","raw='x'","station='x'","kind='pit'"):
+        t('scan',f"change {c.split('=')[0]} directly ({tab})",f"update public.{tab} set {c} where id=1",'',f'{scanF} ra_chs lead_chs scan_chs strat_fma view_fma {U}')
+    for c,v in (('accepted','true'),('parsed',"'{}'"),('replaced_by','1'),('suspect',"'x'")):
+        t('scan',f'add a scan with {c} filled in ({tab})',f"insert into public.{tab}(raw,event_key,{c}) values ({S},'2027PAHAT',{v})",'',f'{scanF} strat_fma view_fma {U}')
+    t('scan',f'add a scan the way the Scan Station does ({tab})',f"insert into public.{tab}(raw,kind,dup_action,event_key,station,client_ts) values ({S},'auto',null,'2027PAHAT','Test',now()) on conflict (raw_hash) do nothing returning id",scanF,f'ra_chs scan_chs scan_noteam strat_fma view_fma {U}')
+    for ev,n in (('null','no event'),("' '",'a blank event')):
+        t('scan',f'add a scan with {n} ({tab})',f"insert into public.{tab}(raw,event_key) values ({S},{ev})",A,f'ra_fma lead_fma scan_fma scan_noteam scan_unlisted view_fma {U}')
 t('scan','move a scan to another event',"update public.scans27_raw set event_key='2027VAPOR' where id=1",A,f'ra_fma ra_chs lead_fma lead_chs scan_fma {U}')
 t('scan','delete a scan for good',"delete from public.scans27_raw where id=1",A,f'ra_fma ra_chs lead_fma scan_fma {U}')
 t('scan','archive an FMA event',"select public.archive_event('2027PAHAT')",'primary ra_fma lead_fma',f'ra_chs lead_chs scan_fma strat_fma {U}')

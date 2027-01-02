@@ -90,6 +90,7 @@
     const signIn = auth.signInWithPassword.bind(auth), kept = !(args[2] && args[2].auth && args[2].auth.persistSession === false);
     auth.signInWithPassword = async function (who) {
       const r = await signIn(who);
+      if (kept && !r.error && window.checkSavedOwner) window.checkSavedOwner();       // another login's saved data goes first (offline.js)
       if (kept && !r.error && (Scout2FA.go() || await Scout2FA.setup(c).catch(() => false))) {
         try { const v = JSON.parse(localStorage.getItem('cfg')) || {}; v.email = who.email; localStorage.setItem('cfg', JSON.stringify(v)); } catch (e) {}
         return new Promise(() => {});                          // the page is being replaced

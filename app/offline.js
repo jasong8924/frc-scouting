@@ -24,6 +24,31 @@
       if (/^sb-|^(teamNames|myRoles)$/.test(k)) real.call(this, k, v);
     };
   }
+  // ---- Saved data belongs to one login ----
+  // Each copy is kept under the login that read it, so the next person on a shared device never gets it. When another
+  // login (or nobody) opens a page, what the last one saved is deleted too.
+  const ownerOf = host => {
+    try { let v = JSON.parse(localStorage.getItem('sb-' + host.split('.')[0] + '-auth-token')); v = v && v.currentSession || v; return v && v.access_token && v.user && v.user.id || 'guest'; }
+    catch (e) { return 'guest'; }
+  };
+  let wiped = Promise.resolve();                // reads and saves wait for this, so a new copy isn't deleted with the old ones
+  // Called when a page opens, and right after a sign-in (roles.js)
+  window.checkSavedOwner = () => {
+    if (window.name === 'offlineSave') return;
+    try {
+      const c = JSON.parse(localStorage.getItem('cfg')) || {}, url = c.url || (window.SCOUT_CONFIG || {}).url; if (!url) return;
+      const now = ownerOf(new URL(url).hostname), was = localStorage.getItem('savedOwner'), last = localStorage.getItem('savedLogin');
+      if (was !== now) {
+        localStorage.setItem('savedOwner', now);
+        for (const k of ['savedRun', 'savedOld', 'savedDone', 'savedPart']) for (const s of ['', '27.']) localStorage.removeItem(s + k);      // the start page saves everything again
+        if (window.caches) wiped = caches.delete(DATA).catch(() => {});
+      }
+      // Notes typed but not saved go only when a different login signs in, not at a sign-out
+      if (now !== 'guest' && now !== last) { if (last) for (const k of ['pickDrafts', 'planDrafts']) localStorage.removeItem(k); localStorage.setItem('savedLogin', now); }
+    } catch (e) {}
+  };
+  window.checkSavedOwner();
+
   // How many database reads are under way (the start page waits for them to finish)
   // (bad: reads that failed or couldn't be kept; a retry that works takes them off again)
   const busy = window.offlineBusy = { open: 0, done: 0, last: Date.now(), bad: new Set() };
@@ -92,7 +117,7 @@
     const url = typeof input === 'string' ? input : input.url;
     const method = ((init && init.method) || (typeof input === 'string' ? 'GET' : input.method) || 'GET').toUpperCase();
     if (!/\/rest\/v1\//.test(url) || (method !== 'GET' && method !== 'HEAD')) return null;
-    return url + (url.includes('?') ? '&' : '?') + '__saved=' + method;
+    return url + (url.includes('?') ? '&' : '?') + '__saved=' + method + '&__for=' + ownerOf(new URL(url, location.href).hostname);
   }
   async function keep(key, res) {
     if (!window.caches) return false;
@@ -103,6 +128,7 @@
       const h = new Headers(res.headers);
       for (const k of ['content-encoding', 'content-length', 'transfer-encoding', 'vary']) h.delete(k);
       h.set('x-saved-at', String(Date.now()));
+      await wiped;
       const c = await caches.open(DATA);
       await c.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers: h }));
       return true;
@@ -111,6 +137,7 @@
   async function saved(key) {
     if (!window.caches || LIVE_ONLY) return null;
     try {
+      await wiped;
       const hit = await (await caches.open(DATA)).match(key);
       if (!hit) return null;
       const t = +hit.headers.get('x-saved-at') || Date.now();

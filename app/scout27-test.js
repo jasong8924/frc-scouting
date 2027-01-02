@@ -4,6 +4,11 @@
   function suspectReason(raw, kind) {
     const parts = raw.split(','), m = maps[kind];
     const w = Fields27.wrong(raw, kind); if (w) return w;
+    // a number of 10 digits or more: two numbers read as one
+    for (const [pos, type] of Object.entries(m.types || {})) {
+      const v = (type === 'int' || type === 'number') && fieldAt(parts, m, +pos);
+      if (v && /^-?\d{10,}(\.\d*)?$/.test(v)) return 'has a number that is too long (' + ((m.fields || []).find(f => f.pos === +pos) || {}).label + ' "' + v.slice(0, 14) + (v.length > 14 ? '...' : '') + '")';
+    }
     if (parts.length === m.count) return null;
     if (parts.length < m.count) return 'is short (' + parts.length + ' of ' + m.count + ' fields)';
     const extra = parts.length - m.count;

@@ -206,6 +206,7 @@ $('code').oninput = () => { if (digits('code').length === 6 && !$('codeGo').disa
 $('codeOut').onclick = $('nameOut').onclick = async () => {
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});       // this device only
   for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k);
+  if (window.caches) await caches.delete('scout-data-v2').catch(() => {});      // saved offline data belongs to this login
   window.ScoutRoles.clear(); location.replace('index.html');
 };
 
