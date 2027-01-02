@@ -229,14 +229,14 @@ async function change(fn, id) {
   try { const { error } = await sb.rpc(fn, { p_id: id }); return error ? error.message : ''; } catch (e) { return e.message; }
 }
 async function remove(g, s, button) {
-  const what = 'match ' + g.match_number + ', team ' + g.team_number, left = g.scans.length - 1;
-  if (!confirm('Remove ' + scoutOf(s) + "'s scan of " + what + ' from the stats?\n\n' + (left === 1 ? 'The other scan will be the only one counted.' : 'The other ' + left + ' scans will still be averaged.') + ' It stays on record and can be restored.')) return;
+  const what = 'scan #' + s.id + ' (' + scoutOf(s) + ', match ' + g.match_number + ', team ' + g.team_number + ')', What = 'S' + what.slice(1), left = g.scans.length - 1;
+  if (!confirm('Remove ' + what + ' from the stats?\n\n' + (left === 1 ? 'The other scan will be the only one counted.' : 'The other ' + left + ' scans will still be averaged.') + ' It stays on record and can be restored.')) return;
   button.disabled = true;
   const why = await change('remove_scan', s.id);
-  if (why) { button.disabled = false; msg('Scan #' + s.id + ' was not removed: ' + why, 'bad'); return; }
-  msg('Removed ' + scoutOf(s) + "'s scan of " + what + '.', 'ok', async () => {
+  if (why) { button.disabled = false; msg(What + ' was not removed: ' + why, 'bad'); return; }
+  msg('Removed ' + what + ' from the stats.', 'ok', async () => {
     const no = await change('restore_scan', s.id);
-    msg(no ? 'Scan #' + s.id + ' was not restored: ' + no : 'Scan #' + s.id + ' is back in the stats.', no ? 'bad' : 'ok'); load();
+    msg(no ? What + ' was not restored: ' + no : What + ' is back in the stats.', no ? 'bad' : 'ok'); load();
   });
   load();
 }
