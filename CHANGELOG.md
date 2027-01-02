@@ -9,6 +9,7 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
+| Not yet numbered | 2027-01-02 | **2027 Scan Station**: the **Check a QR Code** tab lists the field names, in order, before you scan. Values fill in when you scan a code. |
 | Not yet numbered | 2027-01-02 | **2027 Scan Station**: **Check a QR Code** is a third tab here instead of a button on the main page. It shows every field in a code and saves nothing. After a reload the page opens on a tab that saves. |
 | Not yet numbered | 2027-01-02 | **Main page**: the **Duplicate Scans** button is below **User Admin**. |
 | Not yet numbered | 2027-01-01 | **Database**: scanner, scout lead and admin logins can write a scan's code, event, station and time, and nothing else. The values read from the code, and whether it's suspect, accepted or replaced, change only through the app's own buttons. An existing database needs `sql/upgrade-scan-checks.sql`. |
