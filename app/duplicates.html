@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Duplicate Scans">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Duplicate Scans</title>
+<!-- supabase-js 2.120.0, kept in the app. Integrity hash: the browser refuses the file if it was ever altered -->
+<script src="supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="season.js"></script>
+<script src="offline.js" data-live></script>
+<script src="roles.js"></script>
+<script src="fields27.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f7f0e6; color: #000000; }
+  a { color: #881928; text-decoration: none; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
+  h1 { margin: 10px 0 2px; font-size: 24px; }
+  .sub { color: #52636f; font-size: 14px; margin-bottom: 12px; }
+  .note { color: #52636f; font-size: 13px; margin: 6px 0; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  select, input { font-size: 16px; padding: 9px; border-radius: 6px; border: 0; }
+  #event { flex: 1 1 240px; min-width: 0; max-width: 100%; } #team { width: 100px; }
+  button { font-size: 15px; padding: 8px 12px; border-radius: 6px; border: 0; cursor: pointer; }
+  #msg { padding: 14px; border-radius: 10px; background: #fffaf2; margin: 10px 0; display: none; position: sticky; top: 8px; z-index: 5; }
+  #msg.bad { background: #450a0a; color: #fecaca; border: 2px solid #ef4444; }
+  #msg.ok { background: #14532d; color: #dcfce7; border: 2px solid #22c55e; }
+  #login { display: none; background: #fffaf2; padding: 14px; border-radius: 10px; max-width: 420px; }
+  #login label { display: block; margin: 8px 0 3px; font-size: 14px; }
+  #login input { width: 100%; box-sizing: border-box; }
+  #rev { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dccdbf; color: #52636f; font-size: 12px; }
+  @media (max-width: 600px) { body { padding: 10px; } }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .nav .home { color: #881928; text-decoration: none; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs a, .tabs b { font-size: 14px; font-weight: normal; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #dccdbf; }
+  .tabs a { background: #fffaf2; color: #881928; }
+  .tabs b { background: #881928; border-color: #881928; color: #fff; }
+  .whoLine { text-align: right; }
+  @media (max-width: 600px) { .tabs { gap: 4px; } .tabs a, .tabs b { font-size: 12px; padding: 5px 8px; } }
+  #msg button { margin-left: 10px; background: #fffaf2; color: #881928; }
+  #refresh { background: #881928; color: #ffffff; }
+  .dup { background: #fffaf2; border: 1px solid #dccdbf; border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; max-width: 900px; box-sizing: border-box; }
+  .dup h2 { font-size: 18px; margin: 0 0 2px; }
+  .dup .wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0; }
+  .dup table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
+  .dup th, .dup td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #efe3d6; vertical-align: top; overflow-wrap: anywhere; min-width: 96px; }
+  .dup th[scope=row] { position: sticky; left: 0; background: #f3eadf; color: #52636f; font-weight: 600; font-size: 13px; min-width: 104px; width: 150px; z-index: 1; }
+  .dup thead th { font-size: 16px; } .dup thead th small { display: block; color: #52636f; font-weight: 400; font-size: 12px; }
+  .dup tr.diff td { background: #fbe3e1; font-weight: bold; }
+  .dup tr.acts td, .dup tr.acts th { border-bottom: 0; }
+  .b-remove { background: #7f1d1d; color: #ffffff; } .b-remove:disabled { opacity: .5; cursor: default; }
+  .dup .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; font-size: 14px; }
+  .dup .more { background: none; border: 0; padding: 6px 0; color: #881928; font-size: 14px; text-decoration: underline; }
+  html.dark .dup .more, html.dark #msg button { background: none; }
+  @media (max-width: 600px) { #event { flex: 1 1 100px; } #team { width: 84px; box-sizing: border-box; } .dup { padding: 10px; } .dup th, .dup td { padding: 7px 6px; min-width: 84px; } .dup th[scope=row] { width: 104px; min-width: 88px; } }
+</style>
+<link rel="stylesheet" href="brand.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="nav"><a class="home" href="index.html">&lsaquo; Home</a><nav class="tabs" data-page="dups"></nav></div>
+<div id="who" class="note whoLine"></div>
+<h1>Duplicate Scans</h1>
+<div class="sub">Robots with more than one counted scan in the same match. The stats average them, so the match still counts once. If one is wrong, remove it. It stays on record and can be restored.</div>
+<div id="msg" role="status"></div>
+
+<div id="login">
+  <b>Sign in</b>
+  <label for="email">Email</label><input type="text" id="email" autocapitalize="off" autocomplete="username">
+  <label for="pass">Password</label><input type="password" id="pass" autocomplete="current-password">
+  <p><button id="signin" type="button" style="background:#881928;color:#fff">Sign in</button></p>
+  <div class="note">This page needs an admin login.</div>
+</div>
+
+<div id="main" style="display:none">
+  <div id="controls">
+    <select id="event" aria-label="Event"></select>
+    <input id="team" type="text" inputmode="numeric" placeholder="Team #" aria-label="Team number">
+    <button id="refresh" type="button">Refresh</button>
+  </div>
+  <div class="note" id="count"></div>
+  <div id="list"></div>
+</div>
+
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>Duplicate Scans rev 2.86 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const params = new URLSearchParams(location.search);
+const cfg = store.get('cfg', {}), FILE = window.SCOUT_CONFIG || {};
+cfg.url = cfg.url || FILE.url || ''; cfg.key = cfg.key || FILE.key || '';
+
+let sb = null, myEvent = '', events = [], groups = [], maps = Season.y27 ? Fields27.maps : store.get('maps', {}), turn = 0;
+let eventKey = params.get('event') ?? ScoutEvents.view();
+const SCOUT = ['scout_name', 'scouter', 'scout'], SKIP = ['code_type', 'team_number', 'match_number', ...SCOUT];
+const open = new Set();                            // matches showing every value, not only the differences
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+function msg(text, cls, undo) {
+  const m = $('msg'); m.textContent = text || ''; m.className = cls || ''; m.style.display = text ? 'block' : 'none';
+  if (undo) { const b = el('button', 'Undo'); b.type = 'button'; b.onclick = () => { b.disabled = true; undo(); }; m.appendChild(b); }
+}
+
+async function start() {
+  if (!cfg.url || !cfg.key) { msg("This device isn't connected to your team's database yet. Open your team's setup link, or set the server on the Scan Station page.", 'bad'); return; }
+  if (typeof supabase === 'undefined') { msg("Couldn't load the database library. Check the internet connection and reload.", 'bad'); return; }
+  sb = sb || supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $('login').style.display = 'block'; $('email').value = cfg.email || ''; return; }
+  $('login').style.display = 'none';
+  const [{ data: roles, error }, ev, mine] = await Promise.all([
+    sb.from('user_roles').select('role').eq('user_id', data.session.user.id), ScoutScan.events(sb), ScoutScan.myEvent(sb), ScoutTeams.load(sb)
+  ]);
+  if (error) { msg('Could not check this login: ' + error.message, 'bad'); return; }
+  const r = (roles || []).map(x => x.role);
+  ScoutRoles.showWho($('who'), data.session.user.email, r);
+  if (!r.includes('admin')) { msg('This page needs an admin login.', 'bad'); return; }
+  myEvent = mine; events = ev || [];
+  const sel = $('event'); sel.textContent = ''; sel.add(new Option('All events', '*'));
+  for (const e of events) sel.add(new Option(e.event_key + (e.name ? ' - ' + e.name : '') + ScoutEvents.tag(e), e.event_key));
+  if (eventKey !== '*' && !events.some(e => e.event_key === eventKey)) eventKey = ScoutEvents.pick(events) || '*';
+  sel.value = eventKey;
+  if (!Season.y27) try { const m = await ScoutScan.maps(sb); if (m) { maps = m; store.set('maps', m); } } catch (e) {}
+  $('main').style.display = 'block';
+  load();
+}
+
+// The database decides what a duplicate is (scan_conflicts); this only reads the scans it lists
+async function load() {
+  const me = ++turn; $('count').textContent = 'Loading...';
+  const found = [], scans = new Map();
+  const fail = e => { if (me === turn) { groups = []; draw(); $('count').textContent = ''; msg('Could not load the duplicates: ' + e.message, 'bad'); } };
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from('scan_conflicts').select('event_key, team_number, match_number, scan_ids');
+    if (eventKey !== '*') q = q.eq('event_key', eventKey);
+    const { data, error } = await q.order('event_key').order('match_number').order('team_number').range(from, from + 999);
+    if (error) return fail(error);
+    found.push(...data); if (data.length < 1000) break;
+  }
+  const ids = found.flatMap(g => g.scan_ids);
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await sb.from('scans').select('id, event_key, data, station, client_ts, scanned_at, raw').in('id', ids.slice(i, i + 100));
+    if (error) return fail(error);
+    for (const s of data) scans.set(s.id, s);
+  }
+  if (me !== turn) return;                          // another event was picked meanwhile
+  groups = found.map(g => ({ ...g, scans: g.scan_ids.map(id => scans.get(id)).filter(Boolean) })).filter(g => g.scans.length > 1);
+  draw();
+}
+
+const scoutOf = s => SCOUT.map(k => s.data && s.data[k]).find(v => v) || 'No name';
+const when = s => new Date(s.client_ts || s.scanned_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function shown(v, type) {
+  if (v == null || v === '') return '\u2013';
+  if (type === 'bool') return v === true || /^(1|t|true|y|yes)$/i.test(v) ? 'Yes' : 'No';
+  return String(v);
+}
+// Every scanned value, in the order of the QR code, and whether the scans disagree on it
+function rowsOf(g) {
+  const fields = (maps.match && maps.match.fields || []).filter(f => !SKIP.includes(f.name));
+  const list = fields.length ? fields : [...new Set(g.scans.flatMap(s => Object.keys(s.data || {})))].filter(k => !SKIP.includes(k)).map(k => ({ name: k, label: k }));
+  return list.map(f => { const v = g.scans.map(s => shown((s.data || {})[f.name], f.type)); return { label: f.label, v, diff: new Set(v).size > 1 }; });
+}
+
+function draw() {
+  const team = $('team').value.trim(), list = groups.filter(g => !team || String(g.team_number) === team), box = $('list');
+  const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  box.textContent = '';
+  $('count').textContent = !groups.length ? 'No duplicate scans ' + (eventKey === '*' ? 'at any event.' : 'at ' + eventKey + '.')
+    : many(groups.length, 'robot') + ' scanned more than once in a match ' + (eventKey === '*' ? 'across all events' : 'at ' + eventKey) + (team ? ', ' + list.length + ' for team ' + team : '') + '.';
+  for (const g of list) box.appendChild(card(g));
+}
+
+function card(g) {
+  const key = [g.event_key, g.match_number, g.team_number].join('|'), rows = rowsOf(g), diff = rows.filter(r => r.diff).length;
+  const c = el('section', null, 'dup'), all = open.has(key);
+  c.appendChild(el('h2', 'Match ' + g.match_number + ' \u00B7 Team ' + ScoutTeams.label(g.team_number)));
+  c.appendChild(el('div', (eventKey === '*' ? (g.event_key || 'No event') + ' \u00B7 ' : '') + g.scans.length + ' scans \u00B7 ' +
+    (diff ? diff + (diff === 1 ? ' value differs' : ' values differ') : 'every value is the same'), 'note'));
+  const w = el('div', null, 'wrap'), t = el('table'), h = t.createTHead().insertRow(), b = t.createTBody(); w.appendChild(t); c.appendChild(w);
+  const first = el('th', 'Scout'); first.scope = 'row'; h.appendChild(first);
+  for (const s of g.scans) { const th = el('th', scoutOf(s)); th.scope = 'col'; th.append(el('small', when(s)), el('small', (s.station ? s.station + ' \u00B7 ' : '') + 'scan #' + s.id)); h.appendChild(th); }
+  for (const r of rows) {
+    if (!r.diff && !all) continue;
+    const tr = b.insertRow(); if (r.diff) tr.className = 'diff';
+    const th = el('th', (r.diff ? '\u2260 ' : '') + r.label); th.scope = 'row'; if (r.diff) th.setAttribute('aria-label', r.label + ', differs'); tr.appendChild(th);
+    for (const v of r.v) tr.insertCell().textContent = v;
+  }
+  const acts = b.insertRow(); acts.className = 'acts'; const none = el('th', ''); none.scope = 'row'; acts.appendChild(none);
+  for (const s of g.scans) {
+    const x = el('button', 'Remove', 'b-remove'); x.type = 'button'; x.disabled = !!myEvent && g.event_key !== myEvent;
+    x.setAttribute('aria-label', 'Remove ' + scoutOf(s) + "'s scan, #" + s.id); x.onclick = () => remove(g, s, x); acts.insertCell().appendChild(x);
+  }
+  const f = el('div', null, 'foot'), m = el('button', all ? 'Show only the differences' : 'Show every value', 'more'); m.type = 'button';
+  m.onclick = () => { all ? open.delete(key) : open.add(key); const n = card(g); c.replaceWith(n); n.querySelector('.more').focus({ preventScroll: true }); };
+  const a = el('a', 'Edit in Fix a Scan \u203A'); a.href = 'fix.html?' + new URLSearchParams({ event: g.event_key || '*', team: g.team_number, match: g.match_number });
+  f.append(m, a); c.appendChild(f);
+  return c;
+}
+
+async function change(fn, id) {
+  try { const { error } = await sb.rpc(fn, { p_id: id }); return error ? error.message : ''; } catch (e) { return e.message; }
+}
+async function remove(g, s, button) {
+  const what = 'match ' + g.match_number + ', team ' + g.team_number, left = g.scans.length - 1;
+  if (!confirm('Remove ' + scoutOf(s) + "'s scan of " + what + ' from the stats?\n\n' + (left === 1 ? 'The other scan will be the only one counted.' : 'The other ' + left + ' scans will still be averaged.') + ' It stays on record and can be restored.')) return;
+  button.disabled = true;
+  const why = await change('remove_scan', s.id);
+  if (why) { button.disabled = false; msg('Scan #' + s.id + ' was not removed: ' + why, 'bad'); return; }
+  msg('Removed ' + scoutOf(s) + "'s scan of " + what + '.', 'ok', async () => {
+    const no = await change('restore_scan', s.id);
+    msg(no ? 'Scan #' + s.id + ' was not restored: ' + no : 'Scan #' + s.id + ' is back in the stats.', no ? 'bad' : 'ok'); load();
+  });
+  load();
+}
+
+$('event').addEventListener('change', () => { eventKey = $('event').value; if (eventKey !== '*') ScoutEvents.setView(eventKey); msg(''); load(); });
+$('team').addEventListener('input', draw);
+$('refresh').addEventListener('click', () => { msg(''); load(); });
+$('signin').addEventListener('click', async () => {
+  const email = $('email').value.trim(), password = $('pass').value;
+  const res = await sb.auth.signInWithPassword({ email, password }); $('pass').value = '';
+  if (res.error) { msg('Sign-in failed: ' + res.error.message, 'bad'); return; }
+  cfg.email = email; store.set('cfg', cfg); msg(''); start();
+});
+start();
+</script>
+</body>
+</html>

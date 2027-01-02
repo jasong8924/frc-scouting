@@ -19,7 +19,7 @@
   a.btn.scout { background: #fffaf2; color: #881928; border: 2px solid #881928; padding: 18px; }      /* no login needed: set apart from the app's own buttons */
   a.btn.settings .sub, a.btn.scout .sub { color: #52636f; }
   /* a wider gap above the admin buttons; Advanced Settings takes it for a login without User Admin */
-  #usersLink, #usersLink[style*="none"] + #dataLink { margin-top: 30px; }
+  #dupsLink, #usersLink[style*="none"] + #dataLink { margin-top: 30px; }
   #head { display: flex; align-items: center; gap: 12px; }
   #logo { margin-left: auto; width: 64px; height: 64px; border-radius: 12px; flex: none; }
   #authBox { background: #fffaf2; border: 2px solid #881928; border-radius: 12px; padding: 12px 14px; margin: 10px 0 6px; }
@@ -134,10 +134,11 @@
 <a class="btn" id="statsLink" href="team.html">Team Stats<div class="sub">Team Overview, Statistics and Charts</div></a>
 <a class="btn" id="matchLink" href="match.html">Match Results<div class="sub">What the scouts recorded in one match, all six robots</div></a>
 <a class="btn" id="strategyLink" href="plan.html">Strategy<div class="sub">Match Planning and the Picklist</div></a>
+<a class="btn settings" id="dupsLink" href="duplicates.html">Duplicate Scans<div class="sub">Robots scanned more than once in a match, side by side. Admins only.</div></a>
 <a class="btn settings" id="usersLink" href="users.html">User Admin<span id="waiting" class="count" style="display:none"></span><div class="sub">Approve sign-ups, add logins, and set what each one can do. Admins only.</div></a>
 <a class="btn settings" id="dataLink" href="data.html">Advanced Settings<div class="sub">Export data, device backup, held scans, server and setup links for other devices</div></a>
 <div id="more"><a href="help.html">Quick Tour</a><button type="button" id="darkBtn" class="switch" role="switch" aria-checked="false">Dark mode <i></i></button></div>
-<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.85 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
+<div id="rev" style="display:flex;justify-content:space-between;gap:10px"><span>FRC Scouting rev 2.86 &middot; 2027-01-01</span><a href="https://github.com/jasong8924/frc-scouting/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#881928;text-decoration:none">Full Development History in GitHub</a></div>
 <script>
   // The 2027 side of this page: its own scouting page and Scan Station. Every other button opens the same page, showing 2027 (season.js)
   if (Season.y27) {
@@ -303,7 +304,7 @@
 
   // Buttons: only what this login may use (the database still decides what it can really do)
   const SCAN = Season.y27 ? 'scan27' : 'scan', CFG = Season.key('cfg');      // each season remembers its own event
-  const LINKS = { scanLink: SCAN, matchLink: 'match', dataLink: 'data', usersLink: 'users' };
+  const LINKS = { scanLink: SCAN, matchLink: 'match', dataLink: 'data', usersLink: 'users', dupsLink: 'dups' };
   const GROUPLINKS = { seasonLink: 'season', statsLink: 'stats', strategyLink: 'strategy' };       // one button for several pages (ScoutRoles.GROUPS)
   function applyButtons() {
     for (const [id, page] of Object.entries(LINKS)) $(id).style.display = window.ScoutRoles.canTab(page) ? '' : 'none';

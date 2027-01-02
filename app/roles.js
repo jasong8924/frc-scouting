@@ -249,12 +249,13 @@ window.ScoutScan = {
     plan:  ['Match Planning', 'plan.html', ANY],
     picks: ['Picklist', 'picks.html', ['scout_lead', 'strategy', 'admin']],
     fix:   ['Fix a Scan', 'fix.html', ['scanner', 'scout_lead', 'admin']],
+    dups:  ['Duplicate Scans', 'duplicates.html', ['admin']],
     // scanners can open it only for the This Device section (their own backup); it is not one of their tabs
     data:  ['Advanced Settings', 'data.html', ['scanner', 'scout_lead', 'admin'], ['scout_lead', 'admin']],
     teams: ['Teams', 'teams.html', ANY],
     users: ['User Admin', 'users.html', ['admin']]
   };
-  const ORDER = ['events', 'teams', 'stats', 'charts', 'team', 'match', 'plan', 'picks', 'scan', 'fix', 'data', 'users'];
+  const ORDER = ['events', 'teams', 'stats', 'charts', 'team', 'match', 'plan', 'picks', 'scan', 'fix', 'dups', 'data', 'users'];
   const KEY = 'myRoles';
 
   function hasSavedLogin() {

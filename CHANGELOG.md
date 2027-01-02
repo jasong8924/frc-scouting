@@ -9,10 +9,11 @@ is updated to match.
 
 | Rev | Date | Change |
 |---|---|---|
-| Not yet numbered | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** sends the maroon message straight from the app, with no copying and pasting. Admins only, with a limit, and each one is in the audit log. Needs the mail settings in the setup guide (step 4) and `sql/upgrade-app-email.sql`; without them it opens your own email app. |
-| Not yet numbered | 2027-01-01 | **Sign-ups**: when someone asks for a login, the app emails the admins. |
-| Not yet numbered | 2027-01-01 | **Database**: a Region Admin can reset passwords for other logins in its own region. |
-| Not yet numbered | 2027-01-01 | **User Admin**: the sign-up email calls the app the WatchDawg Scouting App, made by Dawgma, with a new header and sign-off. |
+| 2.86 | 2027-01-01 | **Duplicate Scans**: a new page for admins, opened from the main page. It lists every robot with more than one counted scan in the same match, with the scans side by side and the differences marked. Remove takes one out of the stats, and Undo puts it back. |
+| 2.86 | 2027-01-01 | **User Admin**: **Email the Sign-Up Link** sends the maroon message straight from the app, with no copying and pasting. Admins only, with a limit, and each one is in the audit log. Needs the mail settings in the setup guide (step 4) and `sql/upgrade-app-email.sql`; without them it opens your own email app. |
+| 2.86 | 2027-01-01 | **Sign-ups**: when someone asks for a login, the app emails the admins. |
+| 2.86 | 2027-01-01 | **Database**: a Region Admin can reset passwords for other logins in its own region. |
+| 2.86 | 2027-01-01 | **User Admin**: the sign-up email calls the app the WatchDawg Scouting App, made by Dawgma, with a new header and sign-off. |
 | 2.85 | 2027-01-01 | **User Admin**: admins get a **Regions** box: each region with its teams, events and logins, a way to add one, and buttons to turn one on or off. Only FMA is on, so everyone else sees the same app as before. |
 | 2.85 | 2027-01-01 | **Events** and **Teams**: admins can set an event's or a team's region on its edit form. An event with no region is for the world championship: only admins, and logins tied to it, can scan there. Teams with no region say so. |
 | 2.85 | 2027-01-01 | **Database**: events have a region, and a login's region is its team's. Scanner and scout lead logins can scan only in their own region, unless tied to an event elsewhere. Picklists and match plans still work at any event. Needs `sql/upgrade-regions.sql`. |

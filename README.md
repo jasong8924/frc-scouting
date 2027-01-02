@@ -83,6 +83,7 @@ to provide support.
 | `app/roles.js` | Which tabs and pages each role sees (the database still enforces what each login can do) |
 | `app/settings.html` | Old address: forwards to the start page (sign-in lives there now) |
 | `app/fix.html` | Fix a Scan: scout leads remove, restore, count or move scans |
+| `app/duplicates.html` | Duplicate Scans: robots scanned more than once in a match, side by side, with a way to remove the wrong one (admin only) |
 | `app/scantable.js` | The match and pit scan tables, with editing, shared by the Scan Station and Fix a Scan |
 | `app/camera.js` | The Scan Station's camera: reads QR codes with the camera on a phone, tablet or computer; scanner, scout_lead and admin only |
 | `app/camera.html` | Old address: forwards to the Scan Station |
